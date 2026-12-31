@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
-import { rolesApi } from '@/api/roles'
+import { rolesService } from '@/services/roles'
 import { PERMISSIONS } from '@/config/permissions'
 import { i18n } from '@/locales'
 import { usePermissionStore } from '@/stores/permission'
@@ -37,12 +37,12 @@ export const useRoleStore = defineStore('role', () => {
   }
 
   async function fetchRoles(): Promise<RoleItem[]> {
-    roles.value = await rolesApi.list()
+    roles.value = await rolesService.list()
     return roles.value
   }
 
   async function fetchPermissions(): Promise<PermissionItem[]> {
-    permissions.value = await rolesApi.permissions()
+    permissions.value = await rolesService.permissions()
     return permissions.value
   }
 
@@ -58,7 +58,7 @@ export const useRoleStore = defineStore('role', () => {
   async function createRole(payload: RoleCreatePayload): Promise<RoleItem> {
     saving.value = true
     try {
-      const created = await rolesApi.create(payload)
+      const created = await rolesService.create(payload)
       roles.value = [...roles.value, created]
       return created
     } finally {
@@ -69,7 +69,7 @@ export const useRoleStore = defineStore('role', () => {
   async function updateRole(id: number, payload: RoleUpdatePayload): Promise<RoleItem> {
     saving.value = true
     try {
-      const updated = await rolesApi.update(id, payload)
+      const updated = await rolesService.update(id, payload)
       roles.value = roles.value.map((role) => (role.id === updated.id ? updated : role))
       return updated
     } finally {
@@ -80,7 +80,7 @@ export const useRoleStore = defineStore('role', () => {
   async function removeRole(id: number): Promise<void> {
     saving.value = true
     try {
-      await rolesApi.remove(id)
+      await rolesService.remove(id)
       roles.value = roles.value.filter((role) => role.id !== id)
     } finally {
       saving.value = false

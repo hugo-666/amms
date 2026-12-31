@@ -90,6 +90,7 @@ modules/
 | `config/` | 偏好设置模型（`preferences.ts`）与权限码目录（`permissions.ts`） |
 | `stores/` | Pinia：preferences、user（会话/令牌）、permission（角色/权限码）、role（角色管理 CRUD + 当前用户角色）、modules |
 | `services/auth/` | 认证适配：默认 `api/auth`；仅 `DEV && VITE_AUTH_MODE=mock` 时懒加载本地占位登录 |
+| `services/roles/` | 角色管理适配：默认 `api/roles`；仅 `DEV && VITE_AUTH_MODE=mock` 时懒加载 `mock-roles.ts`（3 个 mock 角色 + localStorage CRUD） |
 | `directives/` | `v-permission` / `v-role` 按钮级权限指令 |
 | `locales/` | 三语静态包（en-US / zh-CN / zh-TW）与格式化工具 |
 | `modules/` | 功能模块注册与门禁（不启用不加载） |

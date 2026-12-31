@@ -29,7 +29,7 @@ amms-root/
 - 模块开关：新功能默认挂在 `frontend/src/modules/` 的门禁下（不启用不加载），路由组件异步加载。
 - 接口调用：统一通过 `frontend/src/api/` 下的函数与 `frontend/src/utils/request.ts`，不在页面里直接写 `fetch`。
 - 认证与权限：登录/刷新/当前用户统一走 `frontend/src/services/auth`（不直接调用 `authApi`）；`stores/user` 管会话（token + `/auth/me`），`stores/permission` 管 roles/permissions。新增受控页面必须同时在路由 `meta.permissions` 与 `menu-data.ts` 同路径节点 `permissions` 写权限码（取自 `frontend/src/config/permissions.ts` 的 `PERMISSIONS`，有单测校验两边一致）；按钮级用 `v-permission` / `v-role`。前端权限只是体验层，后端接口必须做同等校验。
-- 本地 mock：仅允许 `import.meta.env.DEV && VITE_AUTH_MODE === 'mock'` 时加载 `services/auth/mock-auth.ts`，禁止把测试账号写进业务代码或生产包。
+- 本地 mock：仅允许 `import.meta.env.DEV && VITE_AUTH_MODE === 'mock'` 时加载 `services/auth/mock-auth.ts` 与 `services/roles/mock-roles.ts`，禁止把测试账号写进业务代码或生产包。
 - 布局：`src/views/layout/` 放主布局与部件，`src/config/` 放纯配置逻辑，`src/composables/` 放组合式函数，`src/views/layout/utils/` 放布局纯工具函数（附带单元测试）。
 
 ## 3. 后端约定（backend/）

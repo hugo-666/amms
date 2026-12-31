@@ -84,13 +84,13 @@ src/
 - **登录**：登录页拖动滑块完成前端交互验证后提交 `POST /auth/login`（`tenant/username/password`，后端不校验图形验证码）；成功后调 `GET /auth/me` 写入 `stores/user` 与 `stores/permission`。刷新令牌由后端通过 HttpOnly Cookie（`amms_refresh`）下发，前端不存刷新令牌；`/auth/refresh` 依赖同源请求携带 Cookie（开发期 `/api` 走 Vite 代理，生产走 Nginx 同源代理，不要把它改成跨域的绝对地址）。
 - **路由守卫**（`src/router/index.ts`）：未登录跳 `/login?redirect=<原路径>`；已登录且权限未加载时先拉 `/auth/me`；`meta.permissions` / `meta.roles` 不满足跳 `/403`；已登录访问 `/login` 回首页。
 - **菜单与按钮**：菜单节点的 `permissions` 与同路径路由的 `meta.permissions` 必须一致（有单测校验）；按钮级用 `v-permission="'system:user:add'"`（支持数组 any-of、`*` 与 `prefix:*`）或 `v-role`。
-- **角色管理**：`/system/role` 页面 + `stores/role.ts` + `api/roles.ts` 对接 `/api/v1/system/roles`（列表、权限目录、创建、更新、删除），新建/编辑/删除按钮分别受 `system:role:create` / `system:role:update` / `system:role:delete` 控制，`system:role:list` 控制页面访问；内置角色（admin）与仍绑定用户的角色不可删除。布局里的角色部件只展示 `/auth/me` 返回的真实角色，不再提供本地角色切换。
+- **角色管理**：`/system/role` 页面 + `stores/role.ts` + `services/roles/`（生产走 `api/roles.ts` 对接 `/api/v1/system/roles`，开发期 `VITE_AUTH_MODE=mock` 走 `services/roles/mock-roles.ts`），支持列表、权限目录、创建、更新、删除；新建/编辑/删除按钮分别受 `system:role:create` / `system:role:update` / `system:role:delete` 控制，`system:role:list` 控制页面访问；内置角色（admin）与仍绑定用户的角色不可删除。布局里的角色部件只展示 `/auth/me` 返回的真实角色，不再提供本地角色切换。
 - **401**：`request.ts` 收到 401 先调 `/auth/refresh`（并发单飞）并重试一次；失败派发 `amms:unauthorized`，`main.ts` 清会话并跳登录页。
-- **本地开发占位登录**：`.env.development` 默认 `VITE_AUTH_MODE=mock`，无后端也能用界面；mock 代码只在 `DEV && VITE_AUTH_MODE === 'mock'` 时动态加载，生产构建不包含。
+- **本地开发占位登录与 mock 角色**：`.env.development` 默认 `VITE_AUTH_MODE=mock`，无后端也能用界面；mock 代码（`services/auth/mock-auth.ts`、`services/roles/mock-roles.ts`）只在 `DEV && VITE_AUTH_MODE === 'mock'` 时动态加载，生产构建不包含。mock 角色与后端种子一致（`admin` 内置全权限、`engineer` 2 项、`observer` 无权限），角色 CRUD 持久化在 `localStorage`（键 `amms-mock-roles`），三个账号的权限随各自绑定的 mock 角色实时读取。
 
 | 账号 | 密码 | 角色 / 权限 |
 |---|---|---|
-| `admin` | `123456` | `admin`，权限 `*`（mock）/ 全部 16 个权限码（真实后端种子，含 `system:role:create/update/delete`） |
+| `admin` | `123456` | `admin`（内置），全部 16 个权限码（含 `system:role:create/update/delete`），mock 与真实后端一致 |
 | `vben` | `vben123` | `engineer`，`system:account:list`、`system:role:list`（系统管理只看到账号、角色） |
 | `observer` | `observer123` | `observer`，无权限（只有工作台、关于） |
 

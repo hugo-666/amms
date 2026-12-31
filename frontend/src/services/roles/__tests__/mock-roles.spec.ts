@@ -1,0 +1,78 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import {
+  MOCK_ACCOUNT_ROLES,
+  MOCK_PERMISSIONS,
+  getMockRolePermissionCodes,
+  mockCreateRole,
+  mockDeleteRole,
+  mockListPermissions,
+  mockListRoles,
+  mockUpdateRole,
+} from '../mock-roles'
+
+describe('mock roles', () => {
+  beforeEach(() => {
+    localStorage.clear()
+  })
+
+  it('seeds the three built-in sample roles', async () => {
+    const roles = await mockListRoles()
+
+    expect(roles.map((role) => role.code)).toEqual(['admin', 'engineer', 'observer'])
+    const admin = roles.find((role) => role.code === 'admin')!
+    expect(admin.builtin).toBe(true)
+    expect(admin.permissionCodes).toEqual(MOCK_PERMISSIONS.map((permission) => permission.code))
+    expect(roles.find((role) => role.code === 'engineer')!.permissionCodes).toEqual([
+      'system:account:list',
+      'system:role:list',
+    ])
+    expect(roles.find((role) => role.code === 'observer')!.permissionCodes).toEqual([])
+    expect(await mockListPermissions()).toHaveLength(16)
+  })
+
+  it('binds each mock account to its role and permission codes', () => {
+    expect(MOCK_ACCOUNT_ROLES).toEqual({ admin: 'admin', vben: 'engineer', observer: 'observer' })
+    expect(getMockRolePermissionCodes('admin')).toHaveLength(16)
+    expect(getMockRolePermissionCodes('engineer')).toEqual(['system:account:list', 'system:role:list'])
+    expect(getMockRolePermissionCodes('observer')).toEqual([])
+    expect(getMockRolePermissionCodes('ghost')).toEqual([])
+  })
+
+  it('creates, updates and deletes custom roles and persists them', async () => {
+    const created = await mockCreateRole({
+      code: 'qa-auditor',
+      name: 'QA Auditor',
+      permissionCodes: ['system:role:list'],
+    })
+    expect(created).toMatchObject({ code: 'qa-auditor', builtin: false, userCount: 0 })
+
+    const updated = await mockUpdateRole(created.id, {
+      name: 'QA Lead',
+      permissionCodes: ['system:role:list', 'system:role:create'],
+    })
+    expect(updated.name).toBe('QA Lead')
+    expect((await mockListRoles()).map((role) => role.code)).toContain('qa-auditor')
+
+    await mockDeleteRole(created.id)
+    expect((await mockListRoles()).map((role) => role.code)).toEqual(['admin', 'engineer', 'observer'])
+  })
+
+  it('enforces the same protection rules as the backend', async () => {
+    await expect(
+      mockCreateRole({ code: 'engineer', name: 'Dup', permissionCodes: [] }),
+    ).rejects.toMatchObject({ code: 41002 })
+    await expect(mockCreateRole({ code: 'Bad Code', name: 'X', permissionCodes: [] })).rejects.toMatchObject({
+      code: 400,
+    })
+    await expect(
+      mockCreateRole({ code: 'auditor', name: 'Auditor', permissionCodes: ['nope:perm'] }),
+    ).rejects.toMatchObject({ code: 41005 })
+
+    await expect(mockUpdateRole(1, { name: 'Root', permissionCodes: [] })).rejects.toMatchObject({
+      code: 41004,
+    })
+    await expect(mockDeleteRole(1)).rejects.toMatchObject({ code: 41004 })
+    await expect(mockDeleteRole(2)).rejects.toMatchObject({ code: 41003 })
+    await expect(mockDeleteRole(999)).rejects.toMatchObject({ code: 41001 })
+  })
+})

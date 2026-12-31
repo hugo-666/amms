@@ -1,0 +1,149 @@
+// Development-only role mock. Loaded lazily only when
+// `import.meta.env.DEV && VITE_AUTH_MODE === 'mock'` (see services/roles/index.ts),
+// so the role management page works without a local backend. Never in production builds.
+// Seed data mirrors the Flyway seeds: V2__auth.sql + V3__system_role.sql.
+import { ApiError } from '@/utils/request'
+import type { PermissionItem, RoleCreatePayload, RoleItem, RoleUpdatePayload } from '@/types/role'
+
+const STORAGE_KEY = 'amms-mock-roles'
+const CODE_PATTERN = /^[a-z][a-z0-9_-]{1,31}$/
+
+/** Global permission catalog (same ids / codes / names as sys_permission). */
+export const MOCK_PERMISSIONS: PermissionItem[] = [
+  { id: 1, code: 'system:account:list', name: 'System account list' },
+  { id: 2, code: 'system:role:list', name: 'System role list' },
+  { id: 3, code: 'system:menu:list', name: 'System menu list' },
+  { id: 4, code: 'system:department:list', name: 'System department list' },
+  { id: 5, code: 'system:company:list', name: 'System company list' },
+  { id: 6, code: 'system:dictionary:list', name: 'System dictionary list' },
+  { id: 7, code: 'system:workflow:list', name: 'System workflow list' },
+  { id: 8, code: 'system:job:list', name: 'System job list' },
+  { id: 9, code: 'system:page:list', name: 'System page list' },
+  { id: 10, code: 'system:log:login:list', name: 'Login log list' },
+  { id: 11, code: 'system:log:operation:list', name: 'Operation log list' },
+  { id: 12, code: 'market:moduhub:list', name: 'Module hub list' },
+  { id: 13, code: 'market:plughub:list', name: 'Plugin hub list' },
+  { id: 14, code: 'system:role:create', name: 'System role create' },
+  { id: 15, code: 'system:role:update', name: 'System role update' },
+  { id: 16, code: 'system:role:delete', name: 'System role delete' },
+]
+
+const ALL_CODES = MOCK_PERMISSIONS.map((permission) => permission.code)
+
+/** Mock account username -> role code (mirrors seed sys_user_role). */
+export const MOCK_ACCOUNT_ROLES: Record<string, string> = {
+  admin: 'admin',
+  vben: 'engineer',
+  observer: 'observer',
+}
+
+const SEED_ROLES: RoleItem[] = [
+  {
+    id: 1,
+    code: 'admin',
+    name: 'Administrator',
+    builtin: true,
+    userCount: 1,
+    permissionCodes: [...ALL_CODES],
+  },
+  {
+    id: 2,
+    code: 'engineer',
+    name: 'Engineer',
+    builtin: false,
+    userCount: 1,
+    permissionCodes: ['system:account:list', 'system:role:list'],
+  },
+  { id: 3, code: 'observer', name: 'Observer', builtin: false, userCount: 1, permissionCodes: [] },
+]
+
+const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
+
+function fail(message: string, code: number, status: number): ApiError {
+  return new ApiError(message, { code, status })
+}
+
+function loadRoles(): RoleItem[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (raw) {
+      const parsed = JSON.parse(raw) as unknown
+      if (Array.isArray(parsed)) return parsed as RoleItem[]
+    }
+  } catch {
+    // Corrupted storage: fall through and reseed.
+  }
+  const seeded = clone(SEED_ROLES)
+  saveRoles(seeded)
+  return seeded
+}
+
+function saveRoles(roles: RoleItem[]): void {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(roles))
+}
+
+function resolvePermissionCodes(codes: string[]): string[] {
+  const distinct = [...new Set(codes.map((code) => code.trim()))]
+  const unknown = distinct.find((code) => !ALL_CODES.includes(code))
+  if (unknown) throw fail(`Unknown permission code: ${unknown}`, 41005, 400)
+  return distinct
+}
+
+export async function mockListRoles(): Promise<RoleItem[]> {
+  return clone(loadRoles())
+}
+
+export async function mockListPermissions(): Promise<PermissionItem[]> {
+  return clone(MOCK_PERMISSIONS)
+}
+
+export async function mockCreateRole(payload: RoleCreatePayload): Promise<RoleItem> {
+  const roles = loadRoles()
+  const code = payload.code.trim()
+  const name = payload.name.trim()
+  if (!CODE_PATTERN.test(code) || !name) throw fail('Invalid role code or name', 400, 400)
+  if (roles.some((role) => role.code === code)) {
+    throw fail('Role code already exists', 41002, 409)
+  }
+  const created: RoleItem = {
+    id: roles.reduce((max, role) => Math.max(max, role.id), 0) + 1,
+    code,
+    name,
+    builtin: false,
+    userCount: 0,
+    permissionCodes: resolvePermissionCodes(payload.permissionCodes),
+  }
+  saveRoles([...roles, created])
+  return clone(created)
+}
+
+export async function mockUpdateRole(id: number, payload: RoleUpdatePayload): Promise<RoleItem> {
+  const roles = loadRoles()
+  const target = roles.find((role) => role.id === id)
+  if (!target) throw fail('Role not found', 41001, 404)
+  if (target.builtin) throw fail('Built-in role cannot be modified', 41004, 409)
+  const name = payload.name.trim()
+  if (!name) throw fail('Invalid role name', 400, 400)
+  const updated: RoleItem = {
+    ...target,
+    name,
+    permissionCodes: resolvePermissionCodes(payload.permissionCodes),
+  }
+  saveRoles(roles.map((role) => (role.id === id ? updated : role)))
+  return clone(updated)
+}
+
+export async function mockDeleteRole(id: number): Promise<void> {
+  const roles = loadRoles()
+  const target = roles.find((role) => role.id === id)
+  if (!target) throw fail('Role not found', 41001, 404)
+  if (target.builtin) throw fail('Built-in role cannot be deleted', 41004, 409)
+  if (target.userCount > 0) throw fail('Role is assigned to users', 41003, 409)
+  saveRoles(roles.filter((role) => role.id !== id))
+}
+
+/** Live permission codes of a mock role (built-in admin always has the full catalog). */
+export function getMockRolePermissionCodes(roleCode: string): string[] {
+  const role = loadRoles().find((item) => item.code === roleCode)
+  return role ? [...role.permissionCodes] : []
+}

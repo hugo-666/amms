@@ -14,7 +14,7 @@ const rolesApiMock = vi.hoisted(() => ({
   remove: vi.fn(),
 }))
 
-vi.mock('@/api/roles', () => ({ rolesApi: rolesApiMock }))
+vi.mock('@/services/roles', () => ({ rolesService: rolesApiMock }))
 
 const ADMIN_ROLE: RoleItem = {
   id: 1,
