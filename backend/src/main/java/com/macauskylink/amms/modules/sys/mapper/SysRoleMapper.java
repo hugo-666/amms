@@ -3,9 +3,12 @@ package com.macauskylink.amms.modules.sys.mapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.macauskylink.amms.modules.sys.entity.SysRole;
 import java.util.List;
+import org.apache.ibatis.annotations.Delete;
+import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
 
 @Mapper
 public interface SysRoleMapper extends BaseMapper<SysRole> {
@@ -23,4 +26,31 @@ public interface SysRoleMapper extends BaseMapper<SysRole> {
             + "JOIN sys_role r ON r.id = ur.role_id AND r.deleted = 0 "
             + "WHERE ur.user_id = #{userId} AND p.deleted = 0 ORDER BY p.code")
     List<String> selectPermissionCodesByUserId(@Param("userId") Long userId);
+
+    /** 角色已分配的权限码 */
+    @Select("SELECT p.code FROM sys_permission p "
+            + "JOIN sys_role_permission rp ON rp.permission_id = p.id "
+            + "WHERE rp.role_id = #{roleId} AND p.deleted = 0 ORDER BY p.id")
+    List<String> selectPermissionCodesByRoleId(@Param("roleId") Long roleId);
+
+    /** 角色绑定的有效用户数 */
+    @Select("SELECT COUNT(*) FROM sys_user_role ur "
+            + "JOIN sys_user u ON u.id = ur.user_id AND u.deleted = 0 "
+            + "WHERE ur.role_id = #{roleId}")
+    long countUsersByRoleId(@Param("roleId") Long roleId);
+
+    /** 按租户 + 角色码查询，包含已逻辑删除的行（唯一索引覆盖全部行） */
+    @Select("SELECT * FROM sys_role WHERE tenant_id = #{tenantId} AND code = #{code} LIMIT 1")
+    SysRole selectAnyByCode(@Param("tenantId") Long tenantId, @Param("code") String code);
+
+    /** 恢复已逻辑删除的同码角色（重置名称与审计字段） */
+    @Update("UPDATE sys_role SET deleted = 0, builtin = 0, name = #{name}, "
+            + "updated_by = #{operator}, updated_at = CURRENT_TIMESTAMP WHERE id = #{id}")
+    int restore(@Param("id") Long id, @Param("name") String name, @Param("operator") String operator);
+
+    @Insert("INSERT INTO sys_role_permission (role_id, permission_id) VALUES (#{roleId}, #{permissionId})")
+    int insertRolePermission(@Param("roleId") Long roleId, @Param("permissionId") Long permissionId);
+
+    @Delete("DELETE FROM sys_role_permission WHERE role_id = #{roleId}")
+    int deleteRolePermissions(@Param("roleId") Long roleId);
 }

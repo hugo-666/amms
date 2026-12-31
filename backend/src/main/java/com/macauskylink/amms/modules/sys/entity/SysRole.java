@@ -17,6 +17,10 @@ public class SysRole {
     private Long tenantId;
     private String code;
     private String name;
+    /** 1 内置受保护角色（不可修改/删除） */
+    private Integer builtin;
+    private String createdBy;
+    private String updatedBy;
     @TableLogic
     private Integer deleted;
 }

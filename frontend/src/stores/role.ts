@@ -1,32 +1,116 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
-import { ElMessage } from 'element-plus'
+import { computed, ref } from 'vue'
+import { rolesApi } from '@/api/roles'
+import { PERMISSIONS } from '@/config/permissions'
 import { i18n } from '@/locales'
-import { SETTING_KEYS, userSettings } from '@/services/settings'
+import { usePermissionStore } from '@/stores/permission'
+import { useUserStore } from '@/stores/user'
+import type { PermissionItem, RoleCreatePayload, RoleItem, RoleUpdatePayload } from '@/types/role'
 
-export const ROLE_KEYS = ['admin', 'engineer', 'planner', 'observer'] as const
-export type RoleKey = (typeof ROLE_KEYS)[number]
+const translate = i18n.global.t as unknown as (key: string) => string
+const hasMessage = i18n.global.te as unknown as (key: string) => boolean
 
-const readRole = (): RoleKey => {
-  const saved = userSettings.get(SETTING_KEYS.role)
-  return ROLE_KEYS.includes(saved as RoleKey) ? (saved as RoleKey) : ROLE_KEYS[0]
-}
-
-/** Shared role selection used by the sidebar footer, header/tab-bar widget and user menu. */
+/**
+ * Role store: role management CRUD (list + permission catalog + create/update/delete)
+ * gated by permission flags, plus label resolution for the signed-in user's real roles
+ * (from `/auth/me`, no local role switching).
+ */
 export const useRoleStore = defineStore('role', () => {
-  const currentRole = ref<RoleKey>(readRole())
+  const roles = ref<RoleItem[]>([])
+  const permissions = ref<PermissionItem[]>([])
+  const loading = ref(false)
+  const saving = ref(false)
+  const permissionStore = usePermissionStore()
+  const userStore = useUserStore()
 
-  function reload() {
-    currentRole.value = readRole()
+  const canCreate = computed(() => permissionStore.hasPermission(PERMISSIONS.systemRoleCreate))
+  const canUpdate = computed(() => permissionStore.hasPermission(PERMISSIONS.systemRoleUpdate))
+  const canDelete = computed(() => permissionStore.hasPermission(PERMISSIONS.systemRoleDelete))
+  /** Role codes granted to the signed-in user */
+  const currentRoles = computed(() => userStore.currentUser?.roles ?? [])
+
+  /** Localized label for a role code; falls back to the loaded role name, then the raw code */
+  function roleLabel(code: string): string {
+    const key = `common.roles.${code}`
+    if (hasMessage(key)) return translate(key)
+    return roles.value.find((role) => role.code === code)?.name ?? code
   }
 
-  function setRole(role: RoleKey) {
-    if (role === currentRole.value) return
-    currentRole.value = role
-    userSettings.set(SETTING_KEYS.role, role)
-    const t = i18n.global.t
-    ElMessage.success(t('message.roleSwitched', { role: t(`common.roles.${role}`) }))
+  async function fetchRoles(): Promise<RoleItem[]> {
+    roles.value = await rolesApi.list()
+    return roles.value
   }
 
-  return { currentRole, reload, setRole }
+  async function fetchPermissions(): Promise<PermissionItem[]> {
+    permissions.value = await rolesApi.permissions()
+    return permissions.value
+  }
+
+  async function loadAll(): Promise<void> {
+    loading.value = true
+    try {
+      await Promise.all([fetchRoles(), fetchPermissions()])
+    } finally {
+      loading.value = false
+    }
+  }
+
+  async function createRole(payload: RoleCreatePayload): Promise<RoleItem> {
+    saving.value = true
+    try {
+      const created = await rolesApi.create(payload)
+      roles.value = [...roles.value, created]
+      return created
+    } finally {
+      saving.value = false
+    }
+  }
+
+  async function updateRole(id: number, payload: RoleUpdatePayload): Promise<RoleItem> {
+    saving.value = true
+    try {
+      const updated = await rolesApi.update(id, payload)
+      roles.value = roles.value.map((role) => (role.id === updated.id ? updated : role))
+      return updated
+    } finally {
+      saving.value = false
+    }
+  }
+
+  async function removeRole(id: number): Promise<void> {
+    saving.value = true
+    try {
+      await rolesApi.remove(id)
+      roles.value = roles.value.filter((role) => role.id !== id)
+    } finally {
+      saving.value = false
+    }
+  }
+
+  /** Clear cached management data on account switch / sign-out */
+  function reset(): void {
+    roles.value = []
+    permissions.value = []
+    loading.value = false
+    saving.value = false
+  }
+
+  return {
+    roles,
+    permissions,
+    loading,
+    saving,
+    canCreate,
+    canUpdate,
+    canDelete,
+    currentRoles,
+    roleLabel,
+    fetchRoles,
+    fetchPermissions,
+    loadAll,
+    createRole,
+    updateRole,
+    removeRole,
+    reset,
+  }
 })

@@ -29,6 +29,14 @@ public class BusinessException extends RuntimeException {
         return new BusinessException(code, message, HttpStatus.UNAUTHORIZED);
     }
 
+    public static BusinessException notFound(int code, String message) {
+        return new BusinessException(code, message, HttpStatus.NOT_FOUND);
+    }
+
+    public static BusinessException conflict(int code, String message) {
+        return new BusinessException(code, message, HttpStatus.CONFLICT);
+    }
+
     public int getCode() {
         return code;
     }

@@ -1,5 +1,6 @@
 export { authApi } from './auth'
 export { usersApi } from './users'
+export { rolesApi } from './roles'
 export { menusApi } from './menus'
 export { modulesApi, type ModulePolicyResponse } from './modules'
 export { notificationsApi } from './notifications'

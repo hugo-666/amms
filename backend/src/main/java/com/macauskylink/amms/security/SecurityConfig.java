@@ -1,9 +1,11 @@
 package com.macauskylink.amms.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.macauskylink.amms.modules.sys.mapper.SysRoleMapper;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -14,11 +16,12 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 /**
- * 安全配置：无状态会话 + JWT 过滤器；除公开路径外全部需要认证。
+ * 安全配置：无状态会话 + JWT 过滤器；除公开路径外全部需要认证，方法级权限用 @PreAuthorize。
  * 401/403 统一返回 ApiResponse JSON（由前端 request.ts 识别并触发刷新/回登录页）。
  */
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity
 public class SecurityConfig {
 
     /** 无需登录即可访问的路径；新增公开接口必须在此登记 */
@@ -35,7 +38,11 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(
-            HttpSecurity http, JwtService jwtService, ObjectMapper objectMapper) throws Exception {
+            HttpSecurity http,
+            JwtService jwtService,
+            SysRoleMapper roleMapper,
+            ObjectMapper objectMapper)
+            throws Exception {
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())
@@ -48,7 +55,9 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(PUBLIC_PATHS).permitAll()
                         .anyRequest().authenticated())
-                .addFilterBefore(new JwtAuthenticationFilter(jwtService), UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(
+                        new JwtAuthenticationFilter(jwtService, roleMapper),
+                        UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }
 

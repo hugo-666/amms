@@ -6,7 +6,7 @@
     "theme": "主题切换",
     "locale": "语言切换",
     "timezone": "时区",
-    "role": "角色切换",
+    "role": "我的角色",
     "notice": "通知",
     "logout": "退出登录"
   }

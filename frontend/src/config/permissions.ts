@@ -5,6 +5,9 @@
 export const PERMISSIONS = {
   systemAccountList: 'system:account:list',
   systemRoleList: 'system:role:list',
+  systemRoleCreate: 'system:role:create',
+  systemRoleUpdate: 'system:role:update',
+  systemRoleDelete: 'system:role:delete',
   systemMenuList: 'system:menu:list',
   systemDepartmentList: 'system:department:list',
   systemCompanyList: 'system:company:list',

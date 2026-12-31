@@ -6,7 +6,7 @@
     "theme": "Theme Switcher",
     "locale": "Language Switcher",
     "timezone": "Timezone",
-    "role": "Role Switcher",
+    "role": "My Roles",
     "notice": "Notifications",
     "logout": "Sign Out"
   }

@@ -9,6 +9,8 @@ export default mergeConfig(
       environment: 'jsdom',
       globals: true,
       include: ['src/**/*.spec.ts'],
+      // jsdom + inline element-plus makes the first lazy route import slow on cold cache
+      hookTimeout: 30_000,
       server: { deps: { inline: ['element-plus'] } },
     },
   })

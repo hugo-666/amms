@@ -45,7 +45,7 @@ const router = createRouter({
           meta: { title: 'error.forbiddenTitle' },
         },
         { path: 'system/account', name: 'SystemAccount', component: Placeholder, meta: { title: 'menu.account', parent: 'menu.system', module: MODULE_KEYS.systemManagement, permissions: [PERMISSIONS.systemAccountList] } },
-        { path: 'system/role', name: 'SystemRole', component: Placeholder, meta: { title: 'menu.role', parent: 'menu.system', module: MODULE_KEYS.systemManagement, permissions: [PERMISSIONS.systemRoleList] } },
+        { path: 'system/role', name: 'SystemRole', component: () => import('@/views/system/role/index.vue'), meta: { title: 'menu.role', parent: 'menu.system', module: MODULE_KEYS.systemManagement, permissions: [PERMISSIONS.systemRoleList] } },
         { path: 'system/menu', name: 'SystemMenu', component: Placeholder, meta: { title: 'menu.menu', parent: 'menu.system', module: MODULE_KEYS.systemManagement, permissions: [PERMISSIONS.systemMenuList] } },
         { path: 'system/department', name: 'SystemDepartment', component: Placeholder, meta: { title: 'menu.department', parent: 'menu.system', module: MODULE_KEYS.systemManagement, permissions: [PERMISSIONS.systemDepartmentList] } },
         { path: 'system/company', name: 'SystemCompany', component: Placeholder, meta: { title: 'menu.company', parent: 'menu.system', module: MODULE_KEYS.systemManagement, permissions: [PERMISSIONS.systemCompanyList] } },
@@ -101,12 +101,11 @@ router.beforeEach(async (to) => {
   if (getSettingsScope() !== targetScope) {
     setSettingsScope(targetScope)
     prefsStore.reload()
-    useRoleStore().reload()
+    useRoleStore().reset()
     void modulesStore.refreshPolicy(targetScope)
     if (getSettingsRepository().hydrate) {
       void userSettings.hydrate().then(() => {
         usePreferencesStore().reload()
-        useRoleStore().reload()
       })
     }
   }

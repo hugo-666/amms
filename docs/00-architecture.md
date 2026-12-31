@@ -27,10 +27,11 @@ security/     SecurityConfig（放行清单、无状态会话、BCrypt）、JwtS
               RestAuthenticationEntryPoint / RestAccessDeniedHandler（401/403 统一 ApiResponse JSON）、
               AuthCookies（刷新令牌 HttpOnly Cookie）、SecurityProperties（amms.security.*）
 modules/
-  sys/        系统基础（当前：HealthController /api/v1/health；实体与 Mapper：SysTenant、SysUser、SysRole）
+  sys/        系统基础：HealthController（/api/v1/health）、RoleController（/api/v1/system/roles CRUD）、
+              RoleService、SysErrorCodes；实体与 Mapper：SysTenant、SysUser、SysRole、SysPermission
   auth/       认证模块：AuthController（captcha/login/refresh/logout/me）、AuthService、
               CaptchaService（滑块拼图，Redis 一次性校验）、RefreshTokenService（Redis 刷新令牌，旋转失效）
-  <biz>/      业务领域模块，按实际需求逐个新增（用户/角色/菜单/部门/字典/日志等管理接口）
+  <biz>/      业务领域模块，按实际需求逐个新增（用户/菜单/部门/字典/日志等管理接口）
 ```
 
 每个业务模块内固定五层：`controller` / `service`（含 `impl`）/ `mapper` / `entity` / `dto`（`request` 与 `response` 子包）。Mapper XML 仅在复杂查询时添加到 `resources/mapper/`。
@@ -54,10 +55,17 @@ modules/
   - `POST /api/v1/auth/refresh`（公开，凭 Cookie）→ 旋转刷新令牌（旧令牌立即作废）并返回新的 `{ token, expiresIn }` 与新 Cookie；无有效 Cookie 返回 HTTP 401 + `code: 40101`。
   - `POST /api/v1/auth/logout`（公开，凭 Cookie）→ 撤销刷新令牌并清 Cookie；本地 JWT 随前端清除。
   - `GET /api/v1/auth/me`（需认证）→ `{ id, username, nickname, tenantId, company, roles, permissions, locale, timezone }`，角色与权限码实时查库（`sys_user_role` / `sys_role_permission`），`tenantId` 为租户 code（`macau-skylink`）。
-  - 访问令牌：`Authorization: Bearer <token>`（HS256 JWT，默认 30 分钟，载荷 sub=userId、username、tenantId、roles）。令牌无效/过期/未携带访问受保护接口时返回 HTTP 401 + `{"code":401,"message":"Unauthorized",...}` JSON；已认证无权限返回 403 + `{"code":403,"message":"Forbidden",...}`（由 `RestAccessDeniedHandler` 输出，供后续 `@PreAuthorize` 使用）。
+  - 访问令牌：`Authorization: Bearer <token>`（HS256 JWT，默认 30 分钟，载荷 sub=userId、username、tenantId、roles）。令牌无效/过期/未携带访问受保护接口时返回 HTTP 401 + `{"code":401,"message":"Unauthorized",...}` JSON；已认证无权限返回 403 + `{"code":403,"message":"Forbidden",...}`（`RestAccessDeniedHandler` 或方法级 `@PreAuthorize` 抛出的 `AccessDeniedException` 统一处理）。
   - 认证业务错误码（HTTP 400）：`40001` 验证码错误/过期/已用、`40002` 用户名或密码错误、`40003` 账号停用、`40004` 租户不存在或停用；HTTP 401：`40101` 刷新令牌无效、`40102` 会话失效（用户/租户被停用或删除）。
   - 前端 `request.ts` 收到 401 先调 `/auth/refresh`（并发单飞，Cookie 同源自动携带，开发期走 Vite `/api` 代理、生产走 Nginx 同源代理），刷新成功重试一次，失败清空会话并回登录页（带 `redirect`）；`403` 页面由前端路由守卫按 `meta.permissions` 判定。
-- 默认种子账号（Flyway `V2__auth.sql`，与前端开发期 mock 一致，**生产部署后必须修改**）：`admin / 123456`（角色 `admin`，13 个权限码）、`vben / vben123`（`engineer`，`system:account:list`、`system:role:list`）、`observer / observer123`（`observer`，无权限）。
+- 默认种子账号（Flyway `V2__auth.sql`，与前端开发期 mock 一致，**生产部署后必须修改**）：`admin / 123456`（角色 `admin`，16 个权限码）、`vben / vben123`（`engineer`，`system:account:list`、`system:role:list`）、`observer / observer123`（`observer`，无权限）。
+- 角色管理（已实现，`modules/sys` + `@EnableMethodSecurity` + `@PreAuthorize`）：
+  - `GET /api/v1/system/roles`（`system:role:list`）→ `[{ id, code, name, builtin, userCount, permissionCodes }]`，按租户隔离。
+  - `GET /api/v1/system/roles/permissions`（`system:role:list`）→ 权限码目录 `[{ id, code, name }]`。
+  - `POST /api/v1/system/roles`（`system:role:create`）入参 `{ code, name, permissionCodes }`；`code` 需匹配 `^[a-z][a-z0-9_-]{1,31}$`；同码已存在返回 409 + `41002`，同码若为已删除角色则恢复复用避免唯一键冲突。
+  - `PUT /api/v1/system/roles/{id}`（`system:role:update`）入参 `{ name, permissionCodes }`，角色码不可修改；`DELETE /api/v1/system/roles/{id}`（`system:role:delete`）。
+  - 保护规则：内置角色（`admin`，`builtin = 1`）不可修改/删除（400 `41004`）；仍被用户绑定的角色不可删除（409 `41003`）；不存在 404 `41001`；未知权限码 400 `41005`。
+  - 权限生效：`JwtAuthenticationFilter` 每请求按 `sys_user_role` / `sys_role_permission` 实时查库，把 `ROLE_<角色码>` 与权限码写入 `SecurityContext` authorities；角色权限变更对已签发令牌的下一次请求立即生效（无需重新登录）。
 
 ### 鉴权选型
 
@@ -68,7 +76,7 @@ modules/
 
 - Flyway 脚本位置：`backend/src/main/resources/db/migration`，命名 `V<序号>__<说明>.sql`，已执行脚本不可修改，只能追加新版本。
 - 初始库名 `amms`，字符集 `utf8mb4`，排序规则 `utf8mb4_unicode_ci`。
-- 已有迁移：`V1__baseline.sql`（基线占位）、`V2__auth.sql`（`sys_tenant`、`sys_user`、`sys_role`、`sys_permission`、`sys_user_role`、`sys_role_permission` 及种子数据；`sys_permission` 为跨租户共享的权限码字典）。
+- 已有迁移：`V1__baseline.sql`（基线占位）、`V2__auth.sql`（`sys_tenant`、`sys_user`、`sys_role`、`sys_permission`、`sys_user_role`、`sys_role_permission` 及种子数据；`sys_permission` 为跨租户共享的权限码字典）、`V3__system_role.sql`（`sys_role.builtin` 内置角色标记 + `system:role:create/update/delete` 权限码，默认授予 admin）。
 - 业务表统一字段：`id`（主键）、`tenant_id`（租户）、`created_by`、`created_at`、`updated_by`、`updated_at`、`deleted`（逻辑删除）。
 - `docs/` 下可放只读的表结构快照（`02-db-schema.sql`）与接口补充说明（`03-api-contract.md`），权威来源始终是 Flyway 脚本。
 
@@ -76,12 +84,12 @@ modules/
 
 | 目录 | 职责 |
 | --- | --- |
-| `api/` | 按业务模块封装的后端接口函数（auth、users、menus、modules、notifications、workbench、files） |
+| `api/` | 按业务模块封装的后端接口函数（auth、users、roles、menus、modules、notifications、workbench、files） |
 | `types/` | `ApiEnvelope`、`PageResult` 与各模块请求/响应类型 |
 | `utils/request.ts` | fetch 封装：基地址、鉴权头、401 单飞刷新重试、超时取消、错误类型 `ApiError` |
 | `utils/redirect.ts` | 登录后回跳地址校验（只允许站内路径） |
 | `config/` | 偏好设置模型（`preferences.ts`）与权限码目录（`permissions.ts`） |
-| `stores/` | Pinia：preferences、user（会话/令牌）、permission（角色/权限码）、role、modules |
+| `stores/` | Pinia：preferences、user（会话/令牌）、permission（角色/权限码）、role（角色管理 CRUD + 当前用户角色）、modules |
 | `services/auth/` | 认证适配：默认 `api/auth`；仅 `DEV && VITE_AUTH_MODE=mock` 时懒加载本地占位登录 |
 | `directives/` | `v-permission` / `v-role` 按钮级权限指令 |
 | `locales/` | 三语静态包（en-US / zh-CN / zh-TW）与格式化工具 |
@@ -91,6 +99,7 @@ modules/
 | `components/` | 全局通用组件 |
 | `views/layout/` | 主布局（侧边栏、顶栏、标签栏、通知、偏好抽屉）及其工具函数 |
 | `views/error/` | 403 无权访问页 |
+| `views/system/role/` | 角色管理页（列表、权限分配弹窗、内置/绑定角色保护，按权限码显示操作按钮） |
 | `views/<module>/` | 业务页面，按模块分目录 |
 
 **前端鉴权流程**：登录成功存 token → `GET /auth/me` 写入 `stores/user` 与 `stores/permission` → 路由守卫校验 `meta.permissions` / `meta.roles`（不满足跳 `/403`）→ 菜单按节点 `permissions` 过滤（与路由保持一致，有单测校验）→ 按钮用 `v-permission` / `v-role`。刷新页面时守卫凭本地 token 重新拉 `/auth/me` 后再放行。
@@ -119,6 +128,6 @@ modules/
 ## 6. CI 与部署
 
 - `.github/workflows/ci.yml`：`frontend` job（i18n 检查、类型检查、lint、单测、构建）与 `backend` job（`mvn -B verify`），分别由 `frontend/**`、`backend/**` 改动触发。
-- `backend` job 启动 `mysql:8.0`（库 `amms`，账号 `amms/amms`）与 `redis:7-alpine` service 容器；`AuthFlowIntegrationTest` 在 `test` profile（`backend/src/test/resources/application-test.yml`）下用 Flyway 建表并跑通验证码 → 登录 → `/auth/me` → 刷新旋转 → 登出全链路，另有 `JwtServiceTest` 纯单测。本地跑 `mvn -B verify` 需先启动 MySQL 与 Redis（`docker compose -f deploy/docker-compose.yml up -d mysql redis`）。
+- `backend` job 启动 `mysql:8.0`（库 `amms`，账号 `amms/amms`）与 `redis:7-alpine` service 容器；`AuthFlowIntegrationTest` 在 `test` profile（`backend/src/test/resources/application-test.yml`）下用 Flyway 建表并跑通验证码 → 登录 → `/auth/me` → 刷新旋转 → 登出全链路，`RoleManagementIntegrationTest` 覆盖角色 CRUD、401/403 拦截、内置/绑定角色保护与权限即时生效，另有 `JwtServiceTest` 纯单测（共 17 项）。本地跑 `mvn -B verify` 需先启动 MySQL 与 Redis（`docker compose -f deploy/docker-compose.yml up -d mysql redis`）。
 - `deploy/docker-compose.yml` 启动 mysql、redis、backend、frontend 四个服务；`frontend` 对外暴露 80 端口，`backend` 仅在容器网络内可达。
 - 根目录 `.dockerignore` 排除 `.git`、`node_modules`、`frontend/dist`、`backend/target`，保证镜像构建上下文干净且不会用宿主机依赖覆盖容器内依赖。

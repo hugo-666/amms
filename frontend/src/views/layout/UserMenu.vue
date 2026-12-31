@@ -26,23 +26,18 @@
           </div>
 
           <div v-else-if="item === 'role'" class="user-menu-role">
-            <div class="user-menu-item" @click="roleExpanded = !roleExpanded">
+            <div class="user-menu-item user-menu-role-head">
               <el-icon><User /></el-icon>
               <span class="user-menu-role-label">{{ t('header.widgets.role') }}</span>
-              <el-icon class="user-menu-chevron" :class="{ expanded: roleExpanded }">
-                <ChevronRight />
-              </el-icon>
             </div>
-            <div v-if="roleExpanded" class="user-menu-role-options">
+            <div v-if="roleStore.currentRoles.length" class="user-menu-role-options">
               <div
-                v-for="role in ROLE_KEYS"
+                v-for="role in roleStore.currentRoles"
                 :key="role"
-                class="user-menu-role-option"
-                :class="{ active: role === roleStore.currentRole }"
-                @click="selectRole(role)"
+                class="user-menu-role-option active"
               >
-                <span>{{ t(`common.roles.${role}`) }}</span>
-                <el-icon v-if="role === roleStore.currentRole"><Check /></el-icon>
+                <span>{{ roleStore.roleLabel(role) }}</span>
+                <el-icon><Check /></el-icon>
               </div>
             </div>
           </div>
@@ -69,13 +64,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
-import { Check, ChevronRight, CircleQuestionMark, LogOut, User, UserCog } from 'lucide-vue-next'
+import { Check, CircleQuestionMark, LogOut, User, UserCog } from 'lucide-vue-next'
 import { usePreferencesStore } from '@/stores/preferences'
 import { useModulesStore } from '@/stores/modules'
-import { ROLE_KEYS, useRoleStore, type RoleKey } from '@/stores/role'
+import { useRoleStore } from '@/stores/role'
 import { MODULE_KEYS } from '@/modules'
 import { sortByWidgetOrder } from '@/config/preferences'
 
@@ -108,13 +103,6 @@ const showLogout = computed(
   () =>
     prefs.widgets.logout === 'userMenu' || !modulesStore.enabled(MODULE_KEYS.headerLogout)
 )
-const roleExpanded = ref(false)
-
-const selectRole = (role: RoleKey) => {
-  roleExpanded.value = false
-  roleStore.setRole(role)
-}
-
 const onAction = (action: string) => {
   if (action === 'logout') {
     emit('logout')
@@ -231,12 +219,15 @@ const onAction = (action: string) => {
   min-width: 0;
 }
 
-.user-menu-chevron {
-  font-size: 14px !important;
-  transition: transform 0.2s;
+.user-menu-role-head {
+  cursor: default;
 
-  &.expanded {
-    transform: rotate(90deg);
+  &:hover {
+    background: transparent;
+
+    .el-icon {
+      color: var(--amms-text-secondary);
+    }
   }
 }
 
@@ -254,18 +245,12 @@ const onAction = (action: string) => {
   padding: 6px 16px 6px 45px;
   font-size: 12px;
   color: var(--amms-text-secondary);
-  cursor: pointer;
   transition: background 0.2s;
 
   .el-icon {
     font-size: 14px;
     color: var(--amms-primary);
     flex-shrink: 0;
-  }
-
-  &:hover {
-    background: rgba(64, 158, 255, 0.08);
-    color: var(--amms-text-main);
   }
 
   &.active {

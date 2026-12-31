@@ -89,14 +89,14 @@ src/
 |---|---|---|---|
 | 登录/登出 | `stores/user.ts` 本地白名单 `admin/123456`、`vben/vben123` | `POST /api/v1/auth/login`、`POST /api/v1/auth/logout`、`POST /api/v1/auth/refresh`、`GET /api/v1/auth/captcha` | 滑块验证改为后端下发 challenge + 校验轨迹/token；密码 BCrypt |
 | 当前用户 | 仅 `username` | `GET /api/v1/auth/me` → `{id, username, nickname, tenantId, company, roles[], permissions[], locale, timezone}` | 前端登录后拉一次，存 `stores/user` |
-| 角色 | `stores/role.ts` 本地 4 个角色 | `GET /api/v1/users/me/roles`；`POST /api/v1/users/me/active-role` | 切角色应由后端校验并返回新 token 或角色上下文 |
+| 角色 | ✅ `stores/role.ts` 已改为角色管理 CRUD store；当前用户角色来自 `/auth/me`（不再本地切换） | ✅ `GET/POST/PUT/DELETE /api/v1/system/roles`、`GET /api/v1/system/roles/permissions` | 角色 CRUD + `system:role:create/update/delete` 权限；内置 admin 与已绑定用户的角色受保护 |
 | 权限码 | 无 | 随 `/auth/me` 下发 `permissions: string[]`（如 `system:user:list`） | 按钮级 `v-permission` + 路由守卫 |
 | 菜单/路由 | `menu-data.ts` 前端静态树 | `GET /api/v1/menus` → 树形 `{key,title,i18nKey,icon,path,component,module,children}` | 前端保留「组件路径 → 动态 import」映射表；静态树降级为兜底 |
 | 模块策略 | `HttpModulePolicyService`（已预留，`VITE_MODULES_API_BASE`） | `GET /api/v1/modules/policy` → `{modules:{key:{enabled,locked}}}` | **不要用 `?scope=user`**，用户身份从 token 取 |
 | 个人设置 | `LocalSettingsRepository`（localStorage） | `GET /api/v1/users/me/settings`、`PUT /api/v1/users/me/settings`、`PATCH /api/v1/users/me/settings/{key}` | 现有 `HttpSettingsRepository` 契约可沿用，建议加单键 PATCH + `version` 乐观锁 |
 | 通知中心 | `notification-utils.ts` 本地假数据 | `GET /api/v1/notifications?status=unread&page=&size=`、`POST /api/v1/notifications/{id}/read`、`POST /api/v1/notifications/read-all` | 未读数放 `badge` |
 | 工作台数据 | 各 Widget 本地假数据 | `GET /api/v1/workbench/summary`（一次聚合待办/流程/预警/公告） | 减少首屏请求数；备忘录若需跨端再落库 |
-| 系统管理业务 | 全部为占位页 | 用户/角色/菜单/部门/公司/字典/流程/定时任务/页面管理 标准 CRUD | 见 §5.4 表设计 |
+| 系统管理业务 | ✅ 角色管理页 `/system/role` 已实现；其余为占位页 | 用户/菜单/部门/公司/字典/流程/定时任务/页面管理 标准 CRUD | 见 §5.4 表设计 |
 | 日志 | 无 | 登录日志、操作日志由后端 AOP 记录；`GET /api/v1/system/logs/login`、`/operation` | 前端只做查询展示 |
 | 文件上传 | 无 | `POST /api/v1/files`（头像、公司 Logo、附件） | 存 MinIO/OSS，返回 URL |
 
@@ -142,8 +142,8 @@ src/
 ### 5.3 安全与权限
 
 1. ✅ `SecurityFilterChain`（已实现）：仅放行 `/api/v1/auth/captcha|login|refresh|logout`、`/api/v1/health`、`/v3/api-docs/**`、`/swagger-ui/**`；其余认证，401/403 统一 `ApiResponse` JSON。
-2. ✅ `JwtAuthenticationFilter`（已实现）：解析 Bearer token → `AuthPrincipal`（userId、username、tenantId、roles）→ `SecurityContext`；`/auth/me` 实时查库返回权限码。
-3. 方法级权限：`@PreAuthorize("hasAuthority('system:user:list')")`，权限码与菜单按钮绑定（待管理接口接入时启用；JWT 过滤器当前赋予 `ROLE_<角色码>`，权限码以 `/auth/me` 为准）。
+2. ✅ `JwtAuthenticationFilter`（已实现）：解析 Bearer token → `AuthPrincipal`（userId、username、tenantId、roles）→ `SecurityContext`，并按库实时加载权限码作为 authorities（`ROLE_<角色码>` + 权限码）；`/auth/me` 实时查库返回权限码。
+3. ✅ 方法级权限（已启用 `@EnableMethodSecurity`）：角色管理接口用 `@PreAuthorize("hasAuthority('system:role:list|create|update|delete')")`；其余管理接口接入时沿用同一模式。
 4. 多租户：所有业务表带 `tenant_id`，MyBatis-Plus `TenantLineInnerInterceptor` 自动拼接；登录时校验用户所属租户（对应登录页 `LOGIN_TENANTS`）。
 5. 数据权限：`DataPermissionInterceptor` 按部门/本人过滤（如只读本部门日志）。
 6. 密码：BCrypt；登录失败锁定（Redis 计数，5 次/15 分钟）。
@@ -213,7 +213,7 @@ POST   /api/v1/files                  multipart
 1. ✅ **新增 `src/utils/request.ts`（已完成）**：`baseURL = import.meta.env.VITE_API_BASE_URL || '/api/v1'`，注入 token、401 自动 refresh（并发单飞）、统一 `ApiError`（含 code/status/traceId）、超时与取消；未使用 `ElMessage`，错误交由调用方统一提示，避免与页面交互冲突。
 2. ✅ **新增 `src/api/` 与 `src/types/`（已完成）**：`auth.ts`、`users.ts`、`menus.ts`、`modules.ts`、`notifications.ts`、`workbench.ts`、`files.ts`，DTO 放 `src/types/*.ts`（后续可由 OpenAPI 生成替换）；`http` 客户端单测 11 项。
 3. ✅ **替换 `stores/user.ts`（已完成）**：去掉硬编码 `DEMO_CREDENTIALS`；登录页接 `GET /auth/captcha` + `POST /auth/login`，成功后 `fetchCurrentUser()` 调 `/auth/me` 写入 `stores/user` 与 `stores/permission`；`configureHttp({ refreshToken })`、`amms:unauthorized` 监听与 `redirect` 回跳已完成。仅开发期保留 `VITE_AUTH_MODE=mock` 占位登录（`frontend/.env.development`，生产包不含 mock 代码）。
-4. **升级 `stores/role.ts`**：角色列表来自 `/auth/me`，切换走 `active-role`。
+4. ✅ **升级 `stores/role.ts`（已完成）**：改为角色管理 store（列表 + 权限目录 + 增删改 + 权限标志），布局角色部件展示 `/auth/me` 返回的真实角色，移除本地角色切换。
 5. ✅ **路由守卫（权限部分已完成）**：登录态校验、刷新时拉 `me`、`meta.permissions/roles` 校验、`/403` 页（`views/error/Forbidden.vue`）、`redirect` 回跳、菜单按权限过滤（`filterMenuNodes` 第三参数）、`v-permission`/`v-role` 指令已完成；`menus` 后端化、`modules.policy` 切换与 `settings.hydrate()` 仍待后端接口。
 6. **`services/settings`**：默认启用 `HttpSettingsRepository`（或保持 `VITE_SETTINGS_API_BASE` 开关），`flush()` 改为防抖调用 `PATCH`；`hydrate()` 在进入布局前完成。
 7. **`menu-data.ts`**：改为「后端菜单 + 前端组件映射表」；`findMenuTrail/findMenuIcon` 逻辑不变，仅数据来源切换。
