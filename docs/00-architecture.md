@@ -97,9 +97,11 @@ modules/
 | `services/` | 本地/远程适配器（设置仓储、模块策略） |
 | `composables/` | 组合式函数（如 `use-visible-menu`，按模块与权限过滤菜单） |
 | `components/` | 全局通用组件 |
+| `plugins/` | 可复用页面布局插件：`components/`（Search/Table/Flow/Form/Tree + PluginCard）、`registry.ts`（元数据/默认 props/配置 schema）、`PluginRenderer.vue`；页面设置可读取 `listPlugins()` 组合 `PluginInstance[]` |
 | `views/layout/` | 主布局（侧边栏、顶栏、标签栏、通知、偏好抽屉）及其工具函数 |
 | `views/error/` | 403 无权访问页 |
 | `views/system/role/` | 角色管理页（列表、权限分配弹窗、内置/绑定角色保护，按权限码显示操作按钮） |
+| `views/project/plughub/` | 插件枢纽：5 个页面插件的在线预览与配置项展示（`/project/plughub`） |
 | `views/<module>/` | 业务页面，按模块分目录 |
 
 **前端鉴权流程**：登录成功存 token → `GET /auth/me` 写入 `stores/user` 与 `stores/permission` → 路由守卫校验 `meta.permissions` / `meta.roles`（不满足跳 `/403`）→ 菜单按节点 `permissions` 过滤（与路由保持一致，有单测校验）→ 按钮用 `v-permission` / `v-role`。刷新页面时守卫凭本地 token 重新拉 `/auth/me` 后再放行。

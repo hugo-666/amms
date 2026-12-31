@@ -50,6 +50,7 @@ src/
 │   ├── request.ts          # 统一 HTTP 客户端（baseURL/token/401 刷新/错误/traceId）
 │   └── redirect.ts         # 登录后回跳地址校验（防开放重定向）
 ├── components/             # 通用业务组件（预留）
+├── plugins/                # 可复用页面布局插件：搜索/表格/流程/表单/树形图 + 注册表
 ├── services/
 │   ├── auth/               # 认证适配（真实 API + 本地开发 mock）
 │   ├── settings/           # 个人设置仓储（本地适配器 + HTTP 适配器骨架）
@@ -65,6 +66,7 @@ src/
     │   ├── utils/          # 菜单/标签/搜索/时间/通知工具与单测
     │   └── preferences/    # 偏好设置抽屉各页签
     ├── system/role/        # 角色管理（列表 + 权限分配弹窗 + 按钮级权限）
+    ├── project/plughub/    # 插件枢纽：5 个页面插件的在线预览与配置项展示
     ├── workbench/          # 工作台（卡片组件）
     └── placeholder/        # 通用占位页
 ```
@@ -78,6 +80,23 @@ src/
 - 路径别名 `@` 指向 `src/`。
 - HTTP 统一走 `@/utils/request`：后端响应 `{ code, message, data, traceId }`，`code = 0` 为成功；`VITE_API_BASE_URL` 默认 `/api/v1`。
 - 默认偏好方案见本目录的 `default-preferences.json`。
+
+## 页面插件（可复用页面布局）
+
+`src/plugins/` 提供 5 个自成一体的卡片式插件，供后续「页面设置」按配置组合成页面布局：
+
+| key | 组件 | 说明 |
+|---|---|---|
+| `search` | `SearchPlugin.vue` | 搜索表单卡片：字段可配置（input/select/date/daterange），重置/搜索，超出 `maxVisible` 可收起展开 |
+| `table` | `TablePlugin.vue` | 表格卡片：序号、多选、本地排序、分页（页码/每页条数）、工具栏（搜索切换/刷新/全屏/列设置：勾选显隐、拖拽排序、固定列、恢复默认） |
+| `flow` | `FlowPlugin.vue` | 流程信息卡片（主页白卡风格）：同意/转办/详情、意见输入、收起、全屏 |
+| `form` | `FormPlugin.vue` | 表单卡片：`fields` schema 自定义项目（input/textarea/password/number/select/radio/checkbox/switch/rate/date/daterange/time/treeselect/upload），`columns` 列数、`span` 跨度、校验、预设值填充 |
+| `tree` | `TreePlugin.vue` | 树形图卡片：搜索过滤、单选高亮、可折叠侧栏 |
+
+- 注册表 `src/plugins/registry.ts`：`listPlugins()` 返回每个插件的 `key / name(i18n) / description(i18n) / icon / category / span / version / defaultProps / settings(配置 schema) / component(懒加载)`；`getPlugin(key)`、`resolvePluginProps(key, props)`。
+- 页面渲染：`<PluginRenderer plugin-key="table" :plugin-props="{...}" />`（默认 props 自动合并）或直接引入组件。
+- 在线预览：`/project/plughub`（插件枢纽，需 `market:plughub:list`，mock 下用 `admin` 登录），内含搜索+表格组合、流程、表单、树形图演示，并在底部列出每个插件的配置项。
+- 所有插件只使用 AMMS 设计令牌（`--amms-pref-panel`、`--amms-border`、`--amms-wb-divider`、`--amms-primary` 等），自动适配深浅色。文案在 `src/locales/*/plugin.json`（`plugin.*`）。
 
 ## 认证与权限
 

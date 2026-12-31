@@ -10,6 +10,7 @@ import menu from './en-US/menu.json'
 import message from './en-US/message.json'
 import notice from './en-US/notice.json'
 import placeholder from './en-US/placeholder.json'
+import plugin from './en-US/plugin.json'
 import role from './en-US/role.json'
 import pref from './en-US/pref.json'
 import search from './en-US/search.json'
@@ -25,6 +26,7 @@ import zhMenu from './zh-CN/menu.json'
 import zhMessage from './zh-CN/message.json'
 import zhNotice from './zh-CN/notice.json'
 import zhPlaceholder from './zh-CN/placeholder.json'
+import zhPlugin from './zh-CN/plugin.json'
 import zhRole from './zh-CN/role.json'
 import zhPref from './zh-CN/pref.json'
 import zhSearch from './zh-CN/search.json'
@@ -42,6 +44,7 @@ import twMenu from './zh-TW/menu.json'
 import twMessage from './zh-TW/message.json'
 import twNotice from './zh-TW/notice.json'
 import twPlaceholder from './zh-TW/placeholder.json'
+import twPlugin from './zh-TW/plugin.json'
 import twRole from './zh-TW/role.json'
 import twPref from './zh-TW/pref.json'
 import twSearch from './zh-TW/search.json'
@@ -63,6 +66,7 @@ export const enUS = {
   message,
   notice,
   placeholder,
+  plugin,
   pref,
   role,
   search,
@@ -85,6 +89,7 @@ export const LOCALE_MESSAGES: Record<LocaleKey, MessageSchema> = {
     message: zhMessage,
     notice: zhNotice,
     placeholder: zhPlaceholder,
+    plugin: zhPlugin,
     pref: zhPref,
     role: zhRole,
     search: zhSearch,
@@ -102,6 +107,7 @@ export const LOCALE_MESSAGES: Record<LocaleKey, MessageSchema> = {
     message: twMessage,
     notice: twNotice,
     placeholder: twPlaceholder,
+    plugin: twPlugin,
     pref: twPref,
     role: twRole,
     search: twSearch,

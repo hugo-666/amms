@@ -57,7 +57,7 @@ const router = createRouter({
         { path: 'system/log/login', name: 'SystemLoginLog', component: Placeholder, meta: { title: 'menu.loginLog', parent: 'menu.log', module: MODULE_KEYS.systemManagement, permissions: [PERMISSIONS.systemLoginLogList] } },
         { path: 'system/log/operation', name: 'SystemOperationLog', component: Placeholder, meta: { title: 'menu.operationLog', parent: 'menu.log', module: MODULE_KEYS.systemManagement, permissions: [PERMISSIONS.systemOperationLogList] } },
         { path: 'project/moduhub', name: 'ProjectModuhub', component: Placeholder, meta: { title: 'menu.moduhub', parent: 'menu.market', module: MODULE_KEYS.marketplace, permissions: [PERMISSIONS.marketModuhubList] } },
-        { path: 'project/plughub', name: 'ProjectPlughub', component: Placeholder, meta: { title: 'menu.plughub', parent: 'menu.market', module: MODULE_KEYS.marketplace, permissions: [PERMISSIONS.marketPlughubList] } },
+        { path: 'project/plughub', name: 'ProjectPlughub', component: () => import('@/views/project/plughub/index.vue'), meta: { title: 'menu.plughub', parent: 'menu.market', module: MODULE_KEYS.marketplace, permissions: [PERMISSIONS.marketPlughubList] } },
         { path: 'about', name: 'About', component: Placeholder, meta: { title: 'menu.about', module: MODULE_KEYS.aboutPage } },
       ],
     },
