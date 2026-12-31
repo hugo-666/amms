@@ -15,7 +15,7 @@ export interface LoginPayload {
   username: string
   password: string
   captchaId: string
-  /** Signed proof of the slider trace issued by the backend */
+  /** Serialized drag trace (JSON string) matched against the captcha position by the backend */
   captchaToken: string
 }
 

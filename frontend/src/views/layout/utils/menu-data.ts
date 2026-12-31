@@ -2,7 +2,10 @@
 // icon uses globally registered Lucide icon names resolved by <component :is>.
 // title is an English fallback; i18nKey takes precedence when available.
 // module links a node (usually a group) to a feature module; disabled modules hide the node.
+// permissions lists the permission codes (any-of) required to see the node; keep them in
+// sync with the route meta.permissions of the same path.
 
+import { PERMISSIONS } from '@/config/permissions'
 import { MODULE_KEYS } from '@/modules'
 
 export interface MenuNode {
@@ -16,6 +19,8 @@ export interface MenuNode {
   path?: string
   /** Feature module that gates this node and its children */
   module?: string
+  /** Any-of permission codes required to see this node */
+  permissions?: string[]
   /** Extra search aliases (including pinyin initials) for command search */
   keywords?: string
   children?: MenuNode[]
@@ -37,15 +42,15 @@ export const MENU_NODES: MenuNode[] = [
     icon: 'Settings',
     module: MODULE_KEYS.systemManagement,
     children: [
-      { key: 'account', title: 'Accounts', i18nKey: 'account', icon: 'User', path: '/system/account', keywords: 'zhgl account user' },
-      { key: 'role', title: 'Roles', i18nKey: 'role', icon: 'Shield', path: '/system/role', keywords: 'jsgl role permission' },
-      { key: 'menu', title: 'Menus', i18nKey: 'menu', icon: 'ListTree', path: '/system/menu', keywords: 'cdgl menu navigation' },
-      { key: 'department', title: 'Departments', i18nKey: 'department', icon: 'Network', path: '/system/department', keywords: 'bmgl department org' },
-      { key: 'company', title: 'Company Settings', i18nKey: 'company', icon: 'Building2', path: '/system/company', keywords: 'gspz company tenant' },
-      { key: 'dictionary', title: 'Dictionaries', i18nKey: 'dictionary', icon: 'BookOpen', path: '/system/dictionary', keywords: 'zdgl dictionary dict' },
-      { key: 'workflow', title: 'Workflows', i18nKey: 'workflow', icon: 'Workflow', path: '/system/workflow', keywords: 'lcgl workflow process' },
-      { key: 'job', title: 'Scheduled Tasks', i18nKey: 'job', icon: 'Timer', path: '/system/job', keywords: 'dsrw scheduler job task' },
-      { key: 'page', title: 'Page Management', i18nKey: 'page', icon: 'LayoutGrid', path: '/system/page', keywords: 'ymgl page' },
+      { key: 'account', title: 'Accounts', i18nKey: 'account', icon: 'User', path: '/system/account', permissions: [PERMISSIONS.systemAccountList], keywords: 'zhgl account user' },
+      { key: 'role', title: 'Roles', i18nKey: 'role', icon: 'Shield', path: '/system/role', permissions: [PERMISSIONS.systemRoleList], keywords: 'jsgl role permission' },
+      { key: 'menu', title: 'Menus', i18nKey: 'menu', icon: 'ListTree', path: '/system/menu', permissions: [PERMISSIONS.systemMenuList], keywords: 'cdgl menu navigation' },
+      { key: 'department', title: 'Departments', i18nKey: 'department', icon: 'Network', path: '/system/department', permissions: [PERMISSIONS.systemDepartmentList], keywords: 'bmgl department org' },
+      { key: 'company', title: 'Company Settings', i18nKey: 'company', icon: 'Building2', path: '/system/company', permissions: [PERMISSIONS.systemCompanyList], keywords: 'gspz company tenant' },
+      { key: 'dictionary', title: 'Dictionaries', i18nKey: 'dictionary', icon: 'BookOpen', path: '/system/dictionary', permissions: [PERMISSIONS.systemDictionaryList], keywords: 'zdgl dictionary dict' },
+      { key: 'workflow', title: 'Workflows', i18nKey: 'workflow', icon: 'Workflow', path: '/system/workflow', permissions: [PERMISSIONS.systemWorkflowList], keywords: 'lcgl workflow process' },
+      { key: 'job', title: 'Scheduled Tasks', i18nKey: 'job', icon: 'Timer', path: '/system/job', permissions: [PERMISSIONS.systemJobList], keywords: 'dsrw scheduler job task' },
+      { key: 'page', title: 'Page Management', i18nKey: 'page', icon: 'LayoutGrid', path: '/system/page', permissions: [PERMISSIONS.systemPageList], keywords: 'ymgl page' },
       {
         key: 'log',
         title: 'System Logs',
@@ -53,8 +58,8 @@ export const MENU_NODES: MenuNode[] = [
         icon: 'ScrollText',
         keywords: 'xtrz log audit',
         children: [
-          { key: 'loginLog', title: 'Login Logs', i18nKey: 'loginLog', icon: 'LogIn', path: '/system/log/login', keywords: 'dlrz login log' },
-          { key: 'operationLog', title: 'Operation Logs', i18nKey: 'operationLog', icon: 'ClipboardList', path: '/system/log/operation', keywords: 'czrz operation log audit' },
+          { key: 'loginLog', title: 'Login Logs', i18nKey: 'loginLog', icon: 'LogIn', path: '/system/log/login', permissions: [PERMISSIONS.systemLoginLogList], keywords: 'dlrz login log' },
+          { key: 'operationLog', title: 'Operation Logs', i18nKey: 'operationLog', icon: 'ClipboardList', path: '/system/log/operation', permissions: [PERMISSIONS.systemOperationLogList], keywords: 'czrz operation log audit' },
         ],
       },
     ],
@@ -66,8 +71,8 @@ export const MENU_NODES: MenuNode[] = [
     icon: 'ShoppingCart',
     module: MODULE_KEYS.marketplace,
     children: [
-      { key: 'moduhub', title: 'Module Hub', i18nKey: 'moduhub', icon: 'Package', path: '/project/moduhub', keywords: 'mkzx moduhub module' },
-      { key: 'plughub', title: 'Plugin Hub', i18nKey: 'plughub', icon: 'Plug', path: '/project/plughub', keywords: 'cjsn plughub plugin' },
+      { key: 'moduhub', title: 'Module Hub', i18nKey: 'moduhub', icon: 'Package', path: '/project/moduhub', permissions: [PERMISSIONS.marketModuhubList], keywords: 'mkzx moduhub module' },
+      { key: 'plughub', title: 'Plugin Hub', i18nKey: 'plughub', icon: 'Plug', path: '/project/plughub', permissions: [PERMISSIONS.marketPlughubList], keywords: 'cjsn plughub plugin' },
     ],
   },
   {
@@ -121,18 +126,20 @@ export function findMenuIcon(path: string, nodes: MenuNode[] = MENU_NODES): stri
 }
 
 /**
- * Drop nodes whose module is disabled; groups left without children are removed too.
- * Returns a new tree so MENU_NODES stays immutable.
+ * Drop nodes whose module is disabled or whose permissions are missing; groups left
+ * without children are removed too. Returns a new tree so MENU_NODES stays immutable.
  */
 export function filterMenuNodes(
   nodes: MenuNode[] = MENU_NODES,
-  isModuleEnabled: (moduleKey: string) => boolean = () => true
+  isModuleEnabled: (moduleKey: string) => boolean = () => true,
+  canAccess: (node: MenuNode) => boolean = () => true
 ): MenuNode[] {
   const result: MenuNode[] = []
   for (const node of nodes) {
     if (node.module && !isModuleEnabled(node.module)) continue
+    if (!canAccess(node)) continue
     if (node.children) {
-      const children = filterMenuNodes(node.children, isModuleEnabled)
+      const children = filterMenuNodes(node.children, isModuleEnabled, canAccess)
       if (!children.length) continue
       result.push({ ...node, children })
     } else {

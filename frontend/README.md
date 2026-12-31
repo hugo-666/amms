@@ -35,26 +35,31 @@ npm run dev      # 启动开发服务器（http://localhost:5173）
 
 ```
 src/
-├── main.ts                 # 应用入口，Pinia/路由注册，图标与命令式组件样式
-├── router/                 # 路由配置（嵌套布局 + 守卫）
-├── stores/                 # Pinia store（偏好设置/模块/角色/用户）及测试
+├── main.ts                 # 应用入口：Pinia/路由/指令注册、HTTP 会话接线、图标与样式
+├── router/                 # 路由配置（嵌套布局 + 登录/权限守卫）、RouteMeta 类型扩展
+├── stores/                 # Pinia：preferences、modules、role、user（会话）、permission（角色/权限码）
 ├── modules/                # 功能模块目录与门禁规则（不启用不加载）
 ├── config/
-│   └── preferences.ts      # 偏好模型（默认值/迁移/主题算法，纯逻辑）
+│   ├── preferences.ts      # 偏好模型（默认值/迁移/主题算法，纯逻辑）
+│   └── permissions.ts      # 权限码目录（路由与菜单共用）
 ├── composables/            # 跨页面复用逻辑（可见菜单等）
+├── directives/             # v-permission / v-role 指令
 ├── api/                    # 后端接口函数（auth/users/menus/modules/notifications/workbench/files）
 ├── types/                  # API DTO、统一响应与分页类型
 ├── utils/
-│   └── request.ts          # 统一 HTTP 客户端（baseURL/token/401 刷新/错误/traceId）
+│   ├── request.ts          # 统一 HTTP 客户端（baseURL/token/401 刷新/错误/traceId）
+│   └── redirect.ts         # 登录后回跳地址校验（防开放重定向）
 ├── components/             # 通用业务组件（预留）
 ├── services/
+│   ├── auth/               # 认证适配（真实 API + 本地开发 mock）
 │   ├── settings/           # 个人设置仓储（本地适配器 + HTTP 适配器骨架）
 │   └── modules/            # 模块策略服务（本地 + HTTP 适配器）
 ├── locales/                # 静态多语言包（en-US / zh-CN / zh-TW，按模块分 JSON）
 ├── icons/                  # 全局注册的 Lucide 图标表
 ├── styles/                 # 全局样式与设计令牌
 └── views/
-    ├── login/              # 登录页（滑块验证）
+    ├── login/              # 登录页（拼图验证码）
+    ├── error/              # 403 无权访问页
     ├── layout/             # 主布局（侧边栏/顶栏/标签栏/命令搜索/通知）
     │   ├── header/         # 顶栏部件目录与绑定
     │   ├── utils/          # 菜单/标签/搜索/时间/通知工具与单测
@@ -72,3 +77,19 @@ src/
 - 路径别名 `@` 指向 `src/`。
 - HTTP 统一走 `@/utils/request`：后端响应 `{ code, message, data, traceId }`，`code = 0` 为成功；`VITE_API_BASE_URL` 默认 `/api/v1`。
 - 默认偏好方案见本目录的 `default-preferences.json`。
+
+## 认证与权限
+
+- **登录**：登录页拉取 `GET /auth/captcha` 渲染拼图验证，提交 `POST /auth/login`（`tenant/username/password/captchaId/captchaToken`，`captchaToken` 是拖动轨迹的 JSON 字符串）；成功后调 `GET /auth/me` 写入 `stores/user` 与 `stores/permission`。
+- **路由守卫**（`src/router/index.ts`）：未登录跳 `/login?redirect=<原路径>`；已登录且权限未加载时先拉 `/auth/me`；`meta.permissions` / `meta.roles` 不满足跳 `/403`；已登录访问 `/login` 回首页。
+- **菜单与按钮**：菜单节点的 `permissions` 与同路径路由的 `meta.permissions` 必须一致（有单测校验）；按钮级用 `v-permission="'system:user:add'"`（支持数组 any-of、`*` 与 `prefix:*`）或 `v-role`。
+- **401**：`request.ts` 收到 401 先调 `/auth/refresh`（并发单飞）并重试一次；失败派发 `amms:unauthorized`，`main.ts` 清会话并跳登录页。
+- **本地开发占位登录**：`.env.development` 默认 `VITE_AUTH_MODE=mock`，无后端也能用界面；mock 代码只在 `DEV && VITE_AUTH_MODE === 'mock'` 时动态加载，生产构建不包含。
+
+| 开发账号 | 密码 | 角色 / 权限 |
+|---|---|---|
+| `admin` | `123456` | `admin`，权限 `*`（全部菜单） |
+| `vben` | `vben123` | `engineer`，`system:account:list`、`system:role:list`（系统管理只看到账号、角色） |
+| `observer` | `observer123` | `observer`，无权限（只有工作台、关于） |
+
+联调真实后端：新建 `frontend/.env.development.local` 写入 `VITE_AUTH_MODE=api`（该文件已被 gitignore）。生产构建始终走真实 API。

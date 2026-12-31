@@ -47,6 +47,7 @@ export default defineConfig({
       'element-plus/es/locale/lang/zh-cn',
       'element-plus/es/locale/lang/zh-tw',
       'element-plus/es/components/config-provider/style/css',
+      'element-plus/es/components/base/style/css',
       'element-plus/es/components/avatar/style/css',
       'element-plus/es/components/badge/style/css',
       'element-plus/es/components/breadcrumb/style/css',

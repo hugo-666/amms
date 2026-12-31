@@ -44,7 +44,7 @@ modules/      当前骨架仅含 sys/controller/HealthController（/api/v1/healt
 - 分页请求参数 `page`（从 1 开始）、`size`；分页响应 `{ records, total, page, size }`。
 - 时间统一 UTC，JSON 使用 ISO-8601 字符串（如 `2026-12-31T05:00:00Z`）。
 - 字段命名：请求与响应统一 camelCase，数据库统一 snake_case。
-- 认证：登录后返回访问令牌，前端在请求头携带 `Authorization: Bearer <token>`；令牌失效返回 HTTP 401，前端触发刷新并重试一次，失败后清空令牌并回到登录页。
+- 认证：`GET /api/v1/auth/captcha` 返回 `{ captchaId, bg, slider, y }`；`POST /api/v1/auth/login` 入参 `{ tenant, username, password, captchaId, captchaToken }`，其中 `captchaToken` 为拖动轨迹 JSON（`{"track":[{"x":0,"t":0},...]}`），由后端按 `captchaId` 一次性校验。登录后返回访问令牌，前端在请求头携带 `Authorization: Bearer <token>`；令牌失效返回 HTTP 401，前端触发刷新并重试一次，失败后清空令牌并回到登录页（带 `redirect`）。无权限返回 403，前端跳 `/403`。
 
 ### 鉴权选型
 
@@ -65,15 +65,21 @@ modules/      当前骨架仅含 sys/controller/HealthController（/api/v1/healt
 | `api/` | 按业务模块封装的后端接口函数（auth、users、menus、modules、notifications、workbench、files） |
 | `types/` | `ApiEnvelope`、`PageResult` 与各模块请求/响应类型 |
 | `utils/request.ts` | fetch 封装：基地址、鉴权头、401 单飞刷新重试、超时取消、错误类型 `ApiError` |
-| `config/` | 偏好设置模型与纯逻辑（默认值、迁移、主题解析） |
-| `stores/` | Pinia：preferences、user、role、modules |
+| `utils/redirect.ts` | 登录后回跳地址校验（只允许站内路径） |
+| `config/` | 偏好设置模型（`preferences.ts`）与权限码目录（`permissions.ts`） |
+| `stores/` | Pinia：preferences、user（会话/令牌）、permission（角色/权限码）、role、modules |
+| `services/auth/` | 认证适配：默认 `api/auth`；仅 `DEV && VITE_AUTH_MODE=mock` 时懒加载本地占位登录 |
+| `directives/` | `v-permission` / `v-role` 按钮级权限指令 |
 | `locales/` | 三语静态包（en-US / zh-CN / zh-TW）与格式化工具 |
 | `modules/` | 功能模块注册与门禁（不启用不加载） |
 | `services/` | 本地/远程适配器（设置仓储、模块策略） |
-| `composables/` | 组合式函数（如 `use-visible-menu`） |
+| `composables/` | 组合式函数（如 `use-visible-menu`，按模块与权限过滤菜单） |
 | `components/` | 全局通用组件 |
 | `views/layout/` | 主布局（侧边栏、顶栏、标签栏、通知、偏好抽屉）及其工具函数 |
+| `views/error/` | 403 无权访问页 |
 | `views/<module>/` | 业务页面，按模块分目录 |
+
+**前端鉴权流程**：登录成功存 token → `GET /auth/me` 写入 `stores/user` 与 `stores/permission` → 路由守卫校验 `meta.permissions` / `meta.roles`（不满足跳 `/403`）→ 菜单按节点 `permissions` 过滤（与路由保持一致，有单测校验）→ 按钮用 `v-permission` / `v-role`。刷新页面时守卫凭本地 token 重新拉 `/auth/me` 后再放行。
 
 ## 5. 环境变量
 
@@ -82,6 +88,7 @@ modules/      当前骨架仅含 sys/controller/HealthController（/api/v1/healt
 | 变量 | 说明 | 默认 |
 | --- | --- | --- |
 | `VITE_API_BASE_URL` | 接口基地址 | `/api/v1` |
+| `VITE_AUTH_MODE` | 认证适配器：`api` / `mock`（仅开发期）；`frontend/.env.development` 设为 `mock`，联调后端时用 `.env.development.local` 设为 `api` | `api` |
 
 后端（环境变量优先于 yml）：
 

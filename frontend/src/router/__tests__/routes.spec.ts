@@ -1,8 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import router from '../index'
-import { collectMenuPaths, MENU_NODES } from '../../views/layout/utils/menu-data'
+import { collectMenuPaths, filterMenuNodes, MENU_NODES } from '../../views/layout/utils/menu-data'
 import { icons } from '@/icons'
 import { MODULES } from '@/modules'
+import { PERMISSIONS } from '@/config/permissions'
 
 // Menu paths are derived from menu-data.ts to prevent drift from the real menu.
 const menuPaths = collectMenuPaths()
@@ -73,12 +74,70 @@ describe('Route module gating', () => {
     expect(router.resolve('/login').meta.module).toBeUndefined()
   })
 
-  it('every routed page except workbench and login is gated by a module', () => {
+  it('every routed page except workbench, login and 403 is gated by a module', () => {
     const ungated = router
       .getRoutes()
       .filter((route) => route.meta.title && !route.meta.public && route.path !== '/workbench')
+      .filter((route) => route.name !== 'Forbidden')
       .filter((route) => !route.meta.module)
       .map((route) => route.path)
     expect(ungated).toEqual([])
+  })
+})
+
+describe('Route permission gating', () => {
+  it('every permission declared on routes exists in the permission catalog', () => {
+    const codes = new Set<string>(Object.values(PERMISSIONS))
+    for (const route of router.getRoutes()) {
+      const declared = route.meta.permissions
+      if (!declared) continue
+      expect(declared.length).toBeGreaterThan(0)
+      for (const code of declared) expect(codes.has(code)).toBe(true)
+    }
+  })
+
+  it('menu leaf permissions match the route meta of the same path', () => {
+    const leaves = (nodes: typeof MENU_NODES): typeof MENU_NODES =>
+      nodes.flatMap((node) => (node.children?.length ? leaves(node.children) : [node]))
+    for (const leaf of leaves(MENU_NODES)) {
+      if (!leaf.path) continue
+      expect(router.resolve(leaf.path).meta.permissions).toEqual(leaf.permissions)
+    }
+  })
+
+  it('every system and project route requires a permission', () => {
+    const unprotected = router
+      .getRoutes()
+      .filter((route) => /^\/(system|project)\//.test(route.path) && !route.redirect)
+      .filter((route) => !route.meta.permissions?.length)
+      .map((route) => route.path)
+    expect(unprotected).toEqual([])
+  })
+
+  it('workbench, login and 403 carry no permission requirement', () => {
+    expect(router.resolve('/workbench').meta.permissions).toBeUndefined()
+    expect(router.resolve('/login').meta.permissions).toBeUndefined()
+    expect(router.resolve('/403').meta.permissions).toBeUndefined()
+  })
+})
+
+describe('Menu permission filtering', () => {
+  it('drops nodes the session cannot access and prunes empty groups', () => {
+    const visible = filterMenuNodes(
+      MENU_NODES,
+      () => true,
+      (node) => !node.permissions || node.permissions.includes('system:account:list')
+    )
+    const keys = visible.map((node) => node.key)
+    expect(keys).toContain('workbench')
+    expect(keys).toContain('system')
+    expect(keys).not.toContain('market')
+    const system = visible.find((node) => node.key === 'system')
+    expect(system?.children?.map((node) => node.key)).toEqual(['account'])
+  })
+
+  it('hides every permission-gated group when nothing is granted', () => {
+    const visible = filterMenuNodes(MENU_NODES, () => true, (node) => !node.permissions)
+    expect(visible.map((node) => node.key)).toEqual(['workbench', 'about'])
   })
 })

@@ -212,9 +212,9 @@ POST   /api/v1/files                  multipart
 
 1. ✅ **新增 `src/utils/request.ts`（已完成）**：`baseURL = import.meta.env.VITE_API_BASE_URL || '/api/v1'`，注入 token、401 自动 refresh（并发单飞）、统一 `ApiError`（含 code/status/traceId）、超时与取消；未使用 `ElMessage`，错误交由调用方统一提示，避免与页面交互冲突。
 2. ✅ **新增 `src/api/` 与 `src/types/`（已完成）**：`auth.ts`、`users.ts`、`menus.ts`、`modules.ts`、`notifications.ts`、`workbench.ts`、`files.ts`，DTO 放 `src/types/*.ts`（后续可由 OpenAPI 生成替换）；`http` 客户端单测 11 项。
-3. **替换 `stores/user.ts`**：去掉 `DEMO_CREDENTIALS`，调用 `login/me/logout`；token 存内存 + refresh cookie。
+3. ✅ **替换 `stores/user.ts`（已完成）**：去掉硬编码 `DEMO_CREDENTIALS`；登录页接 `GET /auth/captcha` + `POST /auth/login`，成功后 `fetchCurrentUser()` 调 `/auth/me` 写入 `stores/user` 与 `stores/permission`；`configureHttp({ refreshToken })`、`amms:unauthorized` 监听与 `redirect` 回跳已完成。仅开发期保留 `VITE_AUTH_MODE=mock` 占位登录（`frontend/.env.development`，生产包不含 mock 代码）。
 4. **升级 `stores/role.ts`**：角色列表来自 `/auth/me`，切换走 `active-role`。
-5. **路由守卫**：登录后拉 `me` → `menus` → `modules.policy` → `settings.hydrate()`；无权限路由跳 403 页（新增 `views/error/403.vue`）。
+5. ✅ **路由守卫（权限部分已完成）**：登录态校验、刷新时拉 `me`、`meta.permissions/roles` 校验、`/403` 页（`views/error/Forbidden.vue`）、`redirect` 回跳、菜单按权限过滤（`filterMenuNodes` 第三参数）、`v-permission`/`v-role` 指令已完成；`menus` 后端化、`modules.policy` 切换与 `settings.hydrate()` 仍待后端接口。
 6. **`services/settings`**：默认启用 `HttpSettingsRepository`（或保持 `VITE_SETTINGS_API_BASE` 开关），`flush()` 改为防抖调用 `PATCH`；`hydrate()` 在进入布局前完成。
 7. **`menu-data.ts`**：改为「后端菜单 + 前端组件映射表」；`findMenuTrail/findMenuIcon` 逻辑不变，仅数据来源切换。
 8. **通知/工作台**：`notification-utils.ts` 改为调用 API；各 Widget 接 `workbench/summary`。

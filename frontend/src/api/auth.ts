@@ -14,6 +14,6 @@ export const authApi = {
       skipAuth: true,
       retryOnUnauthorized: false,
     }),
-  logout: () => http.post<void>('/auth/logout'),
+  logout: () => http.post<void>('/auth/logout', undefined, { retryOnUnauthorized: false }),
   me: () => http.get<CurrentUser>('/auth/me'),
 }

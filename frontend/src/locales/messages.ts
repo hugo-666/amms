@@ -2,6 +2,7 @@ import type { LocaleKey } from './config'
 
 import app from './en-US/app.json'
 import common from './en-US/common.json'
+import error from './en-US/error.json'
 import header from './en-US/header.json'
 import layout from './en-US/layout.json'
 import login from './en-US/login.json'
@@ -15,6 +16,7 @@ import tab from './en-US/tab.json'
 import widget from './en-US/widget.json'
 
 import zhCommon from './zh-CN/common.json'
+import zhError from './zh-CN/error.json'
 import zhHeader from './zh-CN/header.json'
 import zhLayout from './zh-CN/layout.json'
 import zhLogin from './zh-CN/login.json'
@@ -30,6 +32,7 @@ import zhApp from './zh-CN/app.json'
 
 import twApp from './zh-TW/app.json'
 import twCommon from './zh-TW/common.json'
+import twError from './zh-TW/error.json'
 import twHeader from './zh-TW/header.json'
 import twLayout from './zh-TW/layout.json'
 import twLogin from './zh-TW/login.json'
@@ -49,6 +52,7 @@ import twWidget from './zh-TW/widget.json'
 export const enUS = {
   app,
   common,
+  error,
   header,
   layout,
   login,
@@ -69,6 +73,7 @@ export const LOCALE_MESSAGES: Record<LocaleKey, MessageSchema> = {
   'zh-CN': {
     app: zhApp,
     common: zhCommon,
+    error: zhError,
     header: zhHeader,
     layout: zhLayout,
     login: zhLogin,
@@ -84,6 +89,7 @@ export const LOCALE_MESSAGES: Record<LocaleKey, MessageSchema> = {
   'zh-TW': {
     app: twApp,
     common: twCommon,
+    error: twError,
     header: twHeader,
     layout: twLayout,
     login: twLogin,

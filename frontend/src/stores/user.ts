@@ -1,37 +1,84 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { SETTING_KEYS, userSettings } from '@/services/settings'
-
-// Demo account whitelist: local credentials for a backend-less setup (replace with a real auth API in production)
-const DEMO_CREDENTIALS: Record<string, string> = {
-  admin: '123456',
-  vben: 'vben123',
-}
+import { authService } from '@/services/auth'
+import { usePermissionStore } from '@/stores/permission'
+import type { CurrentUser, LoginPayload } from '@/types/auth'
 
 export const useUserStore = defineStore('user', () => {
   // Auth data is global and does not follow the personal-settings user scope
   const token = ref<string | null>(userSettings.getGlobal(SETTING_KEYS.token))
-  const username = ref<string>(userSettings.getGlobal(SETTING_KEYS.username) || '')
+  const currentUser = ref<CurrentUser | null>(null)
+  // Persisted so the settings scope still resolves before /auth/me returns
+  const storedUsername = ref(userSettings.getGlobal(SETTING_KEYS.username) || '')
 
-  const login = async (user: string, pwd: string) => {
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 500))
-    if (DEMO_CREDENTIALS[user] === pwd) {
-      token.value = `mock-token-${Date.now()}`
-      username.value = user
-      userSettings.setGlobal(SETTING_KEYS.token, token.value)
-      userSettings.setGlobal(SETTING_KEYS.username, user)
-      return true
+  const username = computed(() => currentUser.value?.username || storedUsername.value)
+  const nickname = computed(() => currentUser.value?.nickname || username.value)
+
+  function setToken(next: string | null): void {
+    token.value = next
+    if (next) userSettings.setGlobal(SETTING_KEYS.token, next)
+    else userSettings.removeGlobal(SETTING_KEYS.token)
+  }
+
+  /** Load /auth/me and publish roles + permissions for the current session */
+  async function fetchCurrentUser(): Promise<CurrentUser> {
+    const me = await authService.me()
+    currentUser.value = me
+    storedUsername.value = me.username
+    userSettings.setGlobal(SETTING_KEYS.username, me.username)
+    usePermissionStore().apply(me.roles, me.permissions)
+    return me
+  }
+
+  /** Sign in: store the access token, then load the profile (throws on failure) */
+  async function login(payload: LoginPayload): Promise<void> {
+    const result = await authService.login(payload)
+    setToken(result.token)
+    try {
+      await fetchCurrentUser()
+    } catch (error) {
+      clearAuth()
+      throw error
     }
-    return false
   }
 
-  const logout = () => {
-    token.value = null
-    username.value = ''
-    userSettings.removeGlobal(SETTING_KEYS.token)
+  /** Renew the access token; used by the HTTP client after a 401 */
+  async function refreshToken(): Promise<boolean> {
+    try {
+      const result = await authService.refresh()
+      if (!result?.token) return false
+      setToken(result.token)
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  /** Drop every piece of session state (logout, expired token, account switch) */
+  function clearAuth(): void {
+    setToken(null)
+    currentUser.value = null
+    storedUsername.value = ''
     userSettings.removeGlobal(SETTING_KEYS.username)
+    usePermissionStore().reset()
   }
 
-  return { token, username, login, logout }
+  /** Sign out: revoke on the server (best effort) and clear local state immediately */
+  function logout(): void {
+    void authService.logout().catch(() => undefined)
+    clearAuth()
+  }
+
+  return {
+    token,
+    currentUser,
+    username,
+    nickname,
+    login,
+    logout,
+    fetchCurrentUser,
+    refreshToken,
+    clearAuth,
+  }
 })
