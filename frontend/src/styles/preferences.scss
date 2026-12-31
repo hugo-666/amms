@@ -1,0 +1,365 @@
+// 偏好设置抽屉（右侧）的公共样式，被各页签组件复用
+.pref-drawer {
+  .el-drawer__body {
+    padding: 0;
+    overflow: hidden;
+  }
+}
+
+.pref-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--amms-pref-panel);
+}
+
+.pref-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--amms-border);
+  flex-shrink: 0;
+
+  .pref-header-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--amms-text-main);
+  }
+
+  .pref-header-actions {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .pref-header-action {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: var(--amms-radius);
+    font-size: 17px;
+    color: var(--amms-text-secondary);
+    cursor: pointer;
+    transition: all 0.2s;
+
+    &:hover {
+      background: var(--amms-pref-card);
+      color: var(--amms-primary);
+    }
+
+    .pref-header-dot {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--amms-primary);
+    }
+  }
+}
+
+.pref-tabs {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 10px 16px;
+  background: var(--amms-pref-card);
+  flex-shrink: 0;
+
+  .pref-tab {
+    height: 30px;
+    padding: 0 14px;
+    border: none;
+    border-radius: var(--amms-radius);
+    background: transparent;
+    color: var(--amms-text-secondary);
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+
+    &:hover {
+      color: var(--amms-primary);
+    }
+
+    &.active {
+      background: var(--amms-pref-panel);
+      color: var(--amms-primary);
+      font-weight: 600;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+  }
+}
+
+.pref-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+}
+
+.pref-section {
+  margin-bottom: 20px;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+}
+
+.pref-section-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--amms-text-main);
+  margin-bottom: 10px;
+}
+
+.pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 8px 12px;
+  margin-bottom: 8px;
+  border-radius: var(--amms-radius);
+  background: var(--amms-pref-card);
+  font-size: 13px;
+  color: var(--amms-text-main);
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+
+  &.is-disabled {
+    opacity: 0.45;
+  }
+
+  .pref-row-label {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .pref-row-control {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+}
+
+.pref-info {
+  display: inline-flex;
+  align-items: center;
+  font-size: 13px;
+  color: var(--amms-text-muted);
+  cursor: help;
+}
+
+// Element Plus 的 .el-select / .el-input 自带 width: var(--el-*-width)（默认 100%），
+// 且其组件样式由 resolver 异步注入、加载顺序晚于本文件，同特异度下会覆盖这里的宽度，
+// 导致下拉框撑满整行。这里改用双类选择器提高特异性，不再依赖 CSS 加载顺序。
+.el-select.pref-select {
+  --el-select-width: 150px;
+  width: 150px;
+  flex-shrink: 0;
+
+  &.is-compact {
+    --el-select-width: 114px;
+    width: 114px;
+  }
+}
+
+.pref-hint {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--amms-text-muted);
+}
+
+.pref-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--amms-border);
+  flex-shrink: 0;
+
+  .pref-footer-clear {
+    font-size: 13px;
+    color: var(--amms-text-secondary);
+    cursor: pointer;
+    transition: color 0.2s;
+
+    &:hover {
+      color: var(--amms-primary);
+    }
+  }
+}
+
+// 布局缩略图
+.pref-layout-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.pref-layout-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+
+  .pref-layout-label {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 12px;
+    color: var(--amms-text-secondary);
+  }
+
+  &.active .pref-layout-label {
+    color: var(--amms-primary);
+  }
+}
+
+.pref-thumb {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  border: 1px solid var(--amms-border);
+  border-radius: var(--amms-radius);
+  background: var(--amms-pref-panel);
+  overflow: hidden;
+
+  &.active {
+    border-color: var(--amms-primary);
+    box-shadow: 0 0 0 1px var(--amms-primary);
+  }
+}
+
+// 内置主题色板
+.pref-theme-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.pref-theme-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+
+  .pref-theme-swatch {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 42px;
+    border: 1px solid var(--amms-border);
+    border-radius: var(--amms-radius);
+    background: var(--amms-pref-panel);
+    color: var(--amms-text-muted);
+    font-size: 18px;
+
+    .pref-theme-color {
+      width: 26px;
+      height: 26px;
+      border-radius: var(--amms-radius-sm);
+    }
+
+    // 自定义主题：把 element-plus 的取色器触发器改造成一个色块
+    .pref-theme-custom {
+      width: 26px;
+      height: 26px;
+
+      .el-color-picker__trigger {
+        padding: 0;
+        border-radius: var(--amms-radius-sm);
+      }
+
+      .el-color-picker__color {
+        border-radius: 3px;
+      }
+
+      // 隐藏下拉箭头，让它看起来和其它色块一致
+      .el-color-picker__icon {
+        display: none;
+      }
+    }
+
+    &.active {
+      border-color: var(--amms-primary);
+      box-shadow: 0 0 0 1px var(--amms-primary);
+    }
+  }
+
+  .pref-theme-label {
+    font-size: 12px;
+    color: var(--amms-text-secondary);
+  }
+}
+
+// 主题模式卡片
+.pref-mode-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.pref-mode-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+
+  .pref-mode-card {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 56px;
+    border: 1px solid var(--amms-border);
+    border-radius: var(--amms-radius);
+    background: var(--amms-pref-panel);
+    font-size: 20px;
+    color: var(--amms-text-main);
+
+    &.active {
+      border-color: var(--amms-primary);
+      box-shadow: 0 0 0 1px var(--amms-primary);
+      color: var(--amms-primary);
+    }
+  }
+
+  .pref-mode-label {
+    font-size: 12px;
+    color: var(--amms-text-secondary);
+  }
+}
+
+// 小部件行
+.pref-widget-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 12px;
+  margin-bottom: 8px;
+  border-radius: var(--amms-radius);
+  background: var(--amms-pref-card);
+  font-size: 13px;
+  color: var(--amms-text-main);
+}

@@ -1,0 +1,2 @@
+-- V1 基线：仅用于建立 Flyway 版本记录，业务表从 V2 起按模块追加。
+-- 表结构约定：id、tenant_id、created_by、created_at、updated_by、updated_at、deleted。

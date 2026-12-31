@@ -1,0 +1,35 @@
+{
+  "unknown": "暂不支持的组件：{key}",
+  "names": {
+    "todo": "待办任务",
+    "flow": "待提交流程",
+    "warning": "预警信息",
+    "notice": "公告信息",
+    "memo": "我的备忘",
+    "links": "友情链接",
+    "apps": "我的应用"
+  },
+  "todo": {
+    "sample": "生产任务评估",
+    "empty": "暂无更多数据"
+  },
+  "notice": {
+    "systemTag": "系统",
+    "noticeTag": "通知",
+    "maintenance": "系统将于今晚 02:00 进行例行维护",
+    "release": "新版本 AMMS Admin 已发布"
+  },
+  "memo": {
+    "placeholder": "请输入备忘内容..."
+  },
+  "links": {
+    "vueDoc": "Vue 官方文档",
+    "elementDoc": "Element Plus 官方文档"
+  },
+  "apps": {
+    "todo": "待办",
+    "report": "报表",
+    "users": "用户",
+    "settings": "设置"
+  }
+}

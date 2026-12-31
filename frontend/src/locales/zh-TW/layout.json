@@ -1,0 +1,20 @@
+{
+  "modes": {
+    "vertical": "垂直",
+    "horizontal": "水平"
+  },
+  "navStyles": {
+    "round": "圓潤",
+    "plain": "樸素"
+  },
+  "breadcrumbStyles": {
+    "default": "常規",
+    "background": "背景"
+  },
+  "tabStyles": {
+    "google": "Google",
+    "plain": "樸素",
+    "card": "卡片",
+    "light": "輕快"
+  }
+}

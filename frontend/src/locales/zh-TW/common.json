@@ -1,0 +1,21 @@
+{
+  "noData": "暫無資料",
+  "roles": {
+    "admin": "系統管理員",
+    "engineer": "Electrical & Mechanical Engineer",
+    "planner": "生產計畫員",
+    "observer": "唯讀觀察員"
+  },
+  "placement": {
+    "top": "頂欄",
+    "tabBar": "標籤欄",
+    "sidebar": "選單欄下方",
+    "userMenu": "個人選單"
+  },
+  "timeZoneNames": {
+    "UTC": "UTC（協調世界時）",
+    "Asia/Shanghai": "北京時間 (UTC+8)",
+    "Asia/Macau": "中國澳門時間 (UTC+8)",
+    "Asia/Tokyo": "東京時間 (UTC+9)"
+  }
+}

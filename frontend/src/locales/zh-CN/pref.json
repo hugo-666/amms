@@ -1,0 +1,134 @@
+{
+  "title": "偏好设置",
+  "reset": "重置设置",
+  "clearCache": "清空缓存 & 退出登录",
+  "tabs": {
+    "appearance": "外观",
+    "layout": "布局",
+    "general": "通用",
+    "workbench": "工作台"
+  },
+  "sections": {
+    "theme": "主题",
+    "builtinThemes": "内置主题",
+    "radius": "圆角",
+    "fontSize": "字体大小",
+    "other": "其它",
+    "layout": "布局",
+    "sidebar": "侧边栏",
+    "header": "顶栏",
+    "navigation": "导航菜单",
+    "breadcrumb": "面包屑导航",
+    "tabBar": "标签栏",
+    "general": "通用",
+    "animation": "动画",
+    "headerWidgets": "顶栏部件",
+    "cards": "工作台卡片"
+  },
+  "labels": {
+    "darkSidebar": "深色侧边栏",
+    "darkHeader": "深色顶栏",
+    "colorWeak": "色弱模式",
+    "grayMode": "灰色模式",
+    "sidebarDrag": "侧边栏菜单拖拽",
+    "width": "宽度",
+    "showHeader": "显示顶栏",
+    "widgetsToTabBar": "功能部件移至标签栏",
+    "navStyle": "导航菜单风格",
+    "navAccordion": "侧边导航菜单手风琴模式",
+    "showBreadcrumb": "开启面包屑导航",
+    "breadcrumbHideSingle": "仅有一个时隐藏",
+    "breadcrumbIcon": "显示面包屑图标",
+    "breadcrumbStyle": "面包屑风格",
+    "showTabs": "启用标签栏",
+    "persistTabs": "持久化标签页",
+    "tabHistory": "访问历史记录",
+    "maxTabs": "最大标签数",
+    "tabDragSort": "启动拖拽排序",
+    "tabScroll": "启用纵向滚动响应",
+    "tabMiddleClose": "点击鼠标中键关闭标签页",
+    "tabIcon": "显示标签栏图标",
+    "tabMore": "显示更多按钮",
+    "tabMaximize": "显示最大化按钮",
+    "tabStyle": "标签页风格",
+    "language": "语言",
+    "timezone": "时区",
+    "watermark": "水印",
+    "progressBar": "页面切换进度条",
+    "pageLoading": "页面切换 Loading"
+  },
+  "hints": {
+    "dragReorder": "拖拽调整顺序",
+    "widgetsToTabBar": "开启后，无论垂直还是水平布局，所有功能部件均移至标签栏；默认关闭。",
+    "tabHistory": "开启后，标签栏会记录标签访问历史；关闭当前标签，会自动选中上一个打开的标签",
+    "maxTabs": "每次打开新的标签时如果超过最大标签数，会自动关闭一个最先打开的标签，设置为 0 则不限制",
+    "tabScroll": "开启后，标签栏区域可以响应滚轮的纵向滚动事件。关闭时，只能响应系统的横向滚动事件（需要按下Shift再滚动滚轮）",
+    "customTheme": "「自定义」可点开调色板自由选取强调色，选取后立即全局生效",
+    "fontSize": "调整全局字体大小（10–20 px），实时预览效果",
+    "modules": "以上组件开关均保存在偏好设置中，切换账号互不干扰，可随账号同步至数据库"
+  },
+  "themeModes": {
+    "light": "浅色",
+    "dark": "深色",
+    "auto": "跟随系统"
+  },
+  "themes": {
+    "default": "默认",
+    "zinc": "锌色灰",
+    "custom": "自定义"
+  },
+  "modules": {
+    "notificationCenter": {
+      "label": "通知中心",
+      "description": "顶栏通知铃铛与消息下拉面板"
+    },
+    "workbenchCards": {
+      "label": "工作台组件仓库",
+      "description": "工作台自定义卡片与组件仓库"
+    },
+    "chartComponents": {
+      "label": "图表组件",
+      "description": "实验性图表组件（预留，暂未开放）"
+    },
+    "systemManagement": {
+      "label": "系统管理",
+      "description": "账号、角色与菜单页面；关闭后不加载对应路由、菜单与页面资源"
+    },
+    "marketplace": {
+      "label": "配置市场",
+      "description": "模块中心与插件枢纽页面；关闭后不加载对应路由、菜单与页面资源"
+    },
+    "aboutPage": {
+      "label": "关于页面",
+      "description": "关于页面与项目信息"
+    },
+    "headerSearch": {
+      "label": "顶栏搜索",
+      "description": "顶栏搜索按钮与全局命令搜索面板"
+    },
+    "headerPreferences": {
+      "label": "顶栏偏好设置",
+      "description": "打开个人偏好设置抽屉的顶栏按钮"
+    },
+    "headerTheme": {
+      "label": "顶栏主题切换",
+      "description": "顶栏浅色 / 深色模式切换按钮"
+    },
+    "headerLocale": {
+      "label": "顶栏语言切换",
+      "description": "顶栏循环切换界面语言的按钮"
+    },
+    "headerTimezone": {
+      "label": "时区显示",
+      "description": "顶栏仅显示图标，点击选择时区；也可显示在菜单栏下方，隐藏后仍在偏好设置的「时区」中切换"
+    },
+    "headerRole": {
+      "label": "角色切换",
+      "description": "切换当前角色；可显示在菜单栏下方或个人菜单中"
+    },
+    "headerLogout": {
+      "label": "退出登录",
+      "description": "退出当前登录用户；可显示在顶栏、标签栏或个人菜单中"
+    }
+  }
+}

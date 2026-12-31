@@ -1,0 +1,20 @@
+{
+  "modes": {
+    "vertical": "Vertical",
+    "horizontal": "Horizontal"
+  },
+  "navStyles": {
+    "round": "Rounded",
+    "plain": "Plain"
+  },
+  "breadcrumbStyles": {
+    "default": "Default",
+    "background": "Background"
+  },
+  "tabStyles": {
+    "google": "Google",
+    "plain": "Plain",
+    "card": "Card",
+    "light": "Light"
+  }
+}

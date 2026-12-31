@@ -1,0 +1,31 @@
+{
+  "title": "Sign in",
+  "username": "Enter your username",
+  "password": "Enter your password",
+  "remember": "Remember me",
+  "forgot": "Forgot password?",
+  "submit": "Sign in",
+  "noAccount": "Don't have an account?",
+  "createAccount": "Create account",
+  "needCredentials": "Please enter username and password",
+  "success": "Signed in",
+  "failed": "Sign-in failed",
+  "brandTitle": "Aviation Maintenance Management System",
+  "brandSubtitle": "Engineered, structured, high performance, cross-library",
+  "welcome": "Welcome back",
+  "welcomeSubtitle": "Sign in to your account to start managing your projects",
+  "switchLocale": "Switch language",
+  "slideHint": "Hold and drag the slider to verify",
+  "slideSuccess": "Verification passed",
+  "slideRequired": "Please complete the slider verification",
+  "colorTheme": "Accent colour",
+  "customColor": "Custom colour",
+  "formPosition": "Form position",
+  "layoutLeft": "Left",
+  "layoutCenter": "Center",
+  "layoutRight": "Right",
+  "tenants": {
+    "macauSkylink": "Macau Skylink International Cargo Airlines"
+  },
+  "copyright": "Copyright © 2026 AMMS Admin"
+}

@@ -1,0 +1,20 @@
+{
+  "title": "Notifications",
+  "unread": "Unread",
+  "read": "Read",
+  "emptyUnread": "No unread notifications",
+  "emptyRead": "No read notifications",
+  "markAllRead": "Mark all as read",
+  "viewMore": "View more",
+  "categories": {
+    "system": "System",
+    "notice": "Notice",
+    "todo": "To-do"
+  },
+  "items": {
+    "maintenance": "Routine maintenance tonight at 02:00",
+    "release": "AMMS Admin new version released",
+    "todoAssessment": "Production task assessment pending",
+    "maintenanceDone": "Routine maintenance completed"
+  }
+}

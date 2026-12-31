@@ -1,0 +1,13 @@
+{
+  "searchMenu": "Search menu",
+  "widgets": {
+    "search": "Global Search",
+    "preferences": "Preferences",
+    "theme": "Theme Switcher",
+    "locale": "Language Switcher",
+    "timezone": "Timezone",
+    "role": "Role Switcher",
+    "notice": "Notifications",
+    "logout": "Sign Out"
+  }
+}

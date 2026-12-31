@@ -1,0 +1,20 @@
+{
+  "workbench": "Workbench",
+  "system": "System",
+  "account": "Accounts",
+  "role": "Roles",
+  "menu": "Menus",
+  "department": "Departments",
+  "company": "Company Settings",
+  "dictionary": "Dictionaries",
+  "workflow": "Workflows",
+  "job": "Scheduled Tasks",
+  "log": "System Logs",
+  "page": "Page Management",
+  "loginLog": "Login Logs",
+  "operationLog": "Operation Logs",
+  "market": "Marketplace",
+  "moduhub": "Module Hub",
+  "plughub": "Plugin Hub",
+  "about": "About"
+}

@@ -1,0 +1,20 @@
+{
+  "title": "通知",
+  "unread": "未讀",
+  "read": "已讀",
+  "emptyUnread": "暫無未讀通知",
+  "emptyRead": "暫無已讀通知",
+  "markAllRead": "全部已讀",
+  "viewMore": "檢視更多",
+  "categories": {
+    "system": "系統",
+    "notice": "通知",
+    "todo": "待辦"
+  },
+  "items": {
+    "maintenance": "系統將於今晚 02:00 進行例行維護",
+    "release": "新版本 AMMS Admin 已發布",
+    "todoAssessment": "生產任務評估待處理",
+    "maintenanceDone": "系統例行維護已完成"
+  }
+}

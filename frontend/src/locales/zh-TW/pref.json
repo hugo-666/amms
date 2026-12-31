@@ -1,0 +1,134 @@
+{
+  "title": "偏好設定",
+  "reset": "重設設定",
+  "clearCache": "清空快取 & 登出",
+  "tabs": {
+    "appearance": "外觀",
+    "layout": "版面",
+    "general": "一般",
+    "workbench": "工作台"
+  },
+  "sections": {
+    "theme": "主題",
+    "builtinThemes": "內建主題",
+    "radius": "圓角",
+    "fontSize": "字型大小",
+    "other": "其它",
+    "layout": "版面",
+    "sidebar": "側邊欄",
+    "header": "頂欄",
+    "navigation": "導覽選單",
+    "breadcrumb": "麵包屑導覽",
+    "tabBar": "標籤欄",
+    "general": "一般",
+    "animation": "動畫",
+    "headerWidgets": "頂欄元件",
+    "cards": "工作台卡片"
+  },
+  "labels": {
+    "darkSidebar": "深色側邊欄",
+    "darkHeader": "深色頂欄",
+    "colorWeak": "色弱模式",
+    "grayMode": "灰階模式",
+    "sidebarDrag": "側邊欄選單拖曳",
+    "width": "寬度",
+    "showHeader": "顯示頂欄",
+    "widgetsToTabBar": "功能部件移至標籤欄",
+    "navStyle": "導覽選單風格",
+    "navAccordion": "側邊導覽選單手風琴模式",
+    "showBreadcrumb": "啟用麵包屑導覽",
+    "breadcrumbHideSingle": "僅有一個時隱藏",
+    "breadcrumbIcon": "顯示麵包屑圖示",
+    "breadcrumbStyle": "麵包屑風格",
+    "showTabs": "啟用標籤欄",
+    "persistTabs": "保留標籤頁",
+    "tabHistory": "造訪歷史紀錄",
+    "maxTabs": "最大標籤數",
+    "tabDragSort": "啟用拖曳排序",
+    "tabScroll": "啟用縱向捲動回應",
+    "tabMiddleClose": "點擊滑鼠中鍵關閉標籤頁",
+    "tabIcon": "顯示標籤欄圖示",
+    "tabMore": "顯示更多按鈕",
+    "tabMaximize": "顯示最大化按鈕",
+    "tabStyle": "標籤頁風格",
+    "language": "語言",
+    "timezone": "時區",
+    "watermark": "浮水印",
+    "progressBar": "頁面切換進度條",
+    "pageLoading": "頁面切換 Loading"
+  },
+  "hints": {
+    "dragReorder": "拖曳調整順序",
+    "widgetsToTabBar": "開啟後，無論垂直或水平版面，所有功能部件均移至標籤欄；預設關閉。",
+    "tabHistory": "開啟後，標籤欄會記錄標籤造訪歷史；關閉目前標籤，會自動選取上一個開啟的標籤",
+    "maxTabs": "每次開啟新標籤時如果超過最大標籤數，會自動關閉一個最先開啟的標籤，設定為 0 則不限制",
+    "tabScroll": "開啟後，標籤欄區域可以回應滾輪的縱向捲動事件。關閉時，只能回應系統的橫向捲動事件（需要按下Shift再捲動滾輪）",
+    "customTheme": "「自訂」可點開調色盤自由選取強調色，選取後立即全域生效",
+    "fontSize": "調整全域字型大小（10–20 px），即時預覽效果",
+    "modules": "以上元件開關均儲存在偏好設定中，切換帳號互不干擾，可隨帳號同步至資料庫"
+  },
+  "themeModes": {
+    "light": "淺色",
+    "dark": "深色",
+    "auto": "跟隨系統"
+  },
+  "themes": {
+    "default": "預設",
+    "zinc": "鋅色灰",
+    "custom": "自訂"
+  },
+  "modules": {
+    "notificationCenter": {
+      "label": "通知中心",
+      "description": "頂欄通知鈴鐺與訊息下拉面板"
+    },
+    "workbenchCards": {
+      "label": "工作台元件倉庫",
+      "description": "工作台自訂卡片與元件倉庫"
+    },
+    "chartComponents": {
+      "label": "圖表元件",
+      "description": "實驗性圖表元件（預留，暫未開放）"
+    },
+    "systemManagement": {
+      "label": "系統管理",
+      "description": "帳號、角色與選單頁面；關閉後不載入對應路由、選單與頁面資源"
+    },
+    "marketplace": {
+      "label": "配置市場",
+      "description": "模組中心與外掛樞紐頁面；關閉後不載入對應路由、選單與頁面資源"
+    },
+    "aboutPage": {
+      "label": "關於頁面",
+      "description": "關於頁面與專案資訊"
+    },
+    "headerSearch": {
+      "label": "頂欄搜尋",
+      "description": "頂欄搜尋按鈕與全域命令搜尋面板"
+    },
+    "headerPreferences": {
+      "label": "頂欄偏好設定",
+      "description": "開啟個人偏好設定抽屜的頂欄按鈕"
+    },
+    "headerTheme": {
+      "label": "頂欄主題切換",
+      "description": "頂欄淺色 / 深色模式切換按鈕"
+    },
+    "headerLocale": {
+      "label": "頂欄語言切換",
+      "description": "頂欄循環切換介面語言的按鈕"
+    },
+    "headerTimezone": {
+      "label": "時區顯示",
+      "description": "頂欄僅顯示圖示，點擊選擇時區；也可顯示在選單欄下方，隱藏後仍在偏好設定的「時區」中切換"
+    },
+    "headerRole": {
+      "label": "角色切換",
+      "description": "切換目前角色；可顯示在選單欄下方或個人選單中"
+    },
+    "headerLogout": {
+      "label": "登出",
+      "description": "登出目前登入使用者；可顯示在頂欄、標籤欄或個人選單中"
+    }
+  }
+}

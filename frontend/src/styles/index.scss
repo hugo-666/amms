@@ -1,0 +1,211 @@
+@use "./variables.scss" as *;
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+// Applied for a single style flush while theme / appearance tokens change, so
+// theme-dependent backgrounds and text jump in sync with their containers
+// instead of fading through white/black. Hover transitions stay intact.
+html.amms-no-transition,
+html.amms-no-transition *,
+html.amms-no-transition *::before,
+html.amms-no-transition *::after {
+  transition: none !important;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  width: 100%;
+  // Teleported poppers (tooltips, dropdowns, drawers) sit on body; locking the
+  // root viewport prevents them from creating page-level horizontal/vertical bars.
+  overflow: hidden;
+  font-family:
+    "PingFang SC",
+    "Microsoft YaHei",
+    "Helvetica Neue",
+    Helvetica,
+    Arial,
+    sans-serif;
+  color: var(--amms-text-main);
+  background-color: var(--amms-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--amms-primary);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+// Element Plus overrides
+.el-button--primary {
+  --el-button-bg-color: var(--amms-primary);
+  --el-button-border-color: var(--amms-primary);
+  --el-button-hover-bg-color: var(--amms-primary-hover);
+  --el-button-hover-border-color: var(--amms-primary-hover);
+}
+
+.el-input__wrapper.is-focus {
+  --el-input-focus-border-color: var(--amms-primary);
+}
+
+.el-checkbox__input.is-checked .el-checkbox__inner {
+  background-color: var(--amms-primary);
+  border-color: var(--amms-primary);
+}
+
+.el-checkbox__input.is-checked + .el-checkbox__label {
+  color: var(--amms-text-main);
+}
+
+// Shared language dropdown (login page and main layout)
+.amms-locale-popper .el-dropdown-menu__item.is-active-item {
+  background: var(--el-fill-color-light);
+  color: var(--login-primary, var(--amms-primary));
+}
+
+// Dark theme: surfaces that use hard-coded light colors in components.
+// Palette: #1c1e23 surfaces, #14161a canvas, #2e3033 borders / raised fills.
+// 顶栏 / 标签栏跟随浅色顶栏偏好
+html.amms-light-header {
+  .top-header,
+  .tag-bar {
+    color: var(--amms-header-text);
+  }
+}
+
+html.dark {
+  // Breadcrumb text is driven by layout-scoped tokens (--amms-breadcrumb-seg-*)
+  // so the last level can stay pure white/bold without a global !important override.
+  .collapse-icon {
+    color: var(--amms-text-secondary);
+  }
+
+  .el-dropdown-menu {
+    background-color: #1c1e23;
+    border-color: #2e3033;
+
+    .el-dropdown-menu__item {
+      color: var(--amms-text-main);
+
+      &:not(.is-disabled):hover {
+        background-color: #2e3033;
+      }
+    }
+  }
+
+  // Placeholder / workbench surfaces are driven by --amms-wb-* tokens in
+  // variables.scss, so no global !important overrides are needed here.
+  .repo-item {
+    color: #a1a1aa;
+
+    &:hover {
+      background: #2e3033;
+    }
+  }
+
+  .resize-handle {
+    background: linear-gradient(135deg, transparent 50%, #4a4c51 50%);
+  }
+}
+
+// ── 偏好设置：全局联动 ─────────────────────────────────────
+
+// 字号缩放：布局内所有字号均写作 calc(Npx * var(--amms-font-scale))
+html {
+  font-size: var(--amms-font-size, 14px);
+}
+
+// 灰色模式 / 色弱模式作用于应用根节点，避免影响弹层定位。
+// 偏好设置抽屉通过 append-to-body 挂到 body 上，脱离 #app 的 filter 包含块
+// （否则固定定位的抽屉会被 #app 宽度限制，开关切换时出现左右偏移/变宽），
+// 因此这里对抽屉遮罩单独应用同样的滤镜。
+html.amms-gray #app,
+html.amms-gray .pref-drawer-modal {
+  filter: grayscale(1);
+}
+
+html.amms-color-weak #app,
+html.amms-color-weak .pref-drawer-modal {
+  filter: invert(0.8);
+}
+
+html.amms-gray.amms-color-weak #app,
+html.amms-gray.amms-color-weak .pref-drawer-modal {
+  filter: grayscale(1) invert(0.8);
+}
+
+// 水印：默认隐藏，开启后由 html.amms-watermark 控制显示
+.app-watermark {
+  display: none;
+}
+
+html.amms-watermark .app-watermark {
+  display: grid;
+}
+
+// 顶栏 / 标签栏文字色跟随自定义顶栏底色
+.top-header,
+.tag-bar {
+  color: var(--amms-header-text);
+}
+
+// 侧边栏与内容区之间加分隔线，避免两块浅色底糊在一起
+.sidebar {
+  // 侧边栏内部的分隔线跟随侧边栏自身的底色，避免出现突兀的深色/浅色线条
+  --amms-border: var(--amms-sidebar-inner-border);
+  border-right: 1px solid var(--amms-sidebar-border);
+}
+
+@media (max-width: 768px) {
+  .sidebar {
+    display: none;
+  }
+}
+
+// 页面切换进度条
+.route-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 2500;
+  overflow: hidden;
+  pointer-events: none;
+
+  &::after {
+    content: '';
+    display: block;
+    width: 40%;
+    height: 100%;
+    background: var(--amms-primary);
+    animation: amms-route-progress 0.6s linear infinite;
+  }
+}
+
+@keyframes amms-route-progress {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(250%);
+  }
+}
+
+// 页面切换 Loading 遮罩
+.page-loading-mask {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--amms-bg) 70%, transparent);
+  pointer-events: none;
+}

@@ -1,0 +1,7 @@
+{
+  "timezoneSwitched": "已切换时区：{zone}",
+  "roleSwitched": "已切换角色：{role}",
+  "prefsReset": "偏好设置已重置",
+  "cacheCleared": "缓存已清空，已退出登录",
+  "viewAllPlaceholder": "查看所有消息（占位）"
+}

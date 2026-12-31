@@ -1,0 +1,13 @@
+{
+  "searchMenu": "搜尋選單",
+  "widgets": {
+    "search": "全域搜尋",
+    "preferences": "偏好設定",
+    "theme": "主題切換",
+    "locale": "語言切換",
+    "timezone": "時區",
+    "role": "角色切換",
+    "notice": "通知",
+    "logout": "登出"
+  }
+}

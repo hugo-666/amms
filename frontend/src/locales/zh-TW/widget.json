@@ -1,0 +1,35 @@
+{
+  "unknown": "暫不支援的元件：{key}",
+  "names": {
+    "todo": "待辦任務",
+    "flow": "待提交流程",
+    "warning": "預警資訊",
+    "notice": "公告資訊",
+    "memo": "我的備忘",
+    "links": "友情連結",
+    "apps": "我的應用"
+  },
+  "todo": {
+    "sample": "生產任務評估",
+    "empty": "暫無更多資料"
+  },
+  "notice": {
+    "systemTag": "系統",
+    "noticeTag": "通知",
+    "maintenance": "系統將於今晚 02:00 進行例行維護",
+    "release": "新版本 AMMS Admin 已發布"
+  },
+  "memo": {
+    "placeholder": "請輸入備忘內容..."
+  },
+  "links": {
+    "vueDoc": "Vue 官方文件",
+    "elementDoc": "Element Plus 官方文件"
+  },
+  "apps": {
+    "todo": "待辦",
+    "report": "報表",
+    "users": "使用者",
+    "settings": "設定"
+  }
+}

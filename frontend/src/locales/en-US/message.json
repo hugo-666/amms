@@ -1,0 +1,7 @@
+{
+  "timezoneSwitched": "Timezone switched to: {zone}",
+  "roleSwitched": "Role switched to: {role}",
+  "prefsReset": "Preferences have been reset",
+  "cacheCleared": "Cache cleared and signed out",
+  "viewAllPlaceholder": "View all messages (placeholder)"
+}

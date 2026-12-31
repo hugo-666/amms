@@ -1,0 +1,166 @@
+// AMMS Admin design tokens
+:root {
+  --amms-primary: #0960bd;
+  --amms-primary-hover: #0e6fd9;
+  --amms-text-main: #1f2937;
+  --amms-text-secondary: #6b7280;
+  --amms-text-muted: #9ca3af;
+  --amms-border: #e5e7eb;
+  // 浅色主题的内容区底色：默认纯白
+  --amms-bg: #ffffff;
+  // 浅色主题中的次级填充面（搜索框、标签页、卡片）：白底之上的一层浅灰，保证可辨识
+  --amms-inset: #f3f5f7;
+  // 侧边栏与内容区之间的分隔线
+  --amms-sidebar-border: #e5e7eb;
+  // 侧边栏内部（子菜单、底栏）的细分隔线
+  --amms-sidebar-inner-border: #e5e7eb;
+  --amms-sidebar-width: 210px;
+  // 浅色模式：侧边栏为纯白（整站白底），靠一条细线与内容区分隔
+  --amms-sidebar-bg: #ffffff;
+  --amms-sidebar-active-bg: #0960bd;
+  --amms-header-height: 56px;
+  --amms-pref-panel: #ffffff;
+  --amms-pref-card: #f5f6f8;
+  --amms-pref-block: #e8eaee;
+
+  // ── 偏好设置驱动的布局变量 ────────────────────────────────
+  // 顶栏（浅色顶栏由 html.amms-light-header 标记；关闭「深色顶栏」时）
+  --amms-header-bg: #ffffff;
+  --amms-header-text: #1f2937;
+  // 顶栏派生令牌：浅色 / 深色顶栏共用，切换时文字、分隔线和内嵌控件自动适配
+  --amms-header-muted: var(--amms-text-secondary);
+  --amms-header-strong: var(--amms-text-main);
+  --amms-header-hover: var(--amms-primary);
+  --amms-header-border: var(--amms-border);
+  // 背景模式面包屑：统一分段底色、普通/末级文字色
+  --amms-breadcrumb-seg: #f3f4f6;
+  --amms-breadcrumb-seg-text: #6b7280;
+  --amms-breadcrumb-seg-active-text: #000000;
+  // 工作台令牌：浅色保持组件原有硬编码值，深色由 html.dark 覆盖
+  --amms-wb-card-border: #eceef1;
+  --amms-wb-divider: #f3f4f6;
+  // 标签页默认底色与选中底色（深色下默认透明、选中为中性灰）
+  --amms-header-tag-active-text: var(--amms-primary);
+  // 标签页风格令牌（四种风格共用）
+  --amms-tag-active-fill: color-mix(in srgb, var(--amms-primary) 14%, transparent);
+  --amms-tag-active-border: color-mix(in srgb, var(--amms-primary) 34%, transparent);
+  --amms-tag-hover-fill: color-mix(in srgb, var(--amms-primary) 7%, transparent);
+  // 侧边栏头部 / 二级菜单背景
+  --amms-sidebar-head-bg: #ffffff;
+  // 侧边栏品牌文字色
+  --amms-sidebar-logo-text: #1f2937;
+  // 侧边栏顶部投影
+  --amms-sidebar-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  // 菜单文字色
+  --amms-menu-text: #4b5563;
+  // 选中项文字色（选中项为主色底色，故为白色）
+  --amms-menu-active-text: #ffffff;
+  // 折叠态侧边栏宽度
+  --amms-sidebar-collapsed-width: 64px;
+  // 字号：--amms-font-size 为基准，--amms-font-scale 供 calc() 缩放
+  --amms-font-size: 14px;
+  --amms-font-scale: 1;
+  // Corner radius and derived scale tokens
+  --amms-radius: 8px;
+  --amms-radius-sm: calc(var(--amms-radius) * 0.5);
+}
+
+// 深色侧边栏：中性炭灰，用于「深色侧边栏」开关打开时
+html.amms-sidebar-dark:not(.dark) {
+  --amms-sidebar-bg: #1c1e23;
+  --amms-sidebar-head-bg: #1c1e23;
+  --amms-sidebar-border: #2a2c31;
+  --amms-sidebar-inner-border: rgba(255, 255, 255, 0.08);
+  --amms-sidebar-logo-text: #f4f4f5;
+  --amms-menu-text: #a1a1aa;
+  --amms-sidebar-shadow: 0 1px 4px rgba(0, 0, 0, 0.15);
+}
+
+// 深色顶栏：浅色模式下开启「深色顶栏」（html 移除 amms-light-header 且非暗色模式）
+html:not(.amms-light-header):not(.dark) {
+  --amms-header-bg: #1c1e23;
+  --amms-header-text: #f4f4f5;
+  --amms-header-muted: #a1a1aa;
+  --amms-header-strong: #f4f4f5;
+  --amms-header-hover: var(--amms-primary);
+  --amms-header-border: #2a2c31;
+  --amms-breadcrumb-seg: #1f2937;
+  --amms-breadcrumb-seg-text: #9ca3af;
+  --amms-breadcrumb-seg-active-text: #ffffff;
+  --amms-header-tag-active-text: #ffffff;
+  --amms-tag-active-fill: #2e3033;
+  --amms-tag-active-border: #3f4248;
+  --amms-tag-hover-fill: #26292e;
+}
+
+// Dark theme overrides (toggled on <html> by the preferences store)
+// Palette follows a neutral charcoal reference: #1c1e23 surfaces, #14161a page canvas,
+// #2e3033 borders / raised fills, with zinc-style neutral text.
+html.dark {
+  color-scheme: dark;
+  --amms-primary: #409eff;
+  --amms-primary-hover: #66b1ff;
+  --amms-text-main: #f4f4f5;
+  --amms-text-secondary: #a1a1aa;
+  --amms-text-muted: #71717a;
+  --amms-border: #2e3033;
+  // Page canvas behind cards
+  --amms-bg: #14161a;
+  // Raised / inset fills (search box, tags, inputs)
+  --amms-inset: #2e3033;
+  --amms-sidebar-border: #2a2c31;
+  --amms-sidebar-inner-border: rgba(255, 255, 255, 0.06);
+  --amms-sidebar-bg: #1c1e23;
+  --amms-sidebar-active-bg: #2e3033;
+  --amms-pref-panel: #1c1e23;
+  --amms-pref-card: #24272d;
+  --amms-pref-block: #2e3033;
+
+  --amms-header-bg: #1c1e23;
+  --amms-header-text: #f4f4f5;
+  --amms-header-muted: var(--amms-text-secondary);
+  --amms-header-strong: var(--amms-text-main);
+  --amms-header-hover: var(--amms-primary);
+  --amms-header-border: #2a2c31;
+  --amms-breadcrumb-seg: #1f2937;
+  --amms-breadcrumb-seg-text: #9ca3af;
+  --amms-breadcrumb-seg-active-text: #ffffff;
+  --amms-wb-card-border: var(--amms-border);
+  --amms-wb-divider: var(--amms-border);
+  --amms-header-tag-active-text: #ffffff;
+  --amms-tag-active-fill: #2e3033;
+  --amms-tag-active-border: #3f4248;
+  --amms-tag-hover-fill: #26292e;
+  --amms-sidebar-head-bg: #1c1e23;
+  --amms-sidebar-logo-text: #f4f4f5;
+  --amms-menu-text: #a1a1aa;
+  --amms-menu-active-text: #ffffff;
+
+  // Element Plus dark tokens aligned with the same charcoal palette
+  --el-bg-color: #1c1e23;
+  --el-bg-color-page: #14161a;
+  --el-bg-color-overlay: #1c1e23;
+  --el-fill-color-blank: #1c1e23;
+  --el-fill-color: #24272d;
+  --el-fill-color-light: #24272d;
+  --el-fill-color-lighter: #2a2d32;
+  --el-fill-color-extra-light: #2e3033;
+  --el-fill-color-dark: #32353a;
+  --el-fill-color-darker: #36363a;
+  --el-border-color: #2e3033;
+  --el-border-color-light: #2e3033;
+  --el-border-color-lighter: #2a2d32;
+  --el-border-color-extra-light: #24272d;
+  --el-border-color-dark: #36363a;
+  --el-border-color-darker: #4a4c51;
+  --el-text-color-primary: #f4f4f5;
+  --el-text-color-regular: #d4d4d8;
+  --el-text-color-secondary: #a1a1aa;
+  --el-text-color-placeholder: #71717a;
+  --el-text-color-disabled: #52525b;
+  --el-mask-color: rgba(20, 22, 26, 0.8);
+}
+
+$primary: #0960bd;
+$sidebar-width: 210px;
+$header-height: 56px;

@@ -1,0 +1,9 @@
+# 构建上下文为仓库根目录（amms-root），排除不需要进入镜像的内容
+.git
+.github
+docs
+**/node_modules
+frontend/dist
+backend/target
+deploy/.env
+*.log

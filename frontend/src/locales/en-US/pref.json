@@ -1,0 +1,134 @@
+{
+  "title": "Preferences",
+  "reset": "Reset preferences",
+  "clearCache": "Clear cache & sign out",
+  "tabs": {
+    "appearance": "Appearance",
+    "layout": "Layout",
+    "general": "General",
+    "workbench": "Workbench"
+  },
+  "sections": {
+    "theme": "Theme",
+    "builtinThemes": "Built-in Themes",
+    "radius": "Corner Radius",
+    "fontSize": "Font Size",
+    "other": "Other",
+    "layout": "Layout",
+    "sidebar": "Sidebar",
+    "header": "Header",
+    "navigation": "Navigation Menu",
+    "breadcrumb": "Breadcrumb",
+    "tabBar": "Tab Bar",
+    "general": "General",
+    "animation": "Animation",
+    "headerWidgets": "Header Widgets",
+    "cards": "Workbench Cards"
+  },
+  "labels": {
+    "darkSidebar": "Dark sidebar",
+    "darkHeader": "Dark header",
+    "colorWeak": "Color-weak mode",
+    "grayMode": "Grayscale mode",
+    "sidebarDrag": "Sidebar drag resize",
+    "width": "Width",
+    "showHeader": "Show header",
+    "widgetsToTabBar": "Move widgets to tab bar",
+    "navStyle": "Navigation menu style",
+    "navAccordion": "Sidebar accordion mode",
+    "showBreadcrumb": "Enable breadcrumb",
+    "breadcrumbHideSingle": "Hide when only one level",
+    "breadcrumbIcon": "Show breadcrumb icons",
+    "breadcrumbStyle": "Breadcrumb style",
+    "showTabs": "Enable tab bar",
+    "persistTabs": "Persist tabs",
+    "tabHistory": "Visit history",
+    "maxTabs": "Maximum tabs",
+    "tabDragSort": "Enable drag sorting",
+    "tabScroll": "Enable vertical scroll response",
+    "tabMiddleClose": "Close tab on middle click",
+    "tabIcon": "Show tab icons",
+    "tabMore": "Show more button",
+    "tabMaximize": "Show maximize button",
+    "tabStyle": "Tab style",
+    "language": "Language",
+    "timezone": "Timezone",
+    "watermark": "Watermark",
+    "progressBar": "Page transition progress bar",
+    "pageLoading": "Page transition loading"
+  },
+  "hints": {
+    "dragReorder": "Drag to reorder",
+    "widgetsToTabBar": "When enabled, all functional widgets move to the tab bar in both vertical and horizontal layouts. Off by default.",
+    "tabHistory": "When enabled, the tab bar records tab visit history; closing the current tab automatically selects the previously opened tab.",
+    "maxTabs": "When opening a new tab exceeds the maximum tab count, the oldest opened tab is closed automatically. Set to 0 for no limit.",
+    "tabScroll": "When enabled, the tab bar responds to vertical mouse wheel events. When disabled, it only responds to system horizontal scrolling (hold Shift while scrolling).",
+    "customTheme": "Click \"Custom\" to open the color picker and choose an accent color; changes take effect immediately.",
+    "fontSize": "Adjust the global font size (10–20 px) with a live preview.",
+    "modules": "All component switches are saved in your personal settings, isolated per account, and ready to sync to the database."
+  },
+  "themeModes": {
+    "light": "Light",
+    "dark": "Dark",
+    "auto": "System"
+  },
+  "themes": {
+    "default": "Default",
+    "zinc": "Zinc Gray",
+    "custom": "Custom"
+  },
+  "modules": {
+    "notificationCenter": {
+      "label": "Notification Center",
+      "description": "Header notification bell and message panel"
+    },
+    "workbenchCards": {
+      "label": "Workbench Widget Library",
+      "description": "Workbench customization and widget library"
+    },
+    "chartComponents": {
+      "label": "Chart Components",
+      "description": "Experimental chart components (coming soon)"
+    },
+    "systemManagement": {
+      "label": "System Management",
+      "description": "Accounts, roles and menus pages; disabled means no route, menu or page chunk is loaded"
+    },
+    "marketplace": {
+      "label": "Marketplace",
+      "description": "Module Hub and Plugin Hub pages; disabled means no route, menu or page chunk is loaded"
+    },
+    "aboutPage": {
+      "label": "About Page",
+      "description": "About page and project information"
+    },
+    "headerSearch": {
+      "label": "Header Search",
+      "description": "Header search button and the global command search panel"
+    },
+    "headerPreferences": {
+      "label": "Header Preferences",
+      "description": "Header button that opens the personal preferences drawer"
+    },
+    "headerTheme": {
+      "label": "Theme Switcher",
+      "description": "Header button that toggles light / dark mode"
+    },
+    "headerLocale": {
+      "label": "Language Switcher",
+      "description": "Header button that cycles the interface language"
+    },
+    "headerTimezone": {
+      "label": "Timezone Display",
+      "description": "Header shows an icon only; click to pick a timezone. It can also sit below the sidebar menu, or stay hidden and be configured in personal settings"
+    },
+    "headerRole": {
+      "label": "Role Switcher",
+      "description": "Switch the active role; can sit below the sidebar menu or inside the user menu"
+    },
+    "headerLogout": {
+      "label": "Sign Out",
+      "description": "Signs the current user out; can sit in the header, tab bar or user menu"
+    }
+  }
+}

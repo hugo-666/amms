@@ -1,0 +1,35 @@
+{
+  "unknown": "Unsupported widget: {key}",
+  "names": {
+    "todo": "To-do Tasks",
+    "flow": "Pending Flows",
+    "warning": "Alerts",
+    "notice": "Announcements",
+    "memo": "My Memo",
+    "links": "Useful Links",
+    "apps": "My Apps"
+  },
+  "todo": {
+    "sample": "Production task assessment",
+    "empty": "No more tasks"
+  },
+  "notice": {
+    "systemTag": "System",
+    "noticeTag": "Notice",
+    "maintenance": "Routine maintenance tonight at 02:00",
+    "release": "AMMS Admin new version released"
+  },
+  "memo": {
+    "placeholder": "Enter your memo..."
+  },
+  "links": {
+    "vueDoc": "Vue Documentation",
+    "elementDoc": "Element Plus"
+  },
+  "apps": {
+    "todo": "To-do",
+    "report": "Reports",
+    "users": "Users",
+    "settings": "Settings"
+  }
+}

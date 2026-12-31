@@ -1,0 +1,20 @@
+{
+  "workbench": "工作台",
+  "system": "系統管理",
+  "account": "帳號管理",
+  "role": "角色管理",
+  "menu": "選單管理",
+  "department": "部門管理",
+  "company": "公司設定",
+  "dictionary": "字典管理",
+  "workflow": "流程管理",
+  "job": "定時任務",
+  "log": "系統日誌",
+  "page": "頁面管理",
+  "loginLog": "登入日誌",
+  "operationLog": "操作日誌",
+  "market": "設定市場",
+  "moduhub": "模組中心",
+  "plughub": "外掛樞紐",
+  "about": "關於"
+}

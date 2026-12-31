@@ -1,0 +1,21 @@
+{
+  "noData": "No data",
+  "roles": {
+    "admin": "System Administrator",
+    "engineer": "Electrical & Mechanical Engineer",
+    "planner": "Production Planner",
+    "observer": "Read-only Observer"
+  },
+  "placement": {
+    "top": "Header",
+    "tabBar": "Tab bar",
+    "sidebar": "Below menu",
+    "userMenu": "User menu"
+  },
+  "timeZoneNames": {
+    "UTC": "UTC (Coordinated Universal Time)",
+    "Asia/Shanghai": "Beijing Time (UTC+8)",
+    "Asia/Macau": "Macao Time (UTC+8)",
+    "Asia/Tokyo": "Tokyo Time (UTC+9)"
+  }
+}

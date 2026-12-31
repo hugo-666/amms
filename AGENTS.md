@@ -1,0 +1,74 @@
+# AMMS 开发约定（AI 与开发者必读）
+
+本文件适用于 `amms-root` 整个仓库。修改代码前先读完对应端的约定；提交前执行「校验」一节的命令。
+
+## 1. 仓库结构
+
+```
+amms-root/
+├── AGENTS.md
+├── README.md
+├── docs/          # 架构、方案、接口说明、表结构快照
+├── frontend/      # Vue 3 + Vite 6 + TypeScript + Element Plus + Pinia
+├── backend/       # Java 21 + Spring Boot 3.3 + MyBatis-Plus + MySQL 8 + Redis
+├── deploy/        # docker-compose.yml、backend.Dockerfile、frontend.Dockerfile、nginx.conf
+└── .github/       # CI（frontend、backend 两个 job，按路径触发）
+```
+
+- 前端、后端、部署文件互不越界：前端代码只在 `frontend/`，Java 代码只在 `backend/`。
+- 不要手动改 `frontend/src/components.d.ts`（由 unplugin-vue-components 生成）。
+
+## 2. 前端约定（frontend/）
+
+- 技术栈：Vue 3 `<script setup lang="ts">`、Pinia setup store、vue-router、Element Plus 显式按需引入（不安装 auto-import 插件，`ElMessage` 等 API 逐个 import）、Lucide 图标。
+- 图标：只从 `lucide-vue-next` 显式导入实际使用的图标；模板组件 `<el-*>` 由 resolver 注入，但样式路径必须在 `vite.config.ts` 的 `optimizeDeps.include` 中补一行。
+- 多语言：三语静态 JSON（`en-US` / `zh-CN` / `zh-TW`），键必须三语同步；新增键后跑 `npm run i18n:check`。不动态拼接 key。
+- 命名：CSS 类、CSS 变量、localStorage 键统一 `amms-` 前缀（偏好持久化键为 `amms-preferences::<scope>`）。
+- 偏好设置：修改 `Preferences` 结构或默认值时，同步修改 `frontend/src/config/preferences.ts` 的 `PREFERENCES_SCHEMA_VERSION`、`createDefaultPreferences()`、`parseSavedPreferences()` 的迁移逻辑，并更新测试与 `frontend/default-preferences.json`。
+- 主题与暗色：颜色走 `--amms-*` 令牌与 `html.dark`，禁止在深色覆盖里堆 `!important`；切换主题时用 `html.amms-no-transition` 防止闪烁。
+- 模块开关：新功能默认挂在 `frontend/src/modules/` 的门禁下（不启用不加载），路由组件异步加载。
+- 接口调用：统一通过 `frontend/src/api/` 下的函数与 `frontend/src/utils/request.ts`，不在页面里直接写 `fetch`。
+- 布局：`src/views/layout/` 放主布局与部件，`src/config/` 放纯配置逻辑，`src/composables/` 放组合式函数，`src/views/layout/utils/` 放布局纯工具函数（附带单元测试）。
+
+## 3. 后端约定（backend/）
+
+- 基础包 `com.macauskylink.amms`；按业务领域分模块：`modules/<module>/{controller,service,service/impl,mapper,entity,dto}`。
+- 分层：Controller 只做参数校验与响应包装；业务逻辑在 Service；Mapper 继承 MyBatis-Plus `BaseMapper` 并标注 `@Mapper`，复杂查询写 XML（`resources/mapper/`）或 Wrapper；禁止在 Controller 直接查库。
+- 响应模型：`ApiResponse<T>` = `{ code, message, data, traceId }`，成功 `code = 0`；分页 `PageResult<T>` = `{ records, total, page, size }`；分页参数固定 `page`（从 1 开始）、`size`。异常统一走 `GlobalExceptionHandler`，业务异常抛 `BusinessException`。
+- 鉴权：Spring Security 6 + JWT，无状态会话；`SecurityConfig` 里显式列出放行路径（登录、Swagger、健康检查）。新增受保护接口不需要改配置；新增公开接口必须写进放行清单。令牌、密码等敏感信息只放环境变量或 `application-*.yml` 的 `${ENV_VAR}` 占位，不写死明文。
+- 数据库：表结构只通过 Flyway 迁移脚本变更（`src/main/resources/db/migration/V<版本>__<说明>.sql`），已执行的脚本不得修改；实体使用逻辑删除字段 `deleted`；时间统一 UTC（`serverTimezone=UTC`、Jackson `time-zone: UTC`）。
+- 多租户：业务表带 `tenant_id`，查询条件必须带租户过滤，不允许全表捞出后在内存里过滤。
+- MyBatis-Plus 使用 Wrapper 时用参数绑定的 `eq("col", value)` 等形式，禁止把用户输入拼进 `last()` / `apply()`。
+- 入参用 Jakarta Validation 注解 + `@Valid`，响应使用 VO，不直接返回 Entity。
+- 依赖版本由父 POM 管理，新增依赖先在 `pom.xml` 的 `<properties>` 里声明版本。
+
+## 4. 部署（deploy/）
+
+- `docker-compose.yml` 编排 mysql、redis、backend、frontend；镜像构建上下文是仓库根目录，Dockerfile 用仓库根相对路径 COPY。
+- `nginx.conf` 负责 SPA 回退与 `/api/` 反向代理到 `backend:8080`；前端构建产物在容器内 `/usr/share/nginx/html`。
+- 生产环境变量通过 `.env`（已 gitignore）或宿主机环境注入，提交前确认没有真实密码进入仓库。
+
+## 5. 校验（提交前必须全部通过）
+
+前端（在 `frontend/` 下）：
+
+```bash
+npm run i18n:check
+npm run typecheck
+npm run lint
+npm test -- --run
+npm run build
+```
+
+后端（在 `backend/` 下）：
+
+```bash
+mvn -B verify
+```
+
+## 6. Git 约定
+
+- 分支：`main` 保持可发布；功能用 `feat/<描述>`，修复用 `fix/<描述>`。
+- 提交信息：`<type>(<scope>): <说明>`，type 取 `feat` / `fix` / `docs` / `refactor` / `chore` / `test`；scope 用 `frontend`、`backend`、`deploy`、`docs`。
+- 不提交 `node_modules/`、`dist/`、`backend/target/`、`.env`、日志与本机 IDE 配置。
+- 不在仓库内提交任何账号密码、令牌、证书私钥。

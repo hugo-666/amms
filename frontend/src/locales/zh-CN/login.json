@@ -1,0 +1,31 @@
+{
+  "title": "登录",
+  "username": "请输入用户名",
+  "password": "请输入密码",
+  "remember": "记住账号",
+  "forgot": "忘记密码？",
+  "submit": "登录",
+  "noAccount": "还没有账号？",
+  "createAccount": "创建账号",
+  "needCredentials": "请输入用户名和密码",
+  "success": "登录成功",
+  "failed": "登录失败",
+  "brandTitle": "航空维修系统后台管理系统",
+  "brandSubtitle": "工程化、结构化、高性能、跨组件库",
+  "welcome": "欢迎回来",
+  "welcomeSubtitle": "请输入您的账户信息以开始管理您的项目",
+  "switchLocale": "切换语言",
+  "slideHint": "请按住滑块拖动",
+  "slideSuccess": "验证成功",
+  "slideRequired": "请完成滑块验证",
+  "colorTheme": "主题色",
+  "customColor": "自定义颜色",
+  "formPosition": "表单位置",
+  "layoutLeft": "居左",
+  "layoutCenter": "居中",
+  "layoutRight": "居右",
+  "tenants": {
+    "macauSkylink": "澳门全球通国际货运航空有限公司"
+  },
+  "copyright": "Copyright © 2026 AMMS Admin"
+}

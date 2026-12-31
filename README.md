@@ -1,0 +1,52 @@
+# AMMS
+
+Macau Skylink 航空维修管理系统（AMMS）单仓库：前端 Vue 3 + Vite，后端 Java Spring Boot。
+
+## 目录结构
+
+```
+amms-root/
+├── AGENTS.md               # 开发与 AI 协作约定（改代码前必读）
+├── docs/                   # 架构说明与方案文档
+│   ├── 00-architecture.md  # 仓库结构、接口与鉴权约定
+│   └── optimization-and-backend-plan.md
+├── frontend/               # Vue 3 + Vite + TypeScript 前端（AMMS Admin）
+├── backend/                # Java 21 + Spring Boot 3 后端
+├── deploy/                 # Docker Compose、Dockerfile、Nginx 配置
+└── .github/workflows/      # CI：前端与后端分开校验
+```
+
+## 快速开始
+
+前端（Node 22+）：
+
+```bash
+cd frontend
+npm install
+npm run dev          # http://localhost:5173 ，/api 代理到 http://localhost:8080
+npm run i18n:check   # 三语键一致性检查
+npm run typecheck
+npm run lint
+npm test -- --run
+npm run build
+```
+
+后端（JDK 21 + Maven 3.9+，需要本机或容器内有 MySQL 8 与 Redis）：
+
+```bash
+cd backend
+mvn spring-boot:run -Dspring-boot.run.profiles=dev
+```
+
+容器部署：
+
+```bash
+cd deploy
+docker compose up -d --build
+```
+
+## 约定摘要
+
+- 前端接口统一走 `frontend/src/utils/request.ts`，基地址 `/api/v1`，后端统一响应 `{ code, message, data, traceId }`。
+- 数据库变更只通过 Flyway 迁移脚本（`backend/src/main/resources/db/migration`），不手改线上库。
+- 详细规范见根目录 `AGENTS.md` 与 `docs/00-architecture.md`。

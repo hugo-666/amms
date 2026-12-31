@@ -1,0 +1,99 @@
+import type { LocaleKey } from './config'
+
+import app from './en-US/app.json'
+import common from './en-US/common.json'
+import header from './en-US/header.json'
+import layout from './en-US/layout.json'
+import login from './en-US/login.json'
+import menu from './en-US/menu.json'
+import message from './en-US/message.json'
+import notice from './en-US/notice.json'
+import placeholder from './en-US/placeholder.json'
+import pref from './en-US/pref.json'
+import search from './en-US/search.json'
+import tab from './en-US/tab.json'
+import widget from './en-US/widget.json'
+
+import zhCommon from './zh-CN/common.json'
+import zhHeader from './zh-CN/header.json'
+import zhLayout from './zh-CN/layout.json'
+import zhLogin from './zh-CN/login.json'
+import zhMenu from './zh-CN/menu.json'
+import zhMessage from './zh-CN/message.json'
+import zhNotice from './zh-CN/notice.json'
+import zhPlaceholder from './zh-CN/placeholder.json'
+import zhPref from './zh-CN/pref.json'
+import zhSearch from './zh-CN/search.json'
+import zhTab from './zh-CN/tab.json'
+import zhWidget from './zh-CN/widget.json'
+import zhApp from './zh-CN/app.json'
+
+import twApp from './zh-TW/app.json'
+import twCommon from './zh-TW/common.json'
+import twHeader from './zh-TW/header.json'
+import twLayout from './zh-TW/layout.json'
+import twLogin from './zh-TW/login.json'
+import twMenu from './zh-TW/menu.json'
+import twMessage from './zh-TW/message.json'
+import twNotice from './zh-TW/notice.json'
+import twPlaceholder from './zh-TW/placeholder.json'
+import twPref from './zh-TW/pref.json'
+import twSearch from './zh-TW/search.json'
+import twTab from './zh-TW/tab.json'
+import twWidget from './zh-TW/widget.json'
+
+/**
+ * Static per-module JSON packs. English is the key source; CI verifies that
+ * every locale exposes the exact same module files and key paths.
+ */
+export const enUS = {
+  app,
+  common,
+  header,
+  layout,
+  login,
+  menu,
+  message,
+  notice,
+  placeholder,
+  pref,
+  search,
+  tab,
+  widget,
+}
+
+export type MessageSchema = typeof enUS
+
+export const LOCALE_MESSAGES: Record<LocaleKey, MessageSchema> = {
+  'en-US': enUS,
+  'zh-CN': {
+    app: zhApp,
+    common: zhCommon,
+    header: zhHeader,
+    layout: zhLayout,
+    login: zhLogin,
+    menu: zhMenu,
+    message: zhMessage,
+    notice: zhNotice,
+    placeholder: zhPlaceholder,
+    pref: zhPref,
+    search: zhSearch,
+    tab: zhTab,
+    widget: zhWidget,
+  },
+  'zh-TW': {
+    app: twApp,
+    common: twCommon,
+    header: twHeader,
+    layout: twLayout,
+    login: twLogin,
+    menu: twMenu,
+    message: twMessage,
+    notice: twNotice,
+    placeholder: twPlaceholder,
+    pref: twPref,
+    search: twSearch,
+    tab: twTab,
+    widget: twWidget,
+  },
+}
