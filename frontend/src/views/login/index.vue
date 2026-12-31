@@ -192,7 +192,7 @@
           </el-form-item>
 
           <!-- Slider verification -->
-          <div class="slider-captcha">
+          <div class="slider-verify">
             <div ref="trackRef" class="slider-track" :class="{ success: sliderVerified }">
               <div class="slider-fill" :style="{ width: `${sliderX}px` }" />
               <div class="slider-tip">
@@ -742,7 +742,7 @@ $dark-brand-gradient: linear-gradient(135deg, #14161a 0%, #1b1d26 55%, #201c2b 1
   }
 }
 
-.slider-captcha {
+.slider-verify {
   position: relative;
   height: 42px;
   margin: 16px 0 18px;
@@ -770,7 +770,7 @@ $dark-brand-gradient: linear-gradient(135deg, #14161a 0%, #1b1d26 55%, #201c2b 1
   background: #42d392;
   transition: width 0.25s ease;
 
-  .slider-captcha:has(.dragging) & {
+  .slider-verify:has(.dragging) & {
     transition: none;
   }
 }

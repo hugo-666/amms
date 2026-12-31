@@ -201,7 +201,7 @@ POST   /api/v1/files                  multipart
 - 包结构：`com.amms.admin.{config,security,common,auth,system,workbench,notification,file}`，按领域分包而非按层分包。
 - 多环境：`application.yml` + `application-dev.yml` / `application-prod.yml`，敏感项走环境变量（DB 密码、JWT secret、Redis 密码）。
 - JWT：`secret` ≥ 32 字节，access 30min、refresh 7d；刷新时轮换 refresh token。
-- Redis key 规范：`amms:auth:refresh:{token}`、`amms:auth:captcha:{id}`（预留）、`amms:token:blacklist:{jti}`、`amms:perm:{userId}`。
+- Redis key 规范：`amms:auth:refresh:{token}`、`amms:token:blacklist:{jti}`、`amms:perm:{userId}`。
 - 本地联调：`docker-compose.yml` 起 MySQL 8 + Redis 7；后端 `mvn spring-boot:run`，前端 `vite`（已配 `server.proxy`）。
 - 生产：Nginx 托管前端 `dist/` + 反代 `/api` 到 8080，开启 gzip、静态资源长缓存、`index.html` 不缓存。
 
