@@ -3,7 +3,7 @@
 // ("页面设置") can list, configure and compose plugins into a page layout.
 import type { Component } from 'vue'
 
-export type PluginKey = 'search' | 'table' | 'flow' | 'form' | 'tree'
+export type PluginKey = 'search' | 'table' | 'treeTable' | 'flow' | 'form' | 'tree'
 
 export type PluginCategory = 'query' | 'data' | 'process' | 'form' | 'structure'
 
@@ -56,6 +56,8 @@ export interface SearchField {
   options?: PluginOption[]
 }
 
+export type TagTone = 'primary' | 'success' | 'warning' | 'danger' | 'info'
+
 export interface TableColumn {
   prop: string
   label: string
@@ -63,9 +65,32 @@ export interface TableColumn {
   minWidth?: number
   align?: 'left' | 'center' | 'right'
   sortable?: boolean
+  filterable?: boolean
+  editable?: boolean
+  editType?: 'input' | 'number' | 'select' | 'date'
+  options?: PluginOption[]
+  fixed?: 'left' | 'right' | boolean
   ellipsis?: boolean
+  /** render value as a colored tag; `tagMap` maps raw values to tones */
+  tag?: boolean
+  tagMap?: Record<string, TagTone>
   /** render raw value as-is (keeps Element Plus formatter capability out of JSON configs) */
   formatter?: (row: Record<string, unknown>, value: unknown) => string
+}
+
+/** A row in the tree table plugin; supports nested children and display metadata. */
+export interface TreeRowItem extends Record<string, any> {
+  id: string | number
+  children?: TreeRowItem[]
+  /** globally registered icon name shown before the title cell */
+  icon?: string
+  /** small badge next to the title, e.g. "new" */
+  badge?: string
+}
+
+export interface TreeTableColumn extends TableColumn {
+  /** render the first column with row.icon and row.badge */
+  titleCell?: boolean
 }
 
 export type FormFieldType =

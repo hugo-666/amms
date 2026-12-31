@@ -50,6 +50,35 @@
         </template>
 
         <template v-else-if="activeKey === 'table'">
+          <div class="demo-switches">
+            <button
+              type="button"
+              class="demo-switch"
+              :class="{ on: tableBordered }"
+              @click="tableBordered = !tableBordered"
+            >
+              {{ t('plugin.hub.borderToggle') }}
+            </button>
+            <button
+              type="button"
+              class="demo-switch"
+              :class="{ on: tableLoading }"
+              @click="tableLoading = !tableLoading"
+            >
+              {{ t('plugin.hub.loadingToggle') }}
+            </button>
+            <button
+              type="button"
+              class="demo-switch"
+              :class="{ on: tableStriped }"
+              @click="tableStriped = !tableStriped"
+            >
+              {{ t('plugin.hub.stripedToggle') }}
+            </button>
+            <button type="button" class="demo-switch subtle" @click="onImportSample">
+              {{ t('plugin.hub.importSample') }}
+            </button>
+          </div>
           <SearchPlugin
             v-show="showSearchCard"
             v-model="searchModel"
@@ -64,12 +93,33 @@
             :columns="tableColumns"
             :data="filteredRows"
             :loading="tableLoading"
+            :bordered="tableBordered"
+            :striped="tableStriped"
+            :filterable="true"
+            :editable="true"
+            :importable="true"
+            :exportable="true"
             :search-active="showSearchCard"
             @search-toggle="showSearchCard = !showSearchCard"
             @refresh="onRefresh"
             @selection-change="onSelectionChange"
+            @cell-edit="onCellEdit"
+            @filter-change="onFilterChange"
+            @import="onImportRows"
+            @export="onExportRows"
           />
         </template>
+
+        <TreeTablePlugin
+          v-else-if="activeKey === 'treeTable'"
+          :columns="treeTableColumns"
+          :data="treeTableData"
+          @add="onTreeAdd"
+          @add-child="onTreeAddChild"
+          @edit="onTreeEdit"
+          @remove="onTreeRemove"
+          @refresh="onTreeRefresh"
+        />
 
         <FlowPlugin
           v-else-if="activeKey === 'flow'"
@@ -134,6 +184,7 @@ import {
   SearchPlugin,
   TablePlugin,
   TreePlugin,
+  TreeTablePlugin,
   listPlugins,
 } from '@/plugins'
 import type {
@@ -142,12 +193,14 @@ import type {
   SearchField,
   TableColumn,
   TreeNodeItem,
+  TreeRowItem,
+  TreeTableColumn,
 } from '@/plugins'
 
 const { t } = useI18n()
 
 const plugins = listPlugins()
-const activeKey = ref<PluginKey>('search')
+const activeKey = ref<PluginKey>('table')
 const activePlugin = computed(
   () => plugins.find((plugin) => plugin.key === activeKey.value) ?? plugins[0],
 )
@@ -224,29 +277,31 @@ const PRODUCTS = [
 
 const pad = (value: number, length = 2) => String(value).padStart(length, '0')
 
-const allRows = Array.from({ length: 100 }, (_, index) => {
-  const day = (index * 7) % 28 + 1
-  const month = (index * 3) % 12 + 1
-  const hour = (index * 5) % 24
-  const minute = (index * 11) % 60
-  const second = (index * 13) % 60
-  return {
-    id: index + 1,
-    name: NAMES[index % NAMES.length],
-    category: CATEGORIES[index % CATEGORIES.length],
-    color: COLORS[index % COLORS.length],
-    product: PRODUCTS[index % PRODUCTS.length],
-    price: Number((100 + ((index * 37) % 900) + ((index * 17) % 100) / 100).toFixed(2)),
-    date: `2025-${pad(month)}-${pad(day)} ${pad(hour)}:${pad(minute)}:${pad(second)}`,
-  }
-})
+const allRows = ref(
+  Array.from({ length: 100 }, (_, index) => {
+    const day = (index * 7) % 28 + 1
+    const month = (index * 3) % 12 + 1
+    const hour = (index * 5) % 24
+    const minute = (index * 11) % 60
+    const second = (index * 13) % 60
+    return {
+      id: index + 1,
+      name: NAMES[index % NAMES.length],
+      category: CATEGORIES[index % CATEGORIES.length],
+      color: COLORS[index % COLORS.length],
+      product: PRODUCTS[index % PRODUCTS.length],
+      price: Number((100 + ((index * 37) % 900) + ((index * 17) % 100) / 100).toFixed(2)),
+      date: `2025-${pad(month)}-${pad(day)} ${pad(hour)}:${pad(minute)}:${pad(second)}`,
+    }
+  }),
+)
 
 const filteredRows = computed(() => {
   const filters = appliedFilters.value
   const category = String(filters.category ?? '')
   const color = String(filters.color ?? '')
   const productName = String(filters.productName ?? '').trim().toLowerCase()
-  return allRows.filter((row) => {
+  return allRows.value.filter((row) => {
     if (category && row.category !== category) return false
     if (color && row.color !== color) return false
     if (productName && !row.product.toLowerCase().includes(productName)) return false
@@ -254,26 +309,34 @@ const filteredRows = computed(() => {
   })
 })
 
+const categoryOptions = searchFields.value[0].options ?? []
+const colorOptions = searchFields.value[2].options ?? []
+
 const tableColumns = computed<TableColumn[]>(() => [
-  { prop: 'name', label: t('plugin.demo.table.colName'), minWidth: 130, sortable: true, ellipsis: true },
-  { prop: 'category', label: t('plugin.demo.table.colCategory'), minWidth: 120, sortable: true },
-  { prop: 'color', label: t('plugin.demo.table.colColor'), minWidth: 110 },
-  { prop: 'product', label: t('plugin.demo.table.colProduct'), minWidth: 200, ellipsis: true },
+  { prop: 'name', label: t('plugin.demo.table.colName'), minWidth: 130, sortable: true, ellipsis: true, editable: true },
   {
-    prop: 'price',
-    label: t('plugin.demo.table.colPrice'),
-    minWidth: 110,
-    align: 'right',
-    sortable: true,
+    prop: 'category', label: t('plugin.demo.table.colCategory'), minWidth: 120,
+    sortable: true, filterable: true, editable: true, editType: 'select', options: categoryOptions,
+  },
+  {
+    prop: 'color', label: t('plugin.demo.table.colColor'), minWidth: 110,
+    filterable: true, editable: true, editType: 'select', options: colorOptions,
+  },
+  { prop: 'product', label: t('plugin.demo.table.colProduct'), minWidth: 200, ellipsis: true, editable: true },
+  {
+    prop: 'price', label: t('plugin.demo.table.colPrice'), minWidth: 110, align: 'right',
+    sortable: true, editable: true, editType: 'number',
     formatter: (_row, value) => Number(value).toFixed(2),
   },
-  { prop: 'date', label: t('plugin.demo.table.colDate'), minWidth: 170, sortable: true },
+  { prop: 'date', label: t('plugin.demo.table.colDate'), minWidth: 170, sortable: true, filterable: true },
 ])
 
 const showSearchCard = ref(true)
 const tablePage = ref(1)
 const tablePageSize = ref(10)
 const tableLoading = ref(false)
+const tableBordered = ref(false)
+const tableStriped = ref(false)
 let refreshTimer: ReturnType<typeof setTimeout> | undefined
 
 const onRefresh = () => {
@@ -288,6 +351,111 @@ const onRefresh = () => {
 const onSelectionChange = (rows: Record<string, any>[]) => {
   if (rows.length > 0) ElMessage.info(t('plugin.hub.selectedRows', { count: rows.length }))
 }
+
+const onCellEdit = (payload: { prop: string; value: unknown }) => {
+  ElMessage.success(t('plugin.hub.cellEdited', { prop: payload.prop, value: payload.value }))
+}
+
+const onFilterChange = (filters: Record<string, string[]>) => {
+  const count = Object.values(filters).filter((values) => values.length > 0).length
+  if (count > 0) ElMessage.info(t('plugin.hub.tableFiltered', { count }))
+}
+
+const onImportRows = (rows: Record<string, any>[]) => {
+  allRows.value = [...rows, ...allRows.value]
+  ElMessage.success(t('plugin.table.imported', { count: rows.length }))
+}
+
+const onExportRows = (rows: Record<string, any>[]) => {
+  ElMessage.success(t('plugin.hub.tableExported', { count: rows.length }))
+}
+
+const onImportSample = () => {
+  const nextId = Math.max(...allRows.value.map((row) => Number(row.id) || 0)) + 1
+  allRows.value = [
+    {
+      id: nextId,
+      name: NAMES[nextId % NAMES.length],
+      category: CATEGORIES[nextId % CATEGORIES.length],
+      color: COLORS[nextId % COLORS.length],
+      product: PRODUCTS[nextId % PRODUCTS.length],
+      price: Number((100 + ((nextId * 37) % 900)).toFixed(2)),
+      date: '2026-01-01 09:00:00',
+    },
+    ...allRows.value,
+  ]
+  ElMessage.success(t('plugin.hub.importSampleDone'))
+}
+
+// ── Demo data: tree table ──────────────────────────────────────────────────
+const TREE_TABLE_I18N = 'plugin.demo.treeTable'
+
+const treeTableColumns = computed<TreeTableColumn[]>(() => [
+  { prop: 'title', label: t(`${TREE_TABLE_I18N}.colTitle`), minWidth: 220, titleCell: true },
+  { prop: 'type', label: t(`${TREE_TABLE_I18N}.colType`), minWidth: 90, align: 'center', tag: true },
+  { prop: 'permission', label: t(`${TREE_TABLE_I18N}.colPermission`), minWidth: 180 },
+  { prop: 'route', label: t(`${TREE_TABLE_I18N}.colRoute`), minWidth: 160 },
+  { prop: 'component', label: t(`${TREE_TABLE_I18N}.colComponent`), minWidth: 220, ellipsis: true },
+  { prop: 'status', label: t(`${TREE_TABLE_I18N}.colStatus`), minWidth: 100, align: 'center', tag: true },
+])
+
+const treeTableData = computed<TreeRowItem[]>(() => {
+  const d = TREE_TABLE_I18N
+  const enabled = t(`${d}.enabled`)
+  const disabled = t(`${d}.disabled`)
+  return [
+    {
+      id: 1,
+      title: t(`${d}.workbench`), icon: 'LayoutDashboard',
+      type: t(`${d}.menuType`), route: '/workspace', status: enabled,
+    },
+    {
+      id: 2,
+      title: t(`${d}.system`), icon: 'Settings', badge: t(`${d}.badge`),
+      type: t(`${d}.directoryType`), route: '/system', status: enabled,
+      children: [
+        {
+          id: 21,
+          title: t(`${d}.menu`), icon: 'ListTree',
+          type: t(`${d}.menuType`), permission: 'System:Menu:List',
+          route: '/system/menu', component: '/system/menu/list', status: enabled,
+        },
+        {
+          id: 22,
+          title: t(`${d}.dept`), icon: 'Building2',
+          type: t(`${d}.menuType`), permission: 'System:Dept:List',
+          route: '/system/dept', component: '/system/dept/list', status: enabled,
+          children: [
+            { id: 221, title: t(`${d}.create`), icon: 'FileCheck', type: t(`${d}.buttonType`), permission: 'System:Dept:Create', status: enabled },
+            { id: 222, title: t(`${d}.edit`), icon: 'FileCheck', type: t(`${d}.buttonType`), permission: 'System:Dept:Edit', status: enabled },
+            { id: 223, title: t(`${d}.delete`), icon: 'FileCheck', type: t(`${d}.buttonType`), permission: 'System:Dept:Delete', status: enabled },
+          ],
+        },
+      ],
+    },
+    {
+      id: 3,
+      title: t(`${d}.project`), icon: 'Package',
+      type: t(`${d}.directoryType`), route: '/vben-admin', status: enabled,
+      children: [
+        { id: 31, title: t(`${d}.document`), icon: 'FileText', type: t(`${d}.inlineType`), route: '/vben-admin/document', component: 'https://doc.vben.pro', status: enabled },
+        { id: 32, title: t(`${d}.github`), icon: 'Link', type: t(`${d}.externalType`), route: '/vben-admin/github', component: 'https://github.com/vbenjs/vue-vben-admin', status: enabled },
+        { id: 33, title: t(`${d}.version`), icon: 'Layers', type: t(`${d}.externalType`), route: '/vben-admin/antdv', component: 'https://ant.vben.pro', status: disabled },
+      ],
+    },
+    {
+      id: 4,
+      title: t(`${d}.about`), icon: 'CircleQuestionMark',
+      type: t(`${d}.menuType`), route: '/about', component: '_core/about/index', status: enabled,
+    },
+  ]
+})
+
+const onTreeAdd = () => ElMessage.info(t('plugin.hub.addRow', { label: t('plugin.demo.treeTable.project') }))
+const onTreeAddChild = (row: TreeRowItem) => ElMessage.info(t('plugin.hub.addRow', { label: row.title }))
+const onTreeEdit = (row: TreeRowItem) => ElMessage.info(t('plugin.hub.editRow', { label: row.title }))
+const onTreeRemove = (row: TreeRowItem) => ElMessage.info(t('plugin.hub.deleteRow', { label: row.title }))
+const onTreeRefresh = () => ElMessage.success(t('plugin.hub.refreshed'))
 
 onBeforeUnmount(() => {
   if (refreshTimer) clearTimeout(refreshTimer)
@@ -591,6 +759,38 @@ const onTreeSelect = (node: TreeNodeItem | null) => {
   flex-direction: column;
   gap: 14px;
   min-width: 0;
+}
+
+.demo-switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 0 2px;
+}
+
+.demo-switch {
+  padding: 8px 22px;
+  border: 1px solid var(--amms-primary);
+  border-radius: 8px;
+  background: var(--amms-primary);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
+
+  &:hover {
+    opacity: 0.9;
+  }
+
+  &.on {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--amms-primary) 24%, transparent);
+  }
+
+  &.subtle {
+    background: color-mix(in srgb, var(--amms-primary) 12%, var(--amms-pref-panel));
+    color: var(--amms-primary);
+  }
 }
 
 .tree-stage {

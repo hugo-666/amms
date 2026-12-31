@@ -5,14 +5,16 @@
     "table": "Table",
     "flow": "Flow",
     "form": "Form",
-    "tree": "Tree"
+    "tree": "Tree",
+    "treeTable": "Tree Table"
   },
   "descriptions": {
     "search": "Search card with configurable fields, reset/search actions and collapse.",
     "table": "Table card with index, selection, sorting, pagination and toolbar (search, refresh, fullscreen, column settings).",
     "flow": "Process card with approve / transfer / detail actions, opinion box, collapse and fullscreen.",
     "form": "Schema-driven form card: custom fields, grid columns, preset values and validation.",
-    "tree": "Tree card with search, single selection and a collapsible side rail."
+    "tree": "Tree card with search, single selection and a collapsible side rail.",
+    "treeTable": "Hierarchical tree table with expand/collapse, tag columns and row actions (add child, edit, delete)."
   },
   "categories": {
     "query": "Query",
@@ -34,12 +36,23 @@
     "processName": "Process name",
     "businessTitle": "Business title",
     "currentNode": "Current node",
-    "showActions": "Show actions",
+    "showActions": "Show row actions",
     "description": "Description",
     "preset": "Preset values",
     "showFillButton": "Show \"Set form values\"",
     "data": "Tree data",
-    "searchable": "Searchable"
+    "searchable": "Searchable",
+    "bordered": "Show borders",
+    "striped": "Show zebra stripes",
+    "segmented": "Segmented header",
+    "filterable": "Enable column filters",
+    "editable": "Enable cell editing",
+    "importable": "Enable import",
+    "exportable": "Enable export",
+    "rowKey": "Row key",
+    "defaultExpandAll": "Expand all by default",
+    "showAddButton": "Show add button",
+    "actionsWidth": "Actions column width"
   },
   "search": {
     "placeholder": "Please enter",
@@ -66,7 +79,17 @@
     "pin": "Pin column",
     "resetDefault": "Reset",
     "cancel": "Cancel",
-    "confirm": "Confirm"
+    "confirm": "Confirm",
+    "import": "Import",
+    "export": "Export",
+    "editCell": "Click to edit cell",
+    "filter": "Filter column",
+    "clearFilter": "Clear filter",
+    "pinLeft": "Pin to left",
+    "pinRight": "Pin to right",
+    "importEmpty": "No rows found in the imported file",
+    "imported": "Imported {count} rows",
+    "importFailed": "Import failed, use CSV or JSON"
   },
   "flow": {
     "title": "Process Info",
@@ -122,7 +145,18 @@
     "searchReset": "Search filters reset",
     "refreshed": "Table data refreshed",
     "selectedRows": "Selected {count} rows",
-    "nodeSelected": "Selected: {label}"
+    "nodeSelected": "Selected: {label}",
+    "borderToggle": "Show borders",
+    "loadingToggle": "Show loading",
+    "stripedToggle": "Show zebra stripes",
+    "importSample": "Import sample row",
+    "importSampleDone": "Imported 1 sample row",
+    "addRow": "Add child: {label}",
+    "editRow": "Edit: {label}",
+    "deleteRow": "Delete: {label}",
+    "cellEdited": "Cell updated: {prop} = {value}",
+    "tableFiltered": "Filtered by {count} columns",
+    "tableExported": "Exported {count} rows to CSV"
   },
   "demo": {
     "search": {
@@ -190,6 +224,42 @@
       "ops": "Operations",
       "fe": "Frontend Team",
       "be": "Backend Team"
+    },
+    "treeTable": {
+      "colTitle": "Title",
+      "colType": "Type",
+      "colPermission": "Permission",
+      "colRoute": "Route",
+      "colComponent": "Component",
+      "colStatus": "Status",
+      "workbench": "Workbench",
+      "system": "System Management",
+      "menu": "Menu Management",
+      "dept": "Department",
+      "create": "Create",
+      "edit": "Edit",
+      "delete": "Delete",
+      "project": "Projects",
+      "document": "Documents",
+      "github": "GitHub",
+      "version": "Ant Design Vue",
+      "about": "About",
+      "badge": "new",
+      "menuType": "Menu",
+      "directoryType": "Directory",
+      "buttonType": "Button",
+      "inlineType": "Inline",
+      "externalType": "External",
+      "enabled": "Enabled",
+      "disabled": "Disabled"
     }
+  },
+  "treeTable": {
+    "add": "Add Menu",
+    "addChild": "Add Child",
+    "edit": "Edit",
+    "delete": "Delete",
+    "actions": "Actions",
+    "toggleExpand": "Expand / collapse all"
   }
 }

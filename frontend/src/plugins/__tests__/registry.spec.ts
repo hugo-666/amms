@@ -3,7 +3,7 @@ import { icons } from '@/icons'
 import { getPlugin, listPlugins, resolvePluginProps } from '../registry'
 import type { PluginKey } from '../types'
 
-const EXPECTED_KEYS: PluginKey[] = ['search', 'table', 'flow', 'form', 'tree']
+const EXPECTED_KEYS: PluginKey[] = ['search', 'table', 'treeTable', 'flow', 'form', 'tree']
 
 describe('plugin registry', () => {
   it('registers the five built-in plugins in display order', () => {

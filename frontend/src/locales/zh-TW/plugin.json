@@ -5,14 +5,16 @@
     "table": "表格",
     "flow": "流程",
     "form": "表單",
-    "tree": "樹形圖"
+    "tree": "樹形圖",
+    "treeTable": "樹形表格"
   },
   "descriptions": {
     "search": "搜尋卡片：欄位可設定，支援重設、搜尋與展開收起。",
     "table": "表格卡片：序號、多選、排序、分頁，以及搜尋、重新整理、全螢幕、欄位設定工具列。",
     "flow": "流程卡片：同意、轉辦、詳情操作，意見輸入，支援收起與全螢幕。",
     "form": "表單卡片：欄位、欄數、柵格跨度與預設值均可自訂，支援驗證。",
-    "tree": "樹形圖卡片：支援搜尋、單選高亮與可摺疊側欄。"
+    "tree": "樹形圖卡片：支援搜尋、單選高亮與可摺疊側欄。",
+    "treeTable": "樹形階層表格：展開摺疊、類型/狀態標籤、新增下級/修改/刪除列操作。"
   },
   "categories": {
     "query": "查詢",
@@ -34,12 +36,23 @@
     "processName": "流程名",
     "businessTitle": "業務標題",
     "currentNode": "當前環節",
-    "showActions": "顯示操作按鈕",
+    "showActions": "顯示操作欄",
     "description": "描述",
     "preset": "預設值",
     "showFillButton": "顯示「設定表單值」",
     "data": "樹資料",
-    "searchable": "可搜尋"
+    "searchable": "可搜尋",
+    "bordered": "顯示邊框",
+    "striped": "顯示斑馬紋",
+    "segmented": "分段表頭",
+    "filterable": "啟用欄位篩選",
+    "editable": "啟用儲存格編輯",
+    "importable": "啟用匯入",
+    "exportable": "啟用匯出",
+    "rowKey": "列標識欄位",
+    "defaultExpandAll": "預設全部展開",
+    "showAddButton": "顯示新增按鈕",
+    "actionsWidth": "操作欄寬度"
   },
   "search": {
     "placeholder": "請輸入",
@@ -66,7 +79,17 @@
     "pin": "固定欄",
     "resetDefault": "恢復預設",
     "cancel": "取消",
-    "confirm": "確認"
+    "confirm": "確認",
+    "import": "匯入",
+    "export": "匯出",
+    "editCell": "點擊編輯儲存格",
+    "filter": "篩選欄位",
+    "clearFilter": "清除篩選",
+    "pinLeft": "固定至左側",
+    "pinRight": "固定至右側",
+    "importEmpty": "匯入檔案中沒有資料",
+    "imported": "已匯入 {count} 筆記錄",
+    "importFailed": "匯入失敗，請使用 CSV 或 JSON 檔案"
   },
   "flow": {
     "title": "流程資訊",
@@ -122,7 +145,18 @@
     "searchReset": "已重設查詢條件",
     "refreshed": "已重新整理表格資料",
     "selectedRows": "已選擇 {count} 行",
-    "nodeSelected": "已選擇：{label}"
+    "nodeSelected": "已選擇：{label}",
+    "borderToggle": "顯示邊框",
+    "loadingToggle": "顯示loading",
+    "stripedToggle": "顯示斑馬紋",
+    "importSample": "匯入範例列",
+    "importSampleDone": "已匯入 1 筆範例資料",
+    "addRow": "新增下級：{label}",
+    "editRow": "修改：{label}",
+    "deleteRow": "刪除：{label}",
+    "cellEdited": "已修改儲存格：{prop} = {value}",
+    "tableFiltered": "已依 {count} 欄篩選",
+    "tableExported": "已匯出 {count} 筆記錄為 CSV"
   },
   "demo": {
     "search": {
@@ -190,6 +224,42 @@
       "ops": "維運部門",
       "fe": "前端組",
       "be": "後端組"
+    },
+    "treeTable": {
+      "colTitle": "標題",
+      "colType": "類型",
+      "colPermission": "權限標識",
+      "colRoute": "路由地址",
+      "colComponent": "頁面元件",
+      "colStatus": "狀態",
+      "workbench": "工作台",
+      "system": "系統管理",
+      "menu": "選單管理",
+      "dept": "部門管理",
+      "create": "新增",
+      "edit": "修改",
+      "delete": "刪除",
+      "project": "專案",
+      "document": "文件",
+      "github": "GitHub",
+      "version": "Ant Design Vue 版本",
+      "about": "關於",
+      "badge": "new",
+      "menuType": "選單",
+      "directoryType": "目錄",
+      "buttonType": "按鈕",
+      "inlineType": "內嵌",
+      "externalType": "外鏈",
+      "enabled": "已啟用",
+      "disabled": "已禁用"
     }
+  },
+  "treeTable": {
+    "add": "新增選單",
+    "addChild": "新增下級",
+    "edit": "修改",
+    "delete": "刪除",
+    "actions": "操作",
+    "toggleExpand": "展開 / 收起全部"
   }
 }

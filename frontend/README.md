@@ -83,19 +83,21 @@ src/
 
 ## 页面插件（可复用页面布局）
 
-`src/plugins/` 提供 5 个自成一体的卡片式插件，供后续「页面设置」按配置组合成页面布局：
+`src/plugins/` 提供 6 个自成一体的卡片式插件，供后续「页面设置」按配置组合成页面布局：
 
 | key | 组件 | 说明 |
 |---|---|---|
 | `search` | `SearchPlugin.vue` | 搜索表单卡片：字段可配置（input/select/date/daterange），重置/搜索，超出 `maxVisible` 可收起展开 |
-| `table` | `TablePlugin.vue` | 表格卡片：序号、多选、本地排序、分页（页码/每页条数）、工具栏（搜索切换/刷新/全屏/列设置：勾选显隐、拖拽排序、固定列、恢复默认） |
+| `table` | `TablePlugin.vue` | 基础表格卡片（分段表头）：序号、多选、本地排序、列筛选（列头多选）、单元格编辑（input/number/select/date）、CSV/JSON 导入与 CSV 导出、边框/斑马纹/loading 切换、分页，以及工具栏（搜索切换/清除筛选/刷新/全屏/列设置：勾选显隐、拖拽排序、固定左/右列、恢复默认） |
+| `treeTable` | `TreeTablePlugin.vue` | 树形表格卡片：层级展开/收起、标题图标与 new 徽标、类型/状态标签、行内「新增下级/修改/删除」、工具栏「新增菜单」与列设置 |
 | `flow` | `FlowPlugin.vue` | 流程信息卡片（主页白卡风格）：同意/转办/详情、意见输入、收起、全屏 |
 | `form` | `FormPlugin.vue` | 表单卡片：`fields` schema 自定义项目（input/textarea/password/number/select/radio/checkbox/switch/rate/date/daterange/time/treeselect/upload），`columns` 列数、`span` 跨度、校验、预设值填充 |
 | `tree` | `TreePlugin.vue` | 树形图卡片：搜索过滤、单选高亮、可折叠侧栏 |
 
 - 注册表 `src/plugins/registry.ts`：`listPlugins()` 返回每个插件的 `key / name(i18n) / description(i18n) / icon / category / span / version / defaultProps / settings(配置 schema) / component(懒加载)`；`getPlugin(key)`、`resolvePluginProps(key, props)`。
 - 页面渲染：`<PluginRenderer plugin-key="table" :plugin-props="{...}" />`（默认 props 自动合并）或直接引入组件。
-- 在线预览：`/project/plughub`（插件枢纽，需 `market:plughub:list`，mock 下用 `admin` 登录），内含搜索+表格组合、流程、表单、树形图演示，并在底部列出每个插件的配置项。
+- 公共纯函数 `src/plugins/utils/table-utils.ts`：CSV 解析/序列化（含 BOM、引号转义）、JSON/CSV 导入解析、列筛选与排序，均有单测覆盖。
+- 在线预览：`/project/plughub`（插件枢纽，需 `market:plughub:list`，mock 下用 `admin` 登录），内含搜索+基础表格组合（含边框/loading/斑马纹切换、导入导出演示）、树形表格、流程、表单、树形图演示，并在底部列出每个插件的配置项。
 - 所有插件只使用 AMMS 设计令牌（`--amms-pref-panel`、`--amms-border`、`--amms-wb-divider`、`--amms-primary` 等），自动适配深浅色。文案在 `src/locales/*/plugin.json`（`plugin.*`）。
 
 ## 认证与权限

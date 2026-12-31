@@ -97,7 +97,7 @@ modules/
 | `services/` | 本地/远程适配器（设置仓储、模块策略） |
 | `composables/` | 组合式函数（如 `use-visible-menu`，按模块与权限过滤菜单） |
 | `components/` | 全局通用组件 |
-| `plugins/` | 可复用页面布局插件：`components/`（Search/Table/Flow/Form/Tree + PluginCard）、`registry.ts`（元数据/默认 props/配置 schema）、`PluginRenderer.vue`；页面设置可读取 `listPlugins()` 组合 `PluginInstance[]` |
+| `plugins/` | 可复用页面布局插件：`components/`（Search/Table/TreeTable/Flow/Form/Tree + PluginCard）、`utils/table-utils.ts`（CSV/JSON 导入导出、筛选排序）、`registry.ts`（元数据/默认 props/配置 schema）、`PluginRenderer.vue`；页面设置可读取 `listPlugins()` 组合 `PluginInstance[]` |
 | `views/layout/` | 主布局（侧边栏、顶栏、标签栏、通知、偏好抽屉）及其工具函数 |
 | `views/error/` | 403 无权访问页 |
 | `views/system/role/` | 角色管理页（列表、权限分配弹窗、内置/绑定角色保护，按权限码显示操作按钮） |

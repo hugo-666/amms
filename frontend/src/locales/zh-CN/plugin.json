@@ -5,14 +5,16 @@
     "table": "表格",
     "flow": "流程",
     "form": "表单",
-    "tree": "树形图"
+    "tree": "树形图",
+    "treeTable": "树形表格"
   },
   "descriptions": {
     "search": "搜索卡片：字段可配置，支持重置、搜索与展开收起。",
     "table": "表格卡片：序号、多选、排序、分页，以及搜索、刷新、全屏、列设置工具栏。",
     "flow": "流程卡片：同意、转办、详情操作，意见输入，支持收起与全屏。",
     "form": "表单卡片：字段、列数、栅格跨度与预设值均可自定义，支持校验。",
-    "tree": "树形图卡片：支持搜索、单选高亮与可折叠侧栏。"
+    "tree": "树形图卡片：支持搜索、单选高亮与可折叠侧栏。",
+    "treeTable": "树形层级表格：展开折叠、类型/状态标签、新增下级/修改/删除行操作。"
   },
   "categories": {
     "query": "查询",
@@ -34,12 +36,23 @@
     "processName": "流程名",
     "businessTitle": "业务标题",
     "currentNode": "当前环节",
-    "showActions": "显示操作按钮",
+    "showActions": "显示操作列",
     "description": "描述",
     "preset": "预设值",
     "showFillButton": "显示“设置表单值”",
     "data": "树数据",
-    "searchable": "可搜索"
+    "searchable": "可搜索",
+    "bordered": "显示边框",
+    "striped": "显示斑马纹",
+    "segmented": "分段表头",
+    "filterable": "启用列筛选",
+    "editable": "启用单元格编辑",
+    "importable": "启用导入",
+    "exportable": "启用导出",
+    "rowKey": "行标识字段",
+    "defaultExpandAll": "默认全部展开",
+    "showAddButton": "显示新增按钮",
+    "actionsWidth": "操作列宽度"
   },
   "search": {
     "placeholder": "请输入",
@@ -66,7 +79,17 @@
     "pin": "固定列",
     "resetDefault": "恢复默认",
     "cancel": "取消",
-    "confirm": "确认"
+    "confirm": "确认",
+    "import": "导入",
+    "export": "导出",
+    "editCell": "点击编辑单元格",
+    "filter": "筛选列",
+    "clearFilter": "清除筛选",
+    "pinLeft": "固定到左侧",
+    "pinRight": "固定到右侧",
+    "importEmpty": "导入文件中没有数据",
+    "imported": "已导入 {count} 条记录",
+    "importFailed": "导入失败，请使用 CSV 或 JSON 文件"
   },
   "flow": {
     "title": "流程信息",
@@ -122,7 +145,18 @@
     "searchReset": "已重置查询条件",
     "refreshed": "已刷新表格数据",
     "selectedRows": "已选择 {count} 行",
-    "nodeSelected": "已选择：{label}"
+    "nodeSelected": "已选择：{label}",
+    "borderToggle": "显示边框",
+    "loadingToggle": "显示loading",
+    "stripedToggle": "显示斑马纹",
+    "importSample": "导入示例行",
+    "importSampleDone": "已导入 1 条示例数据",
+    "addRow": "新增下级：{label}",
+    "editRow": "修改：{label}",
+    "deleteRow": "删除：{label}",
+    "cellEdited": "已修改单元格：{prop} = {value}",
+    "tableFiltered": "已按 {count} 列筛选",
+    "tableExported": "已导出 {count} 条记录为 CSV"
   },
   "demo": {
     "search": {
@@ -190,6 +224,42 @@
       "ops": "运维部门",
       "fe": "前端组",
       "be": "后端组"
+    },
+    "treeTable": {
+      "colTitle": "标题",
+      "colType": "类型",
+      "colPermission": "权限标识",
+      "colRoute": "路由地址",
+      "colComponent": "页面组件",
+      "colStatus": "状态",
+      "workbench": "工作台",
+      "system": "系统管理",
+      "menu": "菜单管理",
+      "dept": "部门管理",
+      "create": "新增",
+      "edit": "修改",
+      "delete": "删除",
+      "project": "项目",
+      "document": "文档",
+      "github": "GitHub",
+      "version": "Ant Design Vue 版本",
+      "about": "关于",
+      "badge": "new",
+      "menuType": "菜单",
+      "directoryType": "目录",
+      "buttonType": "按钮",
+      "inlineType": "内嵌",
+      "externalType": "外链",
+      "enabled": "已启用",
+      "disabled": "已禁用"
     }
+  },
+  "treeTable": {
+    "add": "新增菜单",
+    "addChild": "新增下级",
+    "edit": "修改",
+    "delete": "删除",
+    "actions": "操作",
+    "toggleExpand": "展开 / 收起全部"
   }
 }
