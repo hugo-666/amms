@@ -10,8 +10,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.macauskylink.amms.modules.auth.service.CaptchaChallenge;
-import com.macauskylink.amms.modules.auth.service.CaptchaService;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
@@ -41,9 +39,6 @@ class RoleManagementIntegrationTest {
 
     @Autowired
     private ObjectMapper objectMapper;
-
-    @Autowired
-    private CaptchaService captchaService;
 
     @Test
     void roleEndpointsRequireAuthenticationAndPermissions() throws Exception {
@@ -291,16 +286,10 @@ class RoleManagementIntegrationTest {
     }
 
     private String token(String username, String password) throws Exception {
-        CaptchaChallenge challenge = captchaService.issue();
-        int lastX = Math.max(1, challenge.targetX());
-        String captchaToken = "{\"track\":[{\"x\":0,\"t\":0},{\"x\":40,\"t\":90},{\"x\":" + lastX
-                + ",\"t\":320}],\"trackWidth\":" + challenge.width() + "}";
         Map<String, Object> payload = new HashMap<>();
         payload.put("tenant", "macau-skylink");
         payload.put("username", username);
         payload.put("password", password);
-        payload.put("captchaId", challenge.response().captchaId());
-        payload.put("captchaToken", captchaToken);
         MvcResult result = mockMvc.perform(post("/api/v1/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(payload)))

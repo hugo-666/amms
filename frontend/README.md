@@ -58,7 +58,7 @@ src/
 ├── icons/                  # 全局注册的 Lucide 图标表
 ├── styles/                 # 全局样式与设计令牌
 └── views/
-    ├── login/              # 登录页（拼图验证码）
+    ├── login/              # 登录页（滑块验证）
     ├── error/              # 403 无权访问页
     ├── layout/             # 主布局（侧边栏/顶栏/标签栏/命令搜索/通知）
     │   ├── header/         # 顶栏部件目录与绑定
@@ -81,7 +81,7 @@ src/
 
 ## 认证与权限
 
-- **登录**：登录页拉取 `GET /auth/captcha` 渲染拼图验证，提交 `POST /auth/login`（`tenant/username/password/captchaId/captchaToken`，`captchaToken` 为 `{"track":[{"x":0,"t":0},...],"trackWidth":345}` 的 JSON 字符串）；成功后调 `GET /auth/me` 写入 `stores/user` 与 `stores/permission`。刷新令牌由后端通过 HttpOnly Cookie（`amms_refresh`）下发，前端不存刷新令牌；`/auth/refresh` 依赖同源请求携带 Cookie（开发期 `/api` 走 Vite 代理，生产走 Nginx 同源代理，不要把它改成跨域的绝对地址）。
+- **登录**：登录页拖动滑块完成前端交互验证后提交 `POST /auth/login`（`tenant/username/password`，后端不校验图形验证码）；成功后调 `GET /auth/me` 写入 `stores/user` 与 `stores/permission`。刷新令牌由后端通过 HttpOnly Cookie（`amms_refresh`）下发，前端不存刷新令牌；`/auth/refresh` 依赖同源请求携带 Cookie（开发期 `/api` 走 Vite 代理，生产走 Nginx 同源代理，不要把它改成跨域的绝对地址）。
 - **路由守卫**（`src/router/index.ts`）：未登录跳 `/login?redirect=<原路径>`；已登录且权限未加载时先拉 `/auth/me`；`meta.permissions` / `meta.roles` 不满足跳 `/403`；已登录访问 `/login` 回首页。
 - **菜单与按钮**：菜单节点的 `permissions` 与同路径路由的 `meta.permissions` 必须一致（有单测校验）；按钮级用 `v-permission="'system:user:add'"`（支持数组 any-of、`*` 与 `prefix:*`）或 `v-role`。
 - **角色管理**：`/system/role` 页面 + `stores/role.ts` + `api/roles.ts` 对接 `/api/v1/system/roles`（列表、权限目录、创建、更新、删除），新建/编辑/删除按钮分别受 `system:role:create` / `system:role:update` / `system:role:delete` 控制，`system:role:list` 控制页面访问；内置角色（admin）与仍绑定用户的角色不可删除。布局里的角色部件只展示 `/auth/me` 返回的真实角色，不再提供本地角色切换。
@@ -97,6 +97,6 @@ src/
 联调真实后端：
 1. 启动后端依赖（MySQL 8 + Redis，`backend/` 下 `mvn spring-boot:run -Dspring-boot.run.profiles=dev`，Flyway 自动建表并写入上述三个种子账号）。
 2. 新建 `frontend/.env.development.local` 写入 `VITE_AUTH_MODE=api`（该文件已被 gitignore；保持 `VITE_API_BASE_URL` 默认 `/api/v1` 以便 Cookie 同源携带）。
-3. `npm run dev`，登录页由真实接口下发拼图验证码并校验账号。
+3. `npm run dev`，登录页提交真实账号密码并由后端校验。
 
 生产构建始终走真实 API。

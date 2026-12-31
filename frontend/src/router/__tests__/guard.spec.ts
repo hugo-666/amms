@@ -4,7 +4,6 @@ import router from '../index'
 import type { CurrentUser } from '@/types/auth'
 
 const authServiceMock = vi.hoisted(() => ({
-  captcha: vi.fn(),
   login: vi.fn(),
   me: vi.fn(),
   logout: vi.fn(),

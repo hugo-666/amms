@@ -28,7 +28,7 @@ amms-root/
 - 主题与暗色：颜色走 `--amms-*` 令牌与 `html.dark`，禁止在深色覆盖里堆 `!important`；切换主题时用 `html.amms-no-transition` 防止闪烁。
 - 模块开关：新功能默认挂在 `frontend/src/modules/` 的门禁下（不启用不加载），路由组件异步加载。
 - 接口调用：统一通过 `frontend/src/api/` 下的函数与 `frontend/src/utils/request.ts`，不在页面里直接写 `fetch`。
-- 认证与权限：登录/验证码/刷新/当前用户统一走 `frontend/src/services/auth`（不直接调用 `authApi`）；`stores/user` 管会话（token + `/auth/me`），`stores/permission` 管 roles/permissions。新增受控页面必须同时在路由 `meta.permissions` 与 `menu-data.ts` 同路径节点 `permissions` 写权限码（取自 `frontend/src/config/permissions.ts` 的 `PERMISSIONS`，有单测校验两边一致）；按钮级用 `v-permission` / `v-role`。前端权限只是体验层，后端接口必须做同等校验。
+- 认证与权限：登录/刷新/当前用户统一走 `frontend/src/services/auth`（不直接调用 `authApi`）；`stores/user` 管会话（token + `/auth/me`），`stores/permission` 管 roles/permissions。新增受控页面必须同时在路由 `meta.permissions` 与 `menu-data.ts` 同路径节点 `permissions` 写权限码（取自 `frontend/src/config/permissions.ts` 的 `PERMISSIONS`，有单测校验两边一致）；按钮级用 `v-permission` / `v-role`。前端权限只是体验层，后端接口必须做同等校验。
 - 本地 mock：仅允许 `import.meta.env.DEV && VITE_AUTH_MODE === 'mock'` 时加载 `services/auth/mock-auth.ts`，禁止把测试账号写进业务代码或生产包。
 - 布局：`src/views/layout/` 放主布局与部件，`src/config/` 放纯配置逻辑，`src/composables/` 放组合式函数，`src/views/layout/utils/` 放布局纯工具函数（附带单元测试）。
 
@@ -37,7 +37,7 @@ amms-root/
 - 基础包 `com.macauskylink.amms`；按业务领域分模块：`modules/<module>/{controller,service,service/impl,mapper,entity,dto}`。
 - 分层：Controller 只做参数校验与响应包装；业务逻辑在 Service；Mapper 继承 MyBatis-Plus `BaseMapper` 并标注 `@Mapper`，复杂查询写 XML（`resources/mapper/`）或 Wrapper；禁止在 Controller 直接查库。
 - 响应模型：`ApiResponse<T>` = `{ code, message, data, traceId }`，成功 `code = 0`；分页 `PageResult<T>` = `{ records, total, page, size }`；分页参数固定 `page`（从 1 开始）、`size`。异常统一走 `GlobalExceptionHandler`，业务异常抛 `BusinessException`。
-- 鉴权：Spring Security 6 + JWT，无状态会话；`SecurityConfig.PUBLIC_PATHS` 只放行验证码、登录、刷新、登出、健康检查与 Swagger，新增公开接口必须登记，其余接口一律需要 `Authorization: Bearer <token>`。401/403 统一返回 `ApiResponse` JSON（`RestAuthenticationEntryPoint` / `RestAccessDeniedHandler`）；认证业务逻辑在 `modules/auth`，访问令牌由 `security/JwtService` 签发，刷新令牌只放 HttpOnly Cookie（`amms_refresh`，Redis 存储 `amms:auth:refresh:<token>`，刷新时旋转）。方法级权限用 `@EnableMethodSecurity` + `@PreAuthorize("hasAuthority('...')")`；`JwtAuthenticationFilter` 每请求按库实时加载 `ROLE_<角色码>` 与权限码，角色权限变更立即生效。角色管理接口在 `modules/sys`（`RoleController`，`/api/v1/system/roles`），权限码 `system:role:list/create/update/delete`。令牌、密码等敏感信息只放环境变量或 `application-*.yml` 的 `${ENV_VAR}` 占位，不写死明文。
+- 鉴权：Spring Security 6 + JWT，无状态会话；`SecurityConfig.PUBLIC_PATHS` 只放行登录、刷新、登出、健康检查与 Swagger，新增公开接口必须登记，其余接口一律需要 `Authorization: Bearer <token>`。401/403 统一返回 `ApiResponse` JSON（`RestAuthenticationEntryPoint` / `RestAccessDeniedHandler`）；认证业务逻辑在 `modules/auth`，访问令牌由 `security/JwtService` 签发，刷新令牌只放 HttpOnly Cookie（`amms_refresh`，Redis 存储 `amms:auth:refresh:<token>`，刷新时旋转）。方法级权限用 `@EnableMethodSecurity` + `@PreAuthorize("hasAuthority('...')")`；`JwtAuthenticationFilter` 每请求按库实时加载 `ROLE_<角色码>` 与权限码，角色权限变更立即生效。角色管理接口在 `modules/sys`（`RoleController`，`/api/v1/system/roles`），权限码 `system:role:list/create/update/delete`。令牌、密码等敏感信息只放环境变量或 `application-*.yml` 的 `${ENV_VAR}` 占位，不写死明文。
 - 数据库：表结构只通过 Flyway 迁移脚本变更（`src/main/resources/db/migration/V<版本>__<说明>.sql`），已执行的脚本不得修改；实体使用逻辑删除字段 `deleted`；时间统一 UTC（`serverTimezone=UTC`、Jackson `time-zone: UTC`）。
 - 多租户：业务表带 `tenant_id`，查询条件必须带租户过滤，不允许全表捞出后在内存里过滤。
 - MyBatis-Plus 使用 Wrapper 时用参数绑定的 `eq("col", value)` 等形式，禁止把用户输入拼进 `last()` / `apply()`。

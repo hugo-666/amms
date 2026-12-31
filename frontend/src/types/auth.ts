@@ -1,22 +1,9 @@
 /** Auth / current-user DTOs matching the backend contract (`/api/v1/auth/**`). */
 
-export interface CaptchaResponse {
-  captchaId: string
-  /** Background image (data URL or URL) */
-  bg: string
-  /** Slider puzzle piece image */
-  slider: string
-  /** Target Y offset of the slider hole */
-  y: number
-}
-
 export interface LoginPayload {
   tenant: string
   username: string
   password: string
-  captchaId: string
-  /** Serialized drag trace JSON: {"track":[{"x":0,"t":0},...],"trackWidth":345} */
-  captchaToken: string
 }
 
 export interface LoginResult {

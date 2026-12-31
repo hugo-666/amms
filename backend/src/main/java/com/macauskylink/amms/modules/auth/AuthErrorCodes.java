@@ -5,8 +5,6 @@ package com.macauskylink.amms.modules.auth;
  */
 public final class AuthErrorCodes {
 
-    /** 图形验证码错误、过期或已使用 */
-    public static final int CAPTCHA_INVALID = 40001;
     /** 用户名或密码错误 */
     public static final int BAD_CREDENTIALS = 40002;
     /** 账号已停用 */

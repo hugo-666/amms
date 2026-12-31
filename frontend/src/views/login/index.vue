@@ -191,46 +191,22 @@
             </el-input>
           </el-form-item>
 
-          <!-- Puzzle captcha: GET /auth/captcha -->
+          <!-- Slider verification -->
           <div class="slider-captcha">
-            <div class="captcha-stage" :class="{ 'is-empty': !captcha }" :style="stageStyle">
-              <template v-if="captcha">
-                <img class="captcha-bg" :src="captcha.bg" alt="" draggable="false" @load="onBgLoad" />
-                <img
-                  class="captcha-piece"
-                  :src="captcha.slider"
-                  alt=""
-                  draggable="false"
-                  :style="pieceStyle"
-                  @load="onPieceLoad"
-                />
-              </template>
-              <button
-                v-else
-                type="button"
-                class="captcha-retry"
-                :disabled="captchaLoading"
-                @click="loadCaptcha"
-              >
-                <el-icon v-if="captchaLoading" class="captcha-spin"><LoaderCircle /></el-icon>
-                <span v-else>{{ t('login.captchaFailed') }}</span>
-              </button>
-            </div>
-
-            <div ref="trackRef" class="slider-track" :class="{ success: sliderReady, disabled: !captcha }">
+            <div ref="trackRef" class="slider-track" :class="{ success: sliderVerified }">
               <div class="slider-fill" :style="{ width: `${sliderX}px` }" />
               <div class="slider-tip">
-                <span v-if="!sliderReady" class="slider-text">{{ t('login.slideHint') }}</span>
-                <span v-else class="slider-text-success">{{ t('login.slideReady') }}</span>
+                <span v-if="!sliderVerified" class="slider-text">{{ t('login.slideHint') }}</span>
+                <span v-else class="slider-text-success">{{ t('login.slideSuccess') }}</span>
               </div>
               <div
                 class="slider-thumb"
-                :class="{ success: sliderReady, dragging }"
+                :class="{ success: sliderVerified, dragging }"
                 :style="{ left: `${sliderX}px` }"
                 @mousedown="startDrag"
                 @touchstart.prevent="startDrag"
               >
-                <el-icon v-if="!sliderReady"><ChevronsRight /></el-icon>
+                <el-icon v-if="!sliderVerified"><ChevronsRight /></el-icon>
                 <el-icon v-else><Check /></el-icon>
               </div>
             </div>
@@ -275,7 +251,6 @@ import {
   Eye,
   EyeOff,
   Globe,
-  LoaderCircle,
   Moon,
   Palette,
   PanelLeft,
@@ -286,9 +261,7 @@ import {
 import { useUserStore } from '@/stores/user'
 import { usePreferencesStore } from '@/stores/preferences'
 import { SUPPORTED_LOCALES, type LocaleKey } from '@/locales'
-import { authService } from '@/services/auth'
 import { isSafeRedirect } from '@/utils/redirect'
-import type { CaptchaResponse } from '@/types/auth'
 import { shadeHex, type LoginLayout } from '@/config/preferences'
 import loginIllustration from '@/assets/login-illustration.webp'
 import brandLogo from '@/assets/ac-logo.png'
@@ -358,53 +331,14 @@ const form = reactive({
 const loading = ref(false)
 const showPwd = ref(false)
 
-// Puzzle captcha: GET /auth/captcha returns a background with a cut-out and the piece image.
-// The hole position stays server-side; the drag trace is sent with the login payload.
-type TracePoint = { x: number; t: number }
-
-const DEFAULT_BG = { width: 345, height: 212 }
-const DEFAULT_PIECE = 56
-const MIN_DRAG = 4
-
-const captcha = ref<CaptchaResponse | null>(null)
-const captchaLoading = ref(false)
-const sliderReady = ref(false)
+// Slider verification (UI gate; credentials are validated by the backend)
+const THUMB_SIZE = 40
+const sliderVerified = ref(false)
 const sliderX = ref(0)
 const dragging = ref(false)
 const trackWidth = ref(0)
 const startX = ref(0)
 const trackRef = ref<HTMLElement | null>(null)
-const bgSize = ref({ width: 0, height: 0 })
-const pieceSize = ref({ width: 0, height: 0 })
-const trace = ref<TracePoint[]>([])
-let dragStartAt = 0
-let dragMoved = false
-
-const bgScale = computed(() =>
-  bgSize.value.width ? trackWidth.value / bgSize.value.width : 1
-)
-const stageHeight = computed(() =>
-  Math.round((bgSize.value.height || DEFAULT_BG.height) * bgScale.value)
-)
-const pieceWidth = computed(() =>
-  Math.round((pieceSize.value.width || DEFAULT_PIECE) * bgScale.value)
-)
-const pieceHeight = computed(() =>
-  Math.round((pieceSize.value.height || DEFAULT_PIECE) * bgScale.value)
-)
-const maxDrag = computed(() => Math.max(0, trackWidth.value - pieceWidth.value))
-
-const stageStyle = computed(() => (captcha.value ? { height: `${stageHeight.value}px` } : undefined))
-const pieceStyle = computed(() => {
-  const top = Math.round((captcha.value?.y ?? 0) * bgScale.value)
-  const clampedTop = Math.min(Math.max(0, top), Math.max(0, stageHeight.value - pieceHeight.value))
-  return {
-    left: `${sliderX.value}px`,
-    top: `${clampedTop}px`,
-    width: `${pieceWidth.value}px`,
-    height: `${pieceHeight.value}px`,
-  }
-})
 
 const getClientX = (e: MouseEvent | TouchEvent): number =>
   'touches' in e ? (e.touches[0]?.clientX ?? 0) : e.clientX
@@ -416,52 +350,10 @@ const removeDragListeners = () => {
   document.removeEventListener('touchend', stopDrag)
 }
 
-const resetSlider = () => {
-  removeDragListeners()
-  dragging.value = false
-  sliderReady.value = false
-  sliderX.value = 0
-  trace.value = []
-  dragMoved = false
-}
-
-const onBgLoad = (e: Event) => {
-  const img = e.target as HTMLImageElement
-  bgSize.value = {
-    width: img.naturalWidth || DEFAULT_BG.width,
-    height: img.naturalHeight || DEFAULT_BG.height,
-  }
-}
-
-const onPieceLoad = (e: Event) => {
-  const img = e.target as HTMLImageElement
-  pieceSize.value = {
-    width: img.naturalWidth || DEFAULT_PIECE,
-    height: img.naturalHeight || DEFAULT_PIECE,
-  }
-}
-
-const loadCaptcha = async () => {
-  captchaLoading.value = true
-  resetSlider()
-  bgSize.value = { width: 0, height: 0 }
-  pieceSize.value = { width: 0, height: 0 }
-  try {
-    captcha.value = await authService.captcha()
-  } catch {
-    captcha.value = null
-  } finally {
-    captchaLoading.value = false
-  }
-}
-
 const startDrag = (e: MouseEvent | TouchEvent) => {
-  if (!captcha.value || sliderReady.value) return
+  if (sliderVerified.value) return
   dragging.value = true
   startX.value = getClientX(e) - sliderX.value
-  dragStartAt = Date.now()
-  dragMoved = false
-  trace.value = [{ x: Math.round(sliderX.value), t: 0 }]
   document.addEventListener('mousemove', onDrag)
   document.addEventListener('mouseup', stopDrag)
   document.addEventListener('touchmove', onDrag, { passive: false })
@@ -472,35 +364,35 @@ const onDrag = (e: MouseEvent | TouchEvent) => {
   if (!dragging.value) return
   if ('touches' in e) e.preventDefault()
   let nx = getClientX(e) - startX.value
+  const max = Math.max(0, trackWidth.value - THUMB_SIZE - 2)
   if (nx < 0) nx = 0
-  if (nx > maxDrag.value) nx = maxDrag.value
-  if (nx === sliderX.value) return
-  dragMoved = true
+  if (nx > max) nx = max
   sliderX.value = nx
-  trace.value.push({ x: Math.round(nx), t: Date.now() - dragStartAt })
+  if (nx >= max - 2) {
+    sliderVerified.value = true
+    dragging.value = false
+    removeDragListeners()
+  }
 }
 
 const stopDrag = () => {
-  if (!dragging.value) return
   dragging.value = false
   removeDragListeners()
-  if (dragMoved && sliderX.value > MIN_DRAG) {
-    sliderReady.value = true
-  } else {
+  if (!sliderVerified.value) {
     sliderX.value = 0
-    trace.value = []
   }
 }
 
 const updateTrackWidth = () => {
-  trackWidth.value = trackRef.value?.offsetWidth || 345
-  if (sliderX.value > maxDrag.value) sliderX.value = maxDrag.value
+  trackWidth.value = trackRef.value?.offsetWidth || 340
+  if (sliderVerified.value) {
+    sliderX.value = Math.max(0, trackWidth.value - THUMB_SIZE - 2)
+  }
 }
 
 onMounted(() => {
   updateTrackWidth()
   window.addEventListener('resize', updateTrackWidth)
-  void loadCaptcha()
 })
 
 onUnmounted(() => {
@@ -515,7 +407,7 @@ const handleLogin = async () => {
     ElMessage.warning(t('login.needCredentials'))
     return
   }
-  if (!captcha.value || !sliderReady.value) {
+  if (!sliderVerified.value) {
     ElMessage.warning(t('login.slideRequired'))
     return
   }
@@ -525,15 +417,12 @@ const handleLogin = async () => {
       tenant: form.tenant,
       username,
       password: form.password,
-      captchaId: captcha.value.captchaId,
-      captchaToken: JSON.stringify({ track: trace.value, trackWidth: trackWidth.value }),
     })
     ElMessage.success(t('login.success'))
     const target = route.query.redirect
     await router.replace(isSafeRedirect(target) ? target : '/')
   } catch (error) {
     ElMessage.error(error instanceof Error && error.message ? error.message : t('login.failed'))
-    await loadCaptcha()
   } finally {
     loading.value = false
   }
@@ -854,72 +743,15 @@ $dark-brand-gradient: linear-gradient(135deg, #14161a 0%, #1b1d26 55%, #201c2b 1
 }
 
 .slider-captcha {
+  position: relative;
+  height: 42px;
   margin: 16px 0 18px;
   user-select: none;
 }
 
-.captcha-stage {
-  position: relative;
-  width: 100%;
-  border-radius: var(--amms-radius);
-  overflow: hidden;
-  background: #f3f4f6;
-  margin-bottom: 10px;
-
-  &.is-empty {
-    height: 84px;
-  }
-}
-
-.captcha-bg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  user-select: none;
-}
-
-.captcha-piece {
-  position: absolute;
-  pointer-events: none;
-  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.35));
-  will-change: left;
-}
-
-.captcha-retry {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  width: 100%;
-  height: 100%;
-  border: none;
-  background: transparent;
-  color: #9ca3af;
-  font-size: 13px;
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    color: var(--amms-primary);
-  }
-
-  &:disabled {
-    cursor: default;
-  }
-}
-
-.captcha-spin {
-  animation: captcha-spin 0.9s linear infinite;
-}
-
-@keyframes captcha-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 .slider-track {
-  position: relative;
+  position: absolute;
+  inset: 0;
   height: 42px;
   background: #f3f4f6;
   border-radius: var(--amms-radius);
@@ -928,14 +760,6 @@ $dark-brand-gradient: linear-gradient(135deg, #14161a 0%, #1b1d26 55%, #201c2b 1
   align-items: center;
   justify-content: center;
   overflow: hidden;
-
-  &.disabled {
-    opacity: 0.6;
-
-    .slider-thumb {
-      cursor: not-allowed;
-    }
-  }
 }
 
 .slider-fill {
@@ -1206,12 +1030,8 @@ html.dark {
     }
   }
 
-  .captcha-stage,
   .slider-track {
     background: var(--el-fill-color-light);
-  }
-
-  .slider-track {
     border-color: var(--el-border-color-light);
   }
 

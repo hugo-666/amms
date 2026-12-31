@@ -87,7 +87,7 @@ src/
 
 | 模块 | 当前前端实现 | 后端接口建议 | 说明 |
 |---|---|---|---|
-| 登录/登出 | `stores/user.ts` 本地白名单 `admin/123456`、`vben/vben123` | `POST /api/v1/auth/login`、`POST /api/v1/auth/logout`、`POST /api/v1/auth/refresh`、`GET /api/v1/auth/captcha` | 滑块验证改为后端下发 challenge + 校验轨迹/token；密码 BCrypt |
+| 登录/登出 | `stores/user.ts` 本地白名单已移除，走真实接口 | ✅ `POST /api/v1/auth/login`、`POST /api/v1/auth/logout`、`POST /api/v1/auth/refresh` | 密码 BCrypt；登录页滑块验证仅为前端交互门槛，后端不校验图形验证码 |
 | 当前用户 | 仅 `username` | `GET /api/v1/auth/me` → `{id, username, nickname, tenantId, company, roles[], permissions[], locale, timezone}` | 前端登录后拉一次，存 `stores/user` |
 | 角色 | ✅ `stores/role.ts` 已改为角色管理 CRUD store；当前用户角色来自 `/auth/me`（不再本地切换） | ✅ `GET/POST/PUT/DELETE /api/v1/system/roles`、`GET /api/v1/system/roles/permissions` | 角色 CRUD + `system:role:create/update/delete` 权限；内置 admin 与已绑定用户的角色受保护 |
 | 权限码 | 无 | 随 `/auth/me` 下发 `permissions: string[]`（如 `system:user:list`） | 按钮级 `v-permission` + 路由守卫 |
@@ -120,7 +120,7 @@ src/
 | 安全 | Spring Security 6 + JWT（`nimbus-jose-jwt` 或 `jjwt`） | 无状态、易水平扩展 |
 | ORM | MyBatis-Plus 3.5.x | 国内生态成熟、分页/租户/数据权限插件齐全 |
 | 数据库 | MySQL 8.0（utf8mb4） | 团队熟悉；时间统一 `datetime(3)` |
-| 缓存 | Redis 7（Spring Data Redis + Lettuce） | 验证码、token 黑名单、字典/权限缓存 |
+| 缓存 | Redis 7（Spring Data Redis + Lettuce） | 刷新令牌、token 黑名单、字典/权限缓存 |
 | 迁移 | Flyway | 版本化 DDL，与前端 `schemaVersion` 思路一致 |
 | 文档 | springdoc-openapi + Knife4j | 在线调试 + 生成 OpenAPI |
 | 映射 | MapStruct + Lombok | DTO/VO/Entity 转换 |
@@ -141,13 +141,13 @@ src/
 
 ### 5.3 安全与权限
 
-1. ✅ `SecurityFilterChain`（已实现）：仅放行 `/api/v1/auth/captcha|login|refresh|logout`、`/api/v1/health`、`/v3/api-docs/**`、`/swagger-ui/**`；其余认证，401/403 统一 `ApiResponse` JSON。
+1. ✅ `SecurityFilterChain`（已实现）：仅放行 `/api/v1/auth/login|refresh|logout`、`/api/v1/health`、`/v3/api-docs/**`、`/swagger-ui/**`；其余认证，401/403 统一 `ApiResponse` JSON。
 2. ✅ `JwtAuthenticationFilter`（已实现）：解析 Bearer token → `AuthPrincipal`（userId、username、tenantId、roles）→ `SecurityContext`，并按库实时加载权限码作为 authorities（`ROLE_<角色码>` + 权限码）；`/auth/me` 实时查库返回权限码。
 3. ✅ 方法级权限（已启用 `@EnableMethodSecurity`）：角色管理接口用 `@PreAuthorize("hasAuthority('system:role:list|create|update|delete')")`；其余管理接口接入时沿用同一模式。
 4. 多租户：所有业务表带 `tenant_id`，MyBatis-Plus `TenantLineInnerInterceptor` 自动拼接；登录时校验用户所属租户（对应登录页 `LOGIN_TENANTS`）。
 5. 数据权限：`DataPermissionInterceptor` 按部门/本人过滤（如只读本部门日志）。
 6. 密码：BCrypt；登录失败锁定（Redis 计数，5 次/15 分钟）。
-7. 滑块验证：`GET /auth/captcha` 返回 `{captchaId, bgImage, sliderImage, y}`，`POST /auth/login` 带 `captchaId + 轨迹/时间` 校验，一次性消费（Redis TTL 2 分钟）。
+7. 图形验证码：当前未启用（登录页仅保留前端滑块交互）；后续如需防暴力破解，可接入图形验证码或登录失败次数限制。
 8. 操作日志：`@OperLog(module="用户管理", action="新增")` + AOP 写 `sys_oper_log`；登录日志在认证成功/失败处写 `sys_login_log`。
 9. 敏感信息：响应 DTO 不返回密码/盐；日志脱敏。
 
@@ -176,10 +176,9 @@ wb_todo(id, tenant_id, user_id, title, status, due_at, created_at)  -- 工作台
 ### 5.5 首期接口清单（与前端现有契约对齐）
 
 ```
-POST   /api/v1/auth/login             {tenant, username, password, captchaId, captchaToken}
+POST   /api/v1/auth/login             {tenant, username, password}
 POST   /api/v1/auth/logout
 POST   /api/v1/auth/refresh
-GET    /api/v1/auth/captcha           -> {captchaId, bg, slider, y}
 GET    /api/v1/auth/me                -> {id, username, nickname, tenantId, company, roles[], permissions[], locale, timezone}
 GET    /api/v1/users/me/roles
 POST   /api/v1/users/me/active-role   {role}
@@ -202,7 +201,7 @@ POST   /api/v1/files                  multipart
 - 包结构：`com.amms.admin.{config,security,common,auth,system,workbench,notification,file}`，按领域分包而非按层分包。
 - 多环境：`application.yml` + `application-dev.yml` / `application-prod.yml`，敏感项走环境变量（DB 密码、JWT secret、Redis 密码）。
 - JWT：`secret` ≥ 32 字节，access 30min、refresh 7d；刷新时轮换 refresh token。
-- Redis key 规范：`amms:captcha:{id}`、`amms:token:blacklist:{jti}`、`amms:perm:{userId}`。
+- Redis key 规范：`amms:auth:refresh:{token}`、`amms:auth:captcha:{id}`（预留）、`amms:token:blacklist:{jti}`、`amms:perm:{userId}`。
 - 本地联调：`docker-compose.yml` 起 MySQL 8 + Redis 7；后端 `mvn spring-boot:run`，前端 `vite`（已配 `server.proxy`）。
 - 生产：Nginx 托管前端 `dist/` + 反代 `/api` 到 8080，开启 gzip、静态资源长缓存、`index.html` 不缓存。
 
@@ -212,7 +211,7 @@ POST   /api/v1/files                  multipart
 
 1. ✅ **新增 `src/utils/request.ts`（已完成）**：`baseURL = import.meta.env.VITE_API_BASE_URL || '/api/v1'`，注入 token、401 自动 refresh（并发单飞）、统一 `ApiError`（含 code/status/traceId）、超时与取消；未使用 `ElMessage`，错误交由调用方统一提示，避免与页面交互冲突。
 2. ✅ **新增 `src/api/` 与 `src/types/`（已完成）**：`auth.ts`、`users.ts`、`menus.ts`、`modules.ts`、`notifications.ts`、`workbench.ts`、`files.ts`，DTO 放 `src/types/*.ts`（后续可由 OpenAPI 生成替换）；`http` 客户端单测 11 项。
-3. ✅ **替换 `stores/user.ts`（已完成）**：去掉硬编码 `DEMO_CREDENTIALS`；登录页接 `GET /auth/captcha` + `POST /auth/login`，成功后 `fetchCurrentUser()` 调 `/auth/me` 写入 `stores/user` 与 `stores/permission`；`configureHttp({ refreshToken })`、`amms:unauthorized` 监听与 `redirect` 回跳已完成。仅开发期保留 `VITE_AUTH_MODE=mock` 占位登录（`frontend/.env.development`，生产包不含 mock 代码）。
+3. ✅ **替换 `stores/user.ts`（已完成）**：去掉硬编码 `DEMO_CREDENTIALS`；登录页提交 `POST /auth/login`（保留滑块交互），成功后 `fetchCurrentUser()` 调 `/auth/me` 写入 `stores/user` 与 `stores/permission`；`configureHttp({ refreshToken })`、`amms:unauthorized` 监听与 `redirect` 回跳已完成。仅开发期保留 `VITE_AUTH_MODE=mock` 占位登录（`frontend/.env.development`，生产包不含 mock 代码）。
 4. ✅ **升级 `stores/role.ts`（已完成）**：改为角色管理 store（列表 + 权限目录 + 增删改 + 权限标志），布局角色部件展示 `/auth/me` 返回的真实角色，移除本地角色切换。
 5. ✅ **路由守卫（权限部分已完成）**：登录态校验、刷新时拉 `me`、`meta.permissions/roles` 校验、`/403` 页（`views/error/Forbidden.vue`）、`redirect` 回跳、菜单按权限过滤（`filterMenuNodes` 第三参数）、`v-permission`/`v-role` 指令已完成；`menus` 后端化、`modules.policy` 切换与 `settings.hydrate()` 仍待后端接口。
 6. **`services/settings`**：默认启用 `HttpSettingsRepository`（或保持 `VITE_SETTINGS_API_BASE` 开关），`flush()` 改为防抖调用 `PATCH`；`hydrate()` 在进入布局前完成。

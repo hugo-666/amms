@@ -34,7 +34,7 @@ export interface RequestOptions extends Omit<RequestInit, 'body'> {
   body?: unknown
   /** Override the configured base URL for this call */
   baseUrl?: string
-  /** Skip the Authorization header (login, captcha, refresh) */
+  /** Skip the Authorization header (login, refresh) */
   skipAuth?: boolean
   /** Resolve the full envelope instead of unwrapping data */
   raw?: boolean

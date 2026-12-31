@@ -4,11 +4,9 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.macauskylink.amms.common.exception.BusinessException;
 import com.macauskylink.amms.modules.auth.AuthErrorCodes;
 import com.macauskylink.amms.modules.auth.dto.request.LoginRequest;
-import com.macauskylink.amms.modules.auth.dto.response.CaptchaResponse;
 import com.macauskylink.amms.modules.auth.dto.response.CurrentUserResponse;
 import com.macauskylink.amms.modules.auth.service.AuthService;
 import com.macauskylink.amms.modules.auth.service.AuthTokens;
-import com.macauskylink.amms.modules.auth.service.CaptchaService;
 import com.macauskylink.amms.modules.auth.service.RefreshTokenService;
 import com.macauskylink.amms.modules.sys.entity.SysTenant;
 import com.macauskylink.amms.modules.sys.entity.SysUser;
@@ -22,7 +20,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 /**
- * 认证业务：滑块验证 → 租户校验 → 账号密码校验 → 签发 JWT + 刷新令牌；/me 返回角色与权限码。
+ * 认证业务：租户校验 → 账号密码校验 → 签发 JWT + 刷新令牌；/me 返回角色与权限码。
  * 角色与权限每次实时查库（变更即时生效），刷新令牌存 Redis。
  */
 @Service
@@ -36,7 +34,6 @@ public class AuthServiceImpl implements AuthService {
     private final SysUserMapper userMapper;
     private final SysRoleMapper roleMapper;
     private final PasswordEncoder passwordEncoder;
-    private final CaptchaService captchaService;
     private final RefreshTokenService refreshTokenService;
     private final JwtService jwtService;
 
@@ -45,27 +42,18 @@ public class AuthServiceImpl implements AuthService {
             SysUserMapper userMapper,
             SysRoleMapper roleMapper,
             PasswordEncoder passwordEncoder,
-            CaptchaService captchaService,
             RefreshTokenService refreshTokenService,
             JwtService jwtService) {
         this.tenantMapper = tenantMapper;
         this.userMapper = userMapper;
         this.roleMapper = roleMapper;
         this.passwordEncoder = passwordEncoder;
-        this.captchaService = captchaService;
         this.refreshTokenService = refreshTokenService;
         this.jwtService = jwtService;
     }
 
     @Override
-    public CaptchaResponse issueCaptcha() {
-        return captchaService.issueResponse();
-    }
-
-    @Override
     public AuthTokens login(LoginRequest request) {
-        captchaService.verify(request.captchaId(), request.captchaToken());
-
         SysTenant tenant = tenantMapper.selectOne(Wrappers.<SysTenant>lambdaQuery()
                 .eq(SysTenant::getCode, request.tenant().trim())
                 .eq(SysTenant::getStatus, STATUS_ENABLED));

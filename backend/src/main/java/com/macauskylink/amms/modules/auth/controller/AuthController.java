@@ -2,7 +2,6 @@ package com.macauskylink.amms.modules.auth.controller;
 
 import com.macauskylink.amms.common.api.ApiResponse;
 import com.macauskylink.amms.modules.auth.dto.request.LoginRequest;
-import com.macauskylink.amms.modules.auth.dto.response.CaptchaResponse;
 import com.macauskylink.amms.modules.auth.dto.response.CurrentUserResponse;
 import com.macauskylink.amms.modules.auth.dto.response.LoginResponse;
 import com.macauskylink.amms.modules.auth.service.AuthService;
@@ -23,7 +22,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 认证接口：验证码、登录、刷新、登出、当前用户。
+ * 认证接口：登录、刷新、登出、当前用户。
  * 访问令牌在响应体返回（前端放 Authorization 头）；刷新令牌只通过 HttpOnly Cookie 下发。
  */
 @RestController
@@ -36,11 +35,6 @@ public class AuthController {
     public AuthController(AuthService authService, SecurityProperties securityProperties) {
         this.authService = authService;
         this.securityProperties = securityProperties;
-    }
-
-    @GetMapping("/captcha")
-    public ApiResponse<CaptchaResponse> captcha() {
-        return ApiResponse.ok(authService.issueCaptcha());
     }
 
     @PostMapping("/login")

@@ -5,7 +5,6 @@ import { usePermissionStore } from '../permission'
 import type { CurrentUser, LoginPayload } from '@/types/auth'
 
 const authServiceMock = vi.hoisted(() => ({
-  captcha: vi.fn(),
   login: vi.fn(),
   me: vi.fn(),
   logout: vi.fn(),
@@ -18,8 +17,6 @@ const PAYLOAD: LoginPayload = {
   tenant: 'macau-skylink',
   username: 'admin',
   password: 'secret',
-  captchaId: 'captcha-1',
-  captchaToken: '{"track":[]}',
 }
 
 const PROFILE: CurrentUser = {

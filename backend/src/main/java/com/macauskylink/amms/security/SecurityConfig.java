@@ -26,7 +26,6 @@ public class SecurityConfig {
 
     /** 无需登录即可访问的路径；新增公开接口必须在此登记 */
     private static final String[] PUBLIC_PATHS = {
-            "/api/v1/auth/captcha",
             "/api/v1/auth/login",
             "/api/v1/auth/refresh",
             "/api/v1/auth/logout",

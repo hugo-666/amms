@@ -3,7 +3,6 @@ package com.macauskylink.amms.modules.auth;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
-import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -12,8 +11,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.macauskylink.amms.modules.auth.service.CaptchaChallenge;
-import com.macauskylink.amms.modules.auth.service.CaptchaService;
 import com.macauskylink.amms.security.AuthCookies;
 import jakarta.servlet.http.Cookie;
 import java.nio.charset.StandardCharsets;
@@ -30,7 +27,7 @@ import org.springframework.test.web.servlet.MvcResult;
 
 /**
  * 认证全链路集成测试：需要 MySQL 与 Redis（CI 通过 service 容器提供，本地需先启动两者）。
- * 覆盖验证码、登录、/me、刷新令牌旋转、登出、401 JSON 与错误分支。
+ * 覆盖登录、/me、刷新令牌旋转、登出、401 JSON 与错误分支。
  */
 @SpringBootTest(properties = "spring.profiles.active=test")
 @AutoConfigureMockMvc
@@ -42,20 +39,6 @@ class AuthFlowIntegrationTest {
 
     @Autowired
     private ObjectMapper objectMapper;
-
-    @Autowired
-    private CaptchaService captchaService;
-
-    @Test
-    void captchaEndpointReturnsPuzzleImages() throws Exception {
-        mockMvc.perform(get("/api/v1/auth/captcha"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.code").value(0))
-                .andExpect(jsonPath("$.data.captchaId").isNotEmpty())
-                .andExpect(jsonPath("$.data.bg", startsWith("data:image/png;base64,")))
-                .andExpect(jsonPath("$.data.slider", startsWith("data:image/png;base64,")))
-                .andExpect(jsonPath("$.data.y").isNumber());
-    }
 
     @Test
     void protectedEndpointReturnsJson401WithoutToken() throws Exception {
@@ -69,9 +52,7 @@ class AuthFlowIntegrationTest {
 
     @Test
     void loginRefreshMeLogoutFlow() throws Exception {
-        CaptchaChallenge challenge = captchaService.issue();
-
-        MvcResult loginResult = login("macau-skylink", "admin", "123456", challenge, 0);
+        MvcResult loginResult = login("macau-skylink", "admin", "123456");
         assertThat(loginResult.getResponse().getStatus()).isEqualTo(200);
         JsonNode loginBody = readJson(loginResult);
         assertThat(loginBody.path("code").asInt()).isZero();
@@ -136,27 +117,30 @@ class AuthFlowIntegrationTest {
     }
 
     @Test
-    void rejectsBadPasswordWrongSliderAndCaptchaReplay() throws Exception {
-        // 滑块落点偏差过大 → 验证码失败，且该验证码被消费
-        CaptchaChallenge wrongSlider = captchaService.issue();
-        assertError(login("macau-skylink", "admin", "123456", wrongSlider, 40), 400, AuthErrorCodes.CAPTCHA_INVALID);
-
-        // 同一验证码即使再传正确答案也不能复用
-        assertError(login("macau-skylink", "admin", "123456", wrongSlider, 0), 400, AuthErrorCodes.CAPTCHA_INVALID);
-
+    void rejectsBadPasswordUnknownTenantAndMissingFields() throws Exception {
         // 密码错误
-        assertError(login("macau-skylink", "admin", "wrong-password", captchaService.issue(), 0),
-                400, AuthErrorCodes.BAD_CREDENTIALS);
+        assertError(login("macau-skylink", "admin", "wrong-password"), 400, AuthErrorCodes.BAD_CREDENTIALS);
+
+        // 账号不存在
+        assertError(login("macau-skylink", "nobody", "123456"), 400, AuthErrorCodes.BAD_CREDENTIALS);
 
         // 租户不存在
-        assertError(login("unknown-tenant", "admin", "123456", captchaService.issue(), 0),
-                400, AuthErrorCodes.TENANT_UNAVAILABLE);
+        assertError(login("unknown-tenant", "admin", "123456"), 400, AuthErrorCodes.TENANT_UNAVAILABLE);
+
+        // 缺少必填字段 → 400 参数校验错误
+        Map<String, Object> payload = new HashMap<>();
+        payload.put("tenant", "macau-skylink");
+        payload.put("username", "admin");
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(payload)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(400));
     }
 
     @Test
     void returnsPermissionsFromDatabaseRoles() throws Exception {
-        CaptchaChallenge engineerChallenge = captchaService.issue();
-        MvcResult engineerLogin = login("macau-skylink", "vben", "vben123", engineerChallenge, 0);
+        MvcResult engineerLogin = login("macau-skylink", "vben", "vben123");
         assertThat(engineerLogin.getResponse().getStatus()).isEqualTo(200);
         String engineerToken = readJson(engineerLogin).path("data").path("token").asText();
 
@@ -167,7 +151,7 @@ class AuthFlowIntegrationTest {
                 .andExpect(jsonPath("$.data.permissions", hasItem("system:account:list")))
                 .andExpect(jsonPath("$.data.permissions", hasItem("system:role:list")));
 
-        MvcResult observerLogin = login("macau-skylink", "observer", "observer123", captchaService.issue(), 0);
+        MvcResult observerLogin = login("macau-skylink", "observer", "observer123");
         assertThat(observerLogin.getResponse().getStatus()).isEqualTo(200);
         String observerToken = readJson(observerLogin).path("data").path("token").asText();
 
@@ -177,17 +161,11 @@ class AuthFlowIntegrationTest {
                 .andExpect(jsonPath("$.data.permissions", hasSize(0)));
     }
 
-    private MvcResult login(String tenant, String username, String password, CaptchaChallenge challenge, int offset)
-            throws Exception {
-        int lastX = Math.max(1, challenge.targetX() + offset);
-        String captchaToken = "{\"track\":[{\"x\":0,\"t\":0},{\"x\":40,\"t\":90},{\"x\":" + lastX
-                + ",\"t\":320}],\"trackWidth\":" + challenge.width() + "}";
+    private MvcResult login(String tenant, String username, String password) throws Exception {
         Map<String, Object> payload = new HashMap<>();
         payload.put("tenant", tenant);
         payload.put("username", username);
         payload.put("password", password);
-        payload.put("captchaId", challenge.response().captchaId());
-        payload.put("captchaToken", captchaToken);
         return mockMvc.perform(post("/api/v1/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(payload)))
