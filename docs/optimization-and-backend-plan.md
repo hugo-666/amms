@@ -141,9 +141,9 @@ src/
 
 ### 5.3 安全与权限
 
-1. `SecurityFilterChain`：放行 `/api/v1/auth/**`、`/actuator/health`、`/v3/api-docs/**`；其余认证。
-2. `JwtAuthenticationFilter`：解析 token → 组装 `LoginUser`（userId、tenantId、roles、permissions）→ `SecurityContext`。
-3. 方法级权限：`@PreAuthorize("hasAuthority('system:user:list')")`，权限码与菜单按钮绑定。
+1. ✅ `SecurityFilterChain`（已实现）：仅放行 `/api/v1/auth/captcha|login|refresh|logout`、`/api/v1/health`、`/v3/api-docs/**`、`/swagger-ui/**`；其余认证，401/403 统一 `ApiResponse` JSON。
+2. ✅ `JwtAuthenticationFilter`（已实现）：解析 Bearer token → `AuthPrincipal`（userId、username、tenantId、roles）→ `SecurityContext`；`/auth/me` 实时查库返回权限码。
+3. 方法级权限：`@PreAuthorize("hasAuthority('system:user:list')")`，权限码与菜单按钮绑定（待管理接口接入时启用；JWT 过滤器当前赋予 `ROLE_<角色码>`，权限码以 `/auth/me` 为准）。
 4. 多租户：所有业务表带 `tenant_id`，MyBatis-Plus `TenantLineInnerInterceptor` 自动拼接；登录时校验用户所属租户（对应登录页 `LOGIN_TENANTS`）。
 5. 数据权限：`DataPermissionInterceptor` 按部门/本人过滤（如只读本部门日志）。
 6. 密码：BCrypt；登录失败锁定（Redis 计数，5 次/15 分钟）。

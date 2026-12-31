@@ -80,16 +80,21 @@ src/
 
 ## 认证与权限
 
-- **登录**：登录页拉取 `GET /auth/captcha` 渲染拼图验证，提交 `POST /auth/login`（`tenant/username/password/captchaId/captchaToken`，`captchaToken` 是拖动轨迹的 JSON 字符串）；成功后调 `GET /auth/me` 写入 `stores/user` 与 `stores/permission`。
+- **登录**：登录页拉取 `GET /auth/captcha` 渲染拼图验证，提交 `POST /auth/login`（`tenant/username/password/captchaId/captchaToken`，`captchaToken` 为 `{"track":[{"x":0,"t":0},...],"trackWidth":345}` 的 JSON 字符串）；成功后调 `GET /auth/me` 写入 `stores/user` 与 `stores/permission`。刷新令牌由后端通过 HttpOnly Cookie（`amms_refresh`）下发，前端不存刷新令牌；`/auth/refresh` 依赖同源请求携带 Cookie（开发期 `/api` 走 Vite 代理，生产走 Nginx 同源代理，不要把它改成跨域的绝对地址）。
 - **路由守卫**（`src/router/index.ts`）：未登录跳 `/login?redirect=<原路径>`；已登录且权限未加载时先拉 `/auth/me`；`meta.permissions` / `meta.roles` 不满足跳 `/403`；已登录访问 `/login` 回首页。
 - **菜单与按钮**：菜单节点的 `permissions` 与同路径路由的 `meta.permissions` 必须一致（有单测校验）；按钮级用 `v-permission="'system:user:add'"`（支持数组 any-of、`*` 与 `prefix:*`）或 `v-role`。
 - **401**：`request.ts` 收到 401 先调 `/auth/refresh`（并发单飞）并重试一次；失败派发 `amms:unauthorized`，`main.ts` 清会话并跳登录页。
 - **本地开发占位登录**：`.env.development` 默认 `VITE_AUTH_MODE=mock`，无后端也能用界面；mock 代码只在 `DEV && VITE_AUTH_MODE === 'mock'` 时动态加载，生产构建不包含。
 
-| 开发账号 | 密码 | 角色 / 权限 |
+| 账号 | 密码 | 角色 / 权限 |
 |---|---|---|
-| `admin` | `123456` | `admin`，权限 `*`（全部菜单） |
+| `admin` | `123456` | `admin`，权限 `*`（mock）/ 全部 13 个权限码（真实后端种子） |
 | `vben` | `vben123` | `engineer`，`system:account:list`、`system:role:list`（系统管理只看到账号、角色） |
 | `observer` | `observer123` | `observer`，无权限（只有工作台、关于） |
 
-联调真实后端：新建 `frontend/.env.development.local` 写入 `VITE_AUTH_MODE=api`（该文件已被 gitignore）。生产构建始终走真实 API。
+联调真实后端：
+1. 启动后端依赖（MySQL 8 + Redis，`backend/` 下 `mvn spring-boot:run -Dspring-boot.run.profiles=dev`，Flyway 自动建表并写入上述三个种子账号）。
+2. 新建 `frontend/.env.development.local` 写入 `VITE_AUTH_MODE=api`（该文件已被 gitignore；保持 `VITE_API_BASE_URL` 默认 `/api/v1` 以便 Cookie 同源携带）。
+3. `npm run dev`，登录页由真实接口下发拼图验证码并校验账号。
+
+生产构建始终走真实 API。

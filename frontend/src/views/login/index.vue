@@ -526,7 +526,7 @@ const handleLogin = async () => {
       username,
       password: form.password,
       captchaId: captcha.value.captchaId,
-      captchaToken: JSON.stringify({ track: trace.value }),
+      captchaToken: JSON.stringify({ track: trace.value, trackWidth: trackWidth.value }),
     })
     ElMessage.success(t('login.success'))
     const target = route.query.redirect

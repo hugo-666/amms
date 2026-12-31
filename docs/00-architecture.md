@@ -22,11 +22,15 @@ common/
   exception/  BusinessException、GlobalExceptionHandler（统一错误体）
   web/        TraceIdFilter（X-Trace-Id 透传，写入 MDC 与响应头）
 config/       WebConfig（CORS）、MybatisPlusConfig（分页插件；Mapper 接口标注 @Mapper 自动扫描）、OpenApiConfig
-security/     SecurityConfig（放行清单、无状态会话、BCrypt）
-modules/      当前骨架仅含 sys/controller/HealthController（/api/v1/health）；规划模块：
-  sys/        系统管理（用户、角色、部门、菜单、字典、参数、日志）
-  auth/       登录、刷新令牌、当前用户
-  <biz>/      业务领域模块，按实际需求逐个新增
+security/     SecurityConfig（放行清单、无状态会话、BCrypt）、JwtService（签发/校验访问令牌）、
+              JwtAuthenticationFilter（解析 Bearer 令牌写入 SecurityContext）、
+              RestAuthenticationEntryPoint / RestAccessDeniedHandler（401/403 统一 ApiResponse JSON）、
+              AuthCookies（刷新令牌 HttpOnly Cookie）、SecurityProperties（amms.security.*）
+modules/
+  sys/        系统基础（当前：HealthController /api/v1/health；实体与 Mapper：SysTenant、SysUser、SysRole）
+  auth/       认证模块：AuthController（captcha/login/refresh/logout/me）、AuthService、
+              CaptchaService（滑块拼图，Redis 一次性校验）、RefreshTokenService（Redis 刷新令牌，旋转失效）
+  <biz>/      业务领域模块，按实际需求逐个新增（用户/角色/菜单/部门/字典/日志等管理接口）
 ```
 
 每个业务模块内固定五层：`controller` / `service`（含 `impl`）/ `mapper` / `entity` / `dto`（`request` 与 `response` 子包）。Mapper XML 仅在复杂查询时添加到 `resources/mapper/`。
@@ -44,17 +48,27 @@ modules/      当前骨架仅含 sys/controller/HealthController（/api/v1/healt
 - 分页请求参数 `page`（从 1 开始）、`size`；分页响应 `{ records, total, page, size }`。
 - 时间统一 UTC，JSON 使用 ISO-8601 字符串（如 `2026-12-31T05:00:00Z`）。
 - 字段命名：请求与响应统一 camelCase，数据库统一 snake_case。
-- 认证：`GET /api/v1/auth/captcha` 返回 `{ captchaId, bg, slider, y }`；`POST /api/v1/auth/login` 入参 `{ tenant, username, password, captchaId, captchaToken }`，其中 `captchaToken` 为拖动轨迹 JSON（`{"track":[{"x":0,"t":0},...]}`），由后端按 `captchaId` 一次性校验。登录后返回访问令牌，前端在请求头携带 `Authorization: Bearer <token>`；令牌失效返回 HTTP 401，前端触发刷新并重试一次，失败后清空令牌并回到登录页（带 `redirect`）。无权限返回 403，前端跳 `/403`。
+- 认证（已实现）：
+  - `GET /api/v1/auth/captcha`（公开）→ `{ captchaId, bg, slider, y }`，`bg` / `slider` 为 PNG data URL（背景 345×212，拼图块 56×56），缺口坐标存 Redis `amms:auth:captcha:<id>`（TTL 2 分钟，校验即删除，一次性）。
+  - `POST /api/v1/auth/login`（公开）入参 `{ tenant, username, password, captchaId, captchaToken }`；`captchaToken` 为 `{"track":[{"x":0,"t":0},...],"trackWidth":345}`，后端按 `x * 345 / trackWidth` 换算背景坐标，落点误差 ≤ 7px、拖动时长 ≥ 120ms、首点 x ≤ 5 才通过。成功返回 `{ token, expiresIn }`（`expiresIn` 秒），并通过 `Set-Cookie` 下发刷新令牌 `amms_refresh`（HttpOnly、SameSite=Lax、Path=/api/v1/auth、默认 7 天）。
+  - `POST /api/v1/auth/refresh`（公开，凭 Cookie）→ 旋转刷新令牌（旧令牌立即作废）并返回新的 `{ token, expiresIn }` 与新 Cookie；无有效 Cookie 返回 HTTP 401 + `code: 40101`。
+  - `POST /api/v1/auth/logout`（公开，凭 Cookie）→ 撤销刷新令牌并清 Cookie；本地 JWT 随前端清除。
+  - `GET /api/v1/auth/me`（需认证）→ `{ id, username, nickname, tenantId, company, roles, permissions, locale, timezone }`，角色与权限码实时查库（`sys_user_role` / `sys_role_permission`），`tenantId` 为租户 code（`macau-skylink`）。
+  - 访问令牌：`Authorization: Bearer <token>`（HS256 JWT，默认 30 分钟，载荷 sub=userId、username、tenantId、roles）。令牌无效/过期/未携带访问受保护接口时返回 HTTP 401 + `{"code":401,"message":"Unauthorized",...}` JSON；已认证无权限返回 403 + `{"code":403,"message":"Forbidden",...}`（由 `RestAccessDeniedHandler` 输出，供后续 `@PreAuthorize` 使用）。
+  - 认证业务错误码（HTTP 400）：`40001` 验证码错误/过期/已用、`40002` 用户名或密码错误、`40003` 账号停用、`40004` 租户不存在或停用；HTTP 401：`40101` 刷新令牌无效、`40102` 会话失效（用户/租户被停用或删除）。
+  - 前端 `request.ts` 收到 401 先调 `/auth/refresh`（并发单飞，Cookie 同源自动携带，开发期走 Vite `/api` 代理、生产走 Nginx 同源代理），刷新成功重试一次，失败清空会话并回登录页（带 `redirect`）；`403` 页面由前端路由守卫按 `meta.permissions` 判定。
+- 默认种子账号（Flyway `V2__auth.sql`，与前端开发期 mock 一致，**生产部署后必须修改**）：`admin / 123456`（角色 `admin`，13 个权限码）、`vben / vben123`（`engineer`，`system:account:list`、`system:role:list`）、`observer / observer123`（`observer`，无权限）。
 
 ### 鉴权选型
 
-当前骨架采用 **Spring Security 6 + JWT（无状态）**，与 `optimization-and-backend-plan.md` 的方案一致。
+采用 **Spring Security 6 + JWT（无状态）**：访问令牌 HS256 JWT（jjwt 0.12），刷新令牌为 Redis 存储的不透明随机串并放入 HttpOnly Cookie（每次刷新旋转）。与 `optimization-and-backend-plan.md` 的方案一致。
 若后续改为 Sa-Token，只替换 `security/` 包与 `pom.xml` 中的依赖，`ApiResponse`、错误码与接口路径保持不变。
 
 ## 3. 数据库与迁移
 
 - Flyway 脚本位置：`backend/src/main/resources/db/migration`，命名 `V<序号>__<说明>.sql`，已执行脚本不可修改，只能追加新版本。
 - 初始库名 `amms`，字符集 `utf8mb4`，排序规则 `utf8mb4_unicode_ci`。
+- 已有迁移：`V1__baseline.sql`（基线占位）、`V2__auth.sql`（`sys_tenant`、`sys_user`、`sys_role`、`sys_permission`、`sys_user_role`、`sys_role_permission` 及种子数据；`sys_permission` 为跨租户共享的权限码字典）。
 - 业务表统一字段：`id`（主键）、`tenant_id`（租户）、`created_by`、`created_at`、`updated_by`、`updated_at`、`deleted`（逻辑删除）。
 - `docs/` 下可放只读的表结构快照（`02-db-schema.sql`）与接口补充说明（`03-api-contract.md`），权威来源始终是 Flyway 脚本。
 
@@ -98,9 +112,13 @@ modules/      当前骨架仅含 sys/controller/HealthController（/api/v1/healt
 | `DB_URL` | JDBC 地址 | `jdbc:mysql://localhost:3306/amms?...` / `jdbc:mysql://mysql:3306/amms?...` |
 | `DB_USERNAME` / `DB_PASSWORD` | 数据库账号 | `root` / `amms`　→　`amms` / 空（compose 从 `MYSQL_USER`、`MYSQL_PASSWORD` 注入） |
 | `REDIS_HOST` / `REDIS_PORT` / `REDIS_PASSWORD` | Redis | `localhost` / `6379` / 空　→　`redis` / `6379` / 空 |
+| `JWT_SECRET` | JWT 签名密钥，至少 32 字节；prod 必须设置（未设置启动失败），compose 未设置会直接报错 | dev 占位默认值 / 无默认（必填） |
+| `JWT_ACCESS_TTL` / `JWT_REFRESH_TTL` | 访问令牌 / 刷新令牌有效期 | `30m` / `7d` |
+| `AUTH_COOKIE_SECURE` | 刷新令牌 Cookie 是否仅 HTTPS 发送；站点启用 HTTPS 后设为 `true` | `false` / `false` |
 
 ## 6. CI 与部署
 
 - `.github/workflows/ci.yml`：`frontend` job（i18n 检查、类型检查、lint、单测、构建）与 `backend` job（`mvn -B verify`），分别由 `frontend/**`、`backend/**` 改动触发。
+- `backend` job 启动 `mysql:8.0`（库 `amms`，账号 `amms/amms`）与 `redis:7-alpine` service 容器；`AuthFlowIntegrationTest` 在 `test` profile（`backend/src/test/resources/application-test.yml`）下用 Flyway 建表并跑通验证码 → 登录 → `/auth/me` → 刷新旋转 → 登出全链路，另有 `JwtServiceTest` 纯单测。本地跑 `mvn -B verify` 需先启动 MySQL 与 Redis（`docker compose -f deploy/docker-compose.yml up -d mysql redis`）。
 - `deploy/docker-compose.yml` 启动 mysql、redis、backend、frontend 四个服务；`frontend` 对外暴露 80 端口，`backend` 仅在容器网络内可达。
 - 根目录 `.dockerignore` 排除 `.git`、`node_modules`、`frontend/dist`、`backend/target`，保证镜像构建上下文干净且不会用宿主机依赖覆盖容器内依赖。

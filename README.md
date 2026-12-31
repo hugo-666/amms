@@ -34,9 +34,15 @@ npm run build
 后端（JDK 21 + Maven 3.9+，需要本机或容器内有 MySQL 8 与 Redis）：
 
 ```bash
+# 先启动依赖（或使用本机已安装的 MySQL 8 / Redis）
+docker compose -f deploy/docker-compose.yml up -d mysql redis
+
 cd backend
-mvn spring-boot:run -Dspring-boot.run.profiles=dev
+mvn spring-boot:run -Dspring-boot.run.profiles=dev   # Flyway 自动建表 + 种子账号（admin/123456 等，生产必须改密）
+mvn -B verify                                        # 单元测试 + 认证全链路集成测试（需要 MySQL/Redis）
 ```
+
+前后端联调：按 `docs/00-architecture.md` 的「环境变量」把前端 `VITE_AUTH_MODE` 设为 `api`。
 
 容器部署：
 

@@ -1,0 +1,20 @@
+spring:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: "${TEST_DB_URL:jdbc:mysql://localhost:3306/amms?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC&useSSL=false&allowPublicKeyRetrieval=true}"
+    username: ${TEST_DB_USERNAME:amms}
+    password: ${TEST_DB_PASSWORD:amms}
+  data:
+    redis:
+      host: ${TEST_REDIS_HOST:localhost}
+      port: ${TEST_REDIS_PORT:6379}
+      password: ${TEST_REDIS_PASSWORD:}
+
+amms:
+  security:
+    jwt:
+      secret: "amms-test-only-jwt-secret-0123456789-abcdefghijklmnop"
+      access-ttl: 30m
+      refresh-ttl: 7d
+    cookie:
+      secure: false

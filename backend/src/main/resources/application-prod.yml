@@ -10,6 +10,14 @@ spring:
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD:}
 
+amms:
+  security:
+    jwt:
+      # 生产必须通过环境变量注入，未设置时启动失败
+      secret: ${JWT_SECRET}
+    cookie:
+      secure: ${AUTH_COOKIE_SECURE:false}
+
 logging:
   level:
     root: info

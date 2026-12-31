@@ -15,7 +15,7 @@ export interface LoginPayload {
   username: string
   password: string
   captchaId: string
-  /** Serialized drag trace (JSON string) matched against the captcha position by the backend */
+  /** Serialized drag trace JSON: {"track":[{"x":0,"t":0},...],"trackWidth":345} */
   captchaToken: string
 }
 

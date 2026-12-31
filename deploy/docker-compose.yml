@@ -40,6 +40,9 @@ services:
       DB_USERNAME: ${MYSQL_USER:-amms}
       DB_PASSWORD: ${MYSQL_PASSWORD:-amms}
       REDIS_HOST: redis
+      # 生产必须设置 JWT_SECRET（至少 32 字符）；未设置时 compose 直接报错
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in deploy/.env (at least 32 characters)}
+      AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-false}
     depends_on:
       mysql:
         condition: service_healthy
