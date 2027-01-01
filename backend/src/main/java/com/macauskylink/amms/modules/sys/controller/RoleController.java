@@ -40,7 +40,7 @@ public class RoleController {
     }
 
     @GetMapping("/permissions")
-    @PreAuthorize("hasAuthority('system:role:list')")
+    @PreAuthorize("hasAnyAuthority('system:role:list', 'system:permission:list')")
     public ApiResponse<List<PermissionResponse>> permissions() {
         return ApiResponse.ok(roleService.listPermissions());
     }

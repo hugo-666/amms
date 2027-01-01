@@ -30,13 +30,14 @@ const SEED_MENUS: SeedMenu[] = [
   [3, 2, 'user', 'User Management', 'user', 'User', '/system/user', null, 'system:user:list', 'yhgl user management', 1],
   [4, 2, 'role', 'Roles', 'role', 'Shield', '/system/role', null, 'system:role:list', 'jsgl role permission', 2],
   [5, 2, 'menu', 'Menus', 'menu', 'ListTree', '/system/menu', null, 'system:menu:update', 'cdgl menu navigation', 3],
-  [6, 2, 'department', 'Departments', 'department', 'Network', '/system/department', null, 'system:department:list', 'bmgl department org', 4],
-  [7, 2, 'company', 'Company Settings', 'company', 'Building2', '/system/company', null, 'system:company:list', 'gspz company tenant', 5],
-  [8, 2, 'dictionary', 'Dictionaries', 'dictionary', 'BookOpen', '/system/dictionary', null, 'system:dictionary:list', 'zdgl dictionary dict', 6],
-  [9, 2, 'workflow', 'Workflows', 'workflow', 'Workflow', '/system/workflow', null, 'system:workflow:list', 'lcgl workflow process', 7],
-  [10, 2, 'job', 'Scheduled Tasks', 'job', 'Timer', '/system/job', null, 'system:job:list', 'dsrw scheduler job task', 8],
-  [11, 2, 'page', 'Page Management', 'page', 'LayoutGrid', '/system/page', null, 'system:page:design', 'ymgl page', 9],
-  [12, 2, 'log', 'System Logs', 'log', 'ScrollText', '', null, null, 'xtrz log audit', 10],
+  [19, 2, 'permission', 'Permissions', 'permission', 'KeyRound', '/system/permission', null, 'system:permission:list', 'qxgl permission auth', 4],
+  [6, 2, 'department', 'Departments', 'department', 'Network', '/system/department', null, 'system:department:list', 'bmgl department org', 5],
+  [7, 2, 'company', 'Company Settings', 'company', 'Building2', '/system/company', null, 'system:company:list', 'gspz company tenant', 6],
+  [8, 2, 'dictionary', 'Dictionaries', 'dictionary', 'BookOpen', '/system/dictionary', null, 'system:dictionary:list', 'zdgl dictionary dict', 7],
+  [9, 2, 'workflow', 'Workflows', 'workflow', 'Workflow', '/system/workflow', null, 'system:workflow:list', 'lcgl workflow process', 8],
+  [10, 2, 'job', 'Scheduled Tasks', 'job', 'Timer', '/system/job', null, 'system:job:list', 'dsrw scheduler job task', 9],
+  [11, 2, 'page', 'Page Management', 'page', 'LayoutGrid', '/system/page', null, 'system:page:design', 'ymgl page', 10],
+  [12, 2, 'log', 'System Logs', 'log', 'ScrollText', '', null, null, 'xtrz log audit', 11],
   [13, 12, 'loginLog', 'Login Logs', 'loginLog', 'LogIn', '/system/log/login', null, 'system:log:login:list', 'dlrz login log', 1],
   [14, 12, 'operationLog', 'Operation Logs', 'operationLog', 'ClipboardList', '/system/log/operation', null, 'system:log:operation:list', 'czrz operation log audit', 2],
   [15, null, 'market', 'Marketplace', 'market', 'ShoppingCart', '', 'marketplace', null, '', 3],
@@ -102,31 +103,37 @@ interface MockState {
   seq: number
 }
 
+function seedMenuNode(
+  [id, parentId, code, name, i18nKey, icon, path, module, permission, keywords, sort]: SeedMenu,
+): MenuNode {
+  return {
+    id, parentId, code, name, i18nKey, icon, path, module, permission,
+    keywords, sort, visible: 1, builtin: true, pageId: path ? id : null,
+    source: 'manual', children: null,
+  }
+}
+
+function seedPage(menu: MenuNode): PageItem {
+  return {
+    id: menu.id,
+    code: menu.code,
+    name: menu.name,
+    renderMode: 'static',
+    layoutJson: null,
+    version: 1,
+    status: 'published',
+    publishedLayoutJson: null,
+    publishedVersion: 1,
+    permission: menu.permission,
+    menuId: menu.id,
+    builtin: true,
+    source: 'manual',
+  }
+}
+
 function seed(): MockState {
-  const menus: MenuNode[] = SEED_MENUS.map(
-    ([id, parentId, code, name, i18nKey, icon, path, module, permission, keywords, sort]) => ({
-      id, parentId, code, name, i18nKey, icon, path, module, permission,
-      keywords, sort, visible: 1, builtin: true, pageId: path ? id : null,
-      source: 'manual', children: null,
-    }),
-  )
-  const pages: PageItem[] = menus
-    .filter((menu) => menu.path)
-    .map((menu) => ({
-      id: menu.id,
-      code: menu.code,
-      name: menu.name,
-      renderMode: 'static',
-      layoutJson: null,
-      version: 1,
-      status: 'published',
-      publishedLayoutJson: null,
-      publishedVersion: 1,
-      permission: menu.permission,
-      menuId: menu.id,
-      builtin: true,
-      source: 'manual',
-    }))
+  const menus: MenuNode[] = SEED_MENUS.map(seedMenuNode)
+  const pages: PageItem[] = menus.filter((menu) => menu.path).map(seedPage)
   const presets: PresetItem[] = TABLE_PRESETS.map(([name, configJson], index) => ({
     id: index + 1,
     pluginKey: 'table',
@@ -152,6 +159,25 @@ function load(): MockState {
       const parsed = JSON.parse(raw) as MockState
       if (Array.isArray(parsed.menus) && Array.isArray(parsed.pages) && Array.isArray(parsed.presets)) {
         if (!Array.isArray(parsed.modules)) parsed.modules = clone(MODULE_SEED)
+        // Merge built-in menus/pages introduced by later releases into stale storage
+        // (without overwriting user edits to existing entries).
+        let changed = false
+        for (const entry of SEED_MENUS) {
+          const [, parentId, code, , , , , , , , sort] = entry
+          if (parsed.menus.some((menu) => menu.code === code)) continue
+          // Siblings that still carry the pre-release sort numbering (seed sort - 1)
+          // make room for the newly inserted menu.
+          for (const sibling of SEED_MENUS) {
+            if (sibling[1] !== parentId || sibling[2] === code || sibling[10] <= sort) continue
+            const existing = parsed.menus.find((menu) => menu.code === sibling[2] && menu.builtin)
+            if (existing && existing.sort === sibling[10] - 1) existing.sort = sibling[10]
+          }
+          const menu = seedMenuNode(entry)
+          parsed.menus.push(menu)
+          if (menu.path && !parsed.pages.some((page) => page.code === code)) parsed.pages.push(seedPage(menu))
+          changed = true
+        }
+        if (changed) save(parsed)
         return parsed
       }
     }

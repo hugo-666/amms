@@ -45,6 +45,7 @@ export const MENU_NODES: MenuNode[] = [
       { key: 'user', title: 'User Management', i18nKey: 'user', icon: 'User', path: '/system/user', permissions: [PERMISSIONS.systemUserList], keywords: 'yhgl user management' },
       { key: 'role', title: 'Roles', i18nKey: 'role', icon: 'Shield', path: '/system/role', permissions: [PERMISSIONS.systemRoleList], keywords: 'jsgl role permission' },
       { key: 'menu', title: 'Menus', i18nKey: 'menu', icon: 'ListTree', path: '/system/menu', permissions: [PERMISSIONS.systemMenuUpdate], keywords: 'cdgl menu navigation' },
+      { key: 'permission', title: 'Permissions', i18nKey: 'permission', icon: 'KeyRound', path: '/system/permission', permissions: [PERMISSIONS.systemPermissionList], keywords: 'qxgl permission auth' },
       { key: 'department', title: 'Departments', i18nKey: 'department', icon: 'Network', path: '/system/department', permissions: [PERMISSIONS.systemDepartmentList], keywords: 'bmgl department org' },
       { key: 'company', title: 'Company Settings', i18nKey: 'company', icon: 'Building2', path: '/system/company', permissions: [PERMISSIONS.systemCompanyList], keywords: 'gspz company tenant' },
       { key: 'dictionary', title: 'Dictionaries', i18nKey: 'dictionary', icon: 'BookOpen', path: '/system/dictionary', permissions: [PERMISSIONS.systemDictionaryList], keywords: 'zdgl dictionary dict' },

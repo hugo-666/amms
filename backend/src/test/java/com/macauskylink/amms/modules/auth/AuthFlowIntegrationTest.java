@@ -67,18 +67,19 @@ class AuthFlowIntegrationTest {
         String setCookie = loginResult.getResponse().getHeader("Set-Cookie");
         assertThat(setCookie).contains("HttpOnly").contains("SameSite=Lax");
 
-        // /auth/me：角色与权限码（admin 拥有 16 个基础权限码 + V6 用户管理写权限 + V7 部门管理写权限，共 22 个）
+        // /auth/me：角色与权限码（admin 拥有 16 个基础权限码 + V6 用户管理写权限 + V7 部门管理写权限 + V8 权限管理读权限，共 23 个）
         mockMvc.perform(get("/api/v1/auth/me").header("Authorization", "Bearer " + accessToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(0))
                 .andExpect(jsonPath("$.data.username").value("admin"))
                 .andExpect(jsonPath("$.data.tenantId").value("macau-skylink"))
                 .andExpect(jsonPath("$.data.roles[0]").value("admin"))
-                .andExpect(jsonPath("$.data.permissions", hasSize(22)))
+                .andExpect(jsonPath("$.data.permissions", hasSize(23)))
                 .andExpect(jsonPath("$.data.permissions", hasItem("system:menu:list")))
                 .andExpect(jsonPath("$.data.permissions", hasItem("system:role:create")))
                 .andExpect(jsonPath("$.data.permissions", hasItem("system:user:create")))
-                .andExpect(jsonPath("$.data.permissions", hasItem("system:department:create")));
+                .andExpect(jsonPath("$.data.permissions", hasItem("system:department:create")))
+                .andExpect(jsonPath("$.data.permissions", hasItem("system:permission:list")));
 
         // 刷新：令牌旋转，旧刷新令牌立即失效，新访问令牌可用
         MvcResult refreshResult = mockMvc.perform(post("/api/v1/auth/refresh").cookie(refreshCookie))

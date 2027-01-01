@@ -88,7 +88,7 @@ class RoleManagementIntegrationTest {
 
         JsonNode admin = byCode.get("admin");
         assertThat(admin.path("builtin").asBoolean()).isTrue();
-        assertThat(admin.path("permissionCodes").size()).isEqualTo(22);
+        assertThat(admin.path("permissionCodes").size()).isEqualTo(23);
         assertThat(admin.path("permissionCodes"))
                 .anyMatch(node -> "system:role:create".equals(node.asText()));
         assertThat(admin.path("userCount").asLong()).isEqualTo(1);
@@ -101,7 +101,7 @@ class RoleManagementIntegrationTest {
         mockMvc.perform(get("/api/v1/system/roles/permissions").header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(0))
-                .andExpect(jsonPath("$.data.length()").value(35))
+                .andExpect(jsonPath("$.data.length()").value(36))
                 .andExpect(jsonPath("$.data[0].code").value("system:user:list"));
     }
 

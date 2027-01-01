@@ -42,6 +42,82 @@ describe('mock page configuration', () => {
     expect(presets.every((preset) => preset.builtin)).toBe(true)
   })
 
+  it('seeds the permission menu and merges it into stale storage', async () => {
+    const tree = await mockMenuTree()
+    const system = tree.find((node) => node.code === 'system')!
+    expect(system.children!.map((node) => node.code)).toEqual([
+      'user', 'role', 'menu', 'permission', 'department', 'company',
+      'dictionary', 'workflow', 'job', 'page', 'log',
+    ])
+    const permission = system.children!.find((node) => node.code === 'permission')!
+    expect(permission).toMatchObject({
+      path: '/system/permission',
+      permission: 'system:permission:list',
+      icon: 'KeyRound',
+      i18nKey: 'permission',
+      builtin: true,
+    })
+    expect((await mockPageList()).some((page) => page.code === 'permission' && page.builtin)).toBe(true)
+
+    // Older localStorage without the permission menu/page receives it on next load,
+    // including the old sort numbering of its following siblings.
+    const state = JSON.parse(localStorage.getItem('amms-mock-page-config')!) as {
+      menus: Array<{ code: string; sort: number }>
+      pages: Array<{ code: string }>
+    }
+    state.menus = state.menus.filter((item) => item.code !== 'permission')
+    state.menus.forEach((item) => {
+      if (['department', 'company', 'dictionary', 'workflow', 'job', 'page', 'log'].includes(item.code)) item.sort -= 1
+    })
+    state.pages = state.pages.filter((item) => item.code !== 'permission')
+    localStorage.setItem('amms-mock-page-config', JSON.stringify(state))
+
+    const reconciled = await mockMenuTree()
+    expect(reconciled.find((node) => node.code === 'system')!.children!.map((node) => node.code)).toEqual([
+      'user', 'role', 'menu', 'permission', 'department', 'company',
+      'dictionary', 'workflow', 'job', 'page', 'log',
+    ])
+    expect((await mockPageList()).some((page) => page.code === 'permission')).toBe(true)
+  })
+
+  it('seeds the permission menu and merges it into stale storage', async () => {
+    const tree = await mockMenuTree()
+    const system = tree.find((node) => node.code === 'system')!
+    expect(system.children!.map((node) => node.code)).toEqual([
+      'user', 'role', 'menu', 'permission', 'department', 'company',
+      'dictionary', 'workflow', 'job', 'page', 'log',
+    ])
+    const permission = system.children!.find((node) => node.code === 'permission')!
+    expect(permission).toMatchObject({
+      path: '/system/permission',
+      permission: 'system:permission:list',
+      icon: 'KeyRound',
+      i18nKey: 'permission',
+      builtin: true,
+    })
+    expect((await mockPageList()).some((page) => page.code === 'permission' && page.builtin)).toBe(true)
+
+    // Older localStorage without the permission menu/page receives it on next load,
+    // including the old sort numbering of its following siblings.
+    const state = JSON.parse(localStorage.getItem('amms-mock-page-config')!) as {
+      menus: Array<{ code: string; sort: number }>
+      pages: Array<{ code: string }>
+    }
+    state.menus = state.menus.filter((item) => item.code !== 'permission')
+    state.menus.forEach((item) => {
+      if (['department', 'company', 'dictionary', 'workflow', 'job', 'page', 'log'].includes(item.code)) item.sort -= 1
+    })
+    state.pages = state.pages.filter((item) => item.code !== 'permission')
+    localStorage.setItem('amms-mock-page-config', JSON.stringify(state))
+
+    const reconciled = await mockMenuTree()
+    expect(reconciled.find((node) => node.code === 'system')!.children!.map((node) => node.code)).toEqual([
+      'user', 'role', 'menu', 'permission', 'department', 'company',
+      'dictionary', 'workflow', 'job', 'page', 'log',
+    ])
+    expect((await mockPageList()).some((page) => page.code === 'permission')).toBe(true)
+  })
+
   it('creates a linked placeholder page and runs draft/publish/rollback lifecycle', async () => {
     const menu = await mockMenuCreate({
       code: 'qa_work_order', name: 'Work Orders', parentId: null, sort: 99,
