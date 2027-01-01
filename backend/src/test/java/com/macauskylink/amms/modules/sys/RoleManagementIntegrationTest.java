@@ -101,7 +101,7 @@ class RoleManagementIntegrationTest {
         mockMvc.perform(get("/api/v1/system/roles/permissions").header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(0))
-                .andExpect(jsonPath("$.data.length()").value(16))
+                .andExpect(jsonPath("$.data.length()").value(23))
                 .andExpect(jsonPath("$.data[0].code").value("system:user:list"));
     }
 

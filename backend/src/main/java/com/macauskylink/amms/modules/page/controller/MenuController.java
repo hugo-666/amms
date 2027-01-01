@@ -38,7 +38,7 @@ public class MenuController {
 
     /** Full management tree including restricted nodes (IT operations only). */
     @GetMapping("/all")
-    @PreAuthorize("hasAuthority('system:menu:list')")
+    @PreAuthorize("hasAuthority('system:menu:update')")
     public ApiResponse<List<MenuNodeResponse>> all(@AuthenticationPrincipal AuthPrincipal principal) {
         return ApiResponse.ok(menuService.all(principal));
     }
