@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import type { MenuNode } from '@/types/page-config'
 import {
   mockMenuAll,
   mockMenuCreate,
@@ -120,34 +121,46 @@ describe('mock page configuration', () => {
     expect(JSON.stringify(reconciled)).toContain('btn-system-user-create')
   })
 
-  it('normalizes stale caches whose button nodes carry visible=1 and keeps them out of nav', async () => {
-    // Simulate a cache poisoned by an earlier release: builtin F rows saved with visible=1
-    // used to leak "System menu list/create/delete" into the sidebar navigation.
+  it('rebuilds builtin entries from the seed when the cache version is outdated', async () => {
+    // Simulate a cache written by an intermediate release: builtin F rows saved
+    // with visible=1 and without menuType leaked into nav and rendered as C nodes
+    // (menu-access tag + raw names) in the role authorization tree.
+    await mockMenuCreate({ code: 'qa_work_order', name: 'Work Orders', parentId: null, sort: 99 })
     await mockMenuAll()
     const state = JSON.parse(localStorage.getItem('amms-mock-page-config')!) as {
-      menus: Array<{ code: string; visible: number }>
+      version?: number
+      menus: Array<Record<string, unknown>>
     }
+    delete state.version
     state.menus.forEach((menu) => {
-      if (menu.code.startsWith('btn-') || menu.code === 'reserved') menu.visible = 1
+      if (menu.builtin && (menu.code.startsWith('btn-') || menu.code === 'reserved')) {
+        menu.visible = 1
+        delete menu.menuType
+      }
     })
     localStorage.setItem('amms-mock-page-config', JSON.stringify(state))
 
+    // User-created entry survives the migration; builtins come back canonical.
     const tree = await mockMenuTree()
+    expect(tree.some((node) => node.code === 'qa_work_order' && !node.builtin)).toBe(true)
     expect(JSON.stringify(tree)).not.toContain('btn-')
-    expect(tree.find((node) => node.code === 'menu')?.children).toBeUndefined()
-    expect(tree.find((node) => node.code === 'user')?.children).toBeUndefined()
-    // The canonical visibility is written back so the poisoned state does not persist.
-    const normalized = JSON.parse(localStorage.getItem('amms-mock-page-config')!) as {
-      menus: Array<{ code: string; visible: number }>
-    }
-    expect(
-      normalized.menus
-        .filter((menu) => menu.code.startsWith('btn-') || menu.code === 'reserved')
-        .every((menu) => menu.visible === 0),
-    ).toBe(true)
-    // Authorization resources stay intact for the permission tree.
     const all = await mockMenuAll()
-    expect(JSON.stringify(all)).toContain('btn-system-user-create')
+    const findNode = (nodes: MenuNode[], code: string): MenuNode | null => {
+      for (const node of nodes) {
+        if (node.code === code) return node
+        const nested = node.children?.length ? findNode(node.children, code) : null
+        if (nested) return nested
+      }
+      return null
+    }
+    const menuNode = findNode(all, 'menu')!
+    expect(menuNode.permission).toBe('system:menu:update')
+    const btnList = findNode(all, 'btn-system-menu-list')!
+    expect(btnList).toMatchObject({ menuType: 'F', visible: 0, permission: 'system:menu:list' })
+    expect(btnList.parentId).toBe(menuNode.id)
+    // The migrated state is persisted with the current version stamp.
+    const migrated = JSON.parse(localStorage.getItem('amms-mock-page-config')!) as { version: number }
+    expect(migrated.version).toBeGreaterThan(1)
   })
 
   it('creates a linked placeholder page and runs draft/publish/rollback lifecycle', async () => {

@@ -20,6 +20,13 @@ import type {
 } from '@/types/page-config'
 
 const STORAGE_KEY = 'amms-mock-page-config'
+
+/**
+ * Bump when the seed data shape changes (e.g. V10 button nodes). Caches written
+ * by older releases are rebuilt: builtin menus/pages/presets come from the
+ * current seed, user-created entries and versions are preserved as-is.
+ */
+const STORAGE_VERSION = 2
 const CODE_PATTERN = /^[a-z][a-z0-9_-]{1,31}$/
 
 // Seed mirrors backend Flyway V4/V8/V10: menus (M/C) plus F button nodes whose
@@ -124,6 +131,7 @@ const MODULE_SEED: ModuleItem[] = [
 ]
 
 interface MockState {
+  version?: number
   menus: MenuNode[]
   pages: PageItem[]
   presets: PresetItem[]
@@ -176,7 +184,7 @@ function seed(): MockState {
     builtin: true,
     sort: index + 1,
   }))
-  return { menus, pages, presets, versions: [], modules: clone(MODULE_SEED), seq: 100 }
+  return { version: STORAGE_VERSION, menus, pages, presets, versions: [], modules: clone(MODULE_SEED), seq: 100 }
 }
 
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
@@ -191,43 +199,54 @@ function load(): MockState {
     if (raw) {
       const parsed = JSON.parse(raw) as MockState
       if (Array.isArray(parsed.menus) && Array.isArray(parsed.pages) && Array.isArray(parsed.presets)) {
-        if (!Array.isArray(parsed.modules)) parsed.modules = clone(MODULE_SEED)
+        // Older releases may have written builtin entries with a different shape
+        // (missing menuType, wrong visible): rebuild them from the current seed.
+        const state = parsed.version === STORAGE_VERSION ? parsed : migrate(parsed)
         // Merge built-in menus/pages introduced by later releases into stale storage
         // (without overwriting user edits to existing entries).
         let changed = false
         for (const entry of SEED_MENUS) {
           const [, parentId, code, , , , , , , , sort] = entry
-          if (parsed.menus.some((menu) => menu.code === code)) continue
+          if (state.menus.some((menu) => menu.code === code)) continue
           // Siblings that still carry the pre-release sort numbering (seed sort - 1)
           // make room for the newly inserted menu.
           for (const sibling of SEED_MENUS) {
             if (sibling[1] !== parentId || sibling[2] === code || sibling[10] <= sort) continue
-            const existing = parsed.menus.find((menu) => menu.code === sibling[2] && menu.builtin)
+            const existing = state.menus.find((menu) => menu.code === sibling[2] && menu.builtin)
             if (existing && existing.sort === sibling[10] - 1) existing.sort = sibling[10]
           }
           const menu = seedMenuNode(entry)
-          parsed.menus.push(menu)
-          if (menu.path && !parsed.pages.some((page) => page.code === code)) parsed.pages.push(seedPage(menu))
+          state.menus.push(menu)
+          if (menu.path && !state.pages.some((page) => page.code === code)) state.pages.push(seedPage(menu))
           changed = true
         }
-        // Re-apply canonical visibility to built-in button rows: caches written by
-        // earlier releases may carry visible=1 for F nodes and leak them into nav.
-        for (const menu of parsed.menus) {
-          if (!menu.builtin) continue
-          const isButton = menu.menuType === 'F' || menu.code.startsWith('btn-')
-          if ((isButton || menu.code === 'reserved') && menu.visible !== 0) {
-            menu.visible = 0
-            changed = true
-          }
-        }
-        if (changed) save(parsed)
-        return parsed
+        if (changed) save(state)
+        return state
       }
     }
   } catch {
     // Corrupted storage: reseed below.
   }
   const state = seed()
+  save(state)
+  return state
+}
+
+/**
+ * Cache written by an older release: rebuild builtin menus/pages/presets from
+ * the current seed and keep only user-created entries, versions and modules.
+ */
+function migrate(old: MockState): MockState {
+  const fresh = seed()
+  const state: MockState = {
+    version: STORAGE_VERSION,
+    menus: [...fresh.menus, ...old.menus.filter((menu) => !menu.builtin)],
+    pages: [...fresh.pages, ...old.pages.filter((page) => !page.builtin)],
+    presets: [...fresh.presets, ...old.presets.filter((preset) => !preset.builtin)],
+    versions: Array.isArray(old.versions) ? old.versions : [],
+    modules: Array.isArray(old.modules) && old.modules.length ? old.modules : clone(MODULE_SEED),
+    seq: old.seq ?? 100,
+  }
   save(state)
   return state
 }
