@@ -44,6 +44,25 @@ describe('mock roles', () => {
     expect(getMockRolePermissionCodes('ghost')).toEqual([])
   })
 
+  it('reconciles stale localStorage built-in roles with newly added permission codes', () => {
+    localStorage.setItem('amms-mock-roles', JSON.stringify([
+      { id: 1, code: 'admin', name: 'Administrator', builtin: true, userCount: 1, permissionCodes: ['system:user:list', 'market:plughub:list'] },
+      { id: 2, code: 'engineer', name: 'Engineer', builtin: false, userCount: 1, permissionCodes: ['system:user:list', 'obsolete:code'] },
+      { id: 4, code: 'it_ops', name: 'IT Operations', builtin: true, userCount: 1, permissionCodes: ['system:menu:update', 'market:plughub:list', 'maintenance:workorder:list', 'obsolete:code'] },
+    ]))
+
+    const itOps = getMockRolePermissionCodes('it_ops')
+    expect(itOps).toEqual(expect.arrayContaining([
+      'market:moduhub:list', 'market:plughub:list', 'market:module:manage', 'market:module:subscribe',
+      'maintenance:workorder:list',
+    ]))
+    expect(itOps).not.toContain('obsolete:code')
+    expect(getMockRolePermissionCodes('engineer')).toEqual(['system:user:list'])
+    expect(getMockRolePermissionCodes('admin')).toHaveLength(16)
+    const persisted = JSON.parse(localStorage.getItem('amms-mock-roles')!) as Array<{ code: string; permissionCodes: string[] }>
+    expect(persisted.find((role) => role.code === 'it_ops')!.permissionCodes).toContain('market:moduhub:list')
+  })
+
   it('creates, updates and deletes custom roles and persists them', async () => {
     const created = await mockCreateRole({
       code: 'qa-auditor',

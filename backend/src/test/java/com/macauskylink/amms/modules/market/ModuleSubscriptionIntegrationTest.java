@@ -132,6 +132,9 @@ class ModuleSubscriptionIntegrationTest {
         JsonNode itOpsTree = data(mockMvc.perform(get("/api/v1/system/menus")
                         .header("Authorization", "Bearer " + itOpsToken))
                 .andExpect(status().isOk()).andReturn());
+        // Built-in marketplace menus must stay visible to it_ops (module hub + plugin hub).
+        assertThat(itOpsTree.toString()).contains("/project/moduhub");
+        assertThat(itOpsTree.toString()).contains("/project/plughub");
         assertThat(itOpsTree.toString()).contains("mod_" + moduleCode);
         assertThat(itOpsTree.toString()).contains("/p/" + pageA);
         assertThat(itOpsTree.toString()).doesNotContain("/p/" + pageB);

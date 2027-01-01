@@ -90,6 +90,33 @@ const SEED_ROLES: RoleItem[] = [
 
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
 
+/**
+ * Reconcile persisted roles with the current seed.
+ * Built-in roles are not editable, so their permission codes follow the seed: stored
+ * codes are kept only when still known (e.g. permissions granted by a module subscription)
+ * and every code present in the seed is merged in, so older localStorage picks up new
+ * permission codes added by later releases. Custom roles are only sanitised.
+ */
+function reconcileRoles(stored: RoleItem[]): RoleItem[] {
+  const known = new Set(ALL_CODES)
+  const roles = stored.map((role) => ({
+    ...role,
+    permissionCodes: [...new Set(role.permissionCodes ?? [])].filter((code) => known.has(code)),
+  }))
+  for (const seedRole of SEED_ROLES) {
+    if (!seedRole.builtin) continue
+    const existing = roles.find((role) => role.code === seedRole.code)
+    if (existing) {
+      existing.builtin = true
+      existing.permissionCodes = [...new Set([...existing.permissionCodes, ...seedRole.permissionCodes])]
+    } else {
+      const nextId = roles.reduce((max, role) => Math.max(max, role.id), 0) + 1
+      roles.push({ ...seedRole, id: nextId, permissionCodes: [...seedRole.permissionCodes] })
+    }
+  }
+  return roles
+}
+
 function fail(message: string, code: number, status: number): ApiError {
   return new ApiError(message, { code, status })
 }
@@ -99,7 +126,11 @@ function loadRoles(): RoleItem[] {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (raw) {
       const parsed = JSON.parse(raw) as unknown
-      if (Array.isArray(parsed)) return parsed as RoleItem[]
+      if (Array.isArray(parsed) && parsed.length) {
+        const roles = reconcileRoles(parsed as RoleItem[])
+        if (JSON.stringify(roles) !== JSON.stringify(parsed)) saveRoles(roles)
+        return roles
+      }
     }
   } catch {
     // Corrupted storage: fall through and reseed.
