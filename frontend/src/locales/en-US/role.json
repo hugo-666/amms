@@ -11,6 +11,7 @@
   "namePlaceholder": "Enter role name",
   "permissions": "Permissions",
   "permissionCount": "{count} permissions",
+  "permSummary": "{count} codes · {modules} modules",
   "users": "Users",
   "userCount": "{count} users",
   "builtin": "Built-in",

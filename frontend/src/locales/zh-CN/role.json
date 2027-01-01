@@ -11,6 +11,7 @@
   "namePlaceholder": "请输入角色名称",
   "permissions": "权限",
   "permissionCount": "{count} 项权限",
+  "permSummary": "{count} 项 · {modules} 模块",
   "users": "用户数",
   "userCount": "{count} 个用户",
   "builtin": "内置",

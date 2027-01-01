@@ -49,21 +49,16 @@
           </template>
         </el-table-column>
         <el-table-column v-if="columnVisibility.name" prop="name" :label="t('role.name')" min-width="180" />
-        <el-table-column v-if="columnVisibility.permissions" :label="t('role.permissions')" min-width="300">
+        <el-table-column v-if="columnVisibility.permissions" :label="t('role.permissions')" min-width="170">
           <template #default="{ row }">
-            <div v-if="row.permissionCodes.length" class="role-perm-cell">
-              <el-tag
-                v-for="code in row.permissionCodes.slice(0, 4)"
-                :key="code"
-                size="small"
-                class="role-perm-tag"
-              >
-                {{ code }}
-              </el-tag>
-              <span v-if="row.permissionCodes.length > 4" class="role-perm-more">
-                +{{ row.permissionCodes.length - 4 }}
-              </span>
-            </div>
+            <el-tooltip
+              v-if="row.permissionCodes.length"
+              placement="top"
+              :content="permTooltip(row)"
+              :hide-after="0"
+            >
+              <span class="role-perm-summary">{{ permSummary(row) }}</span>
+            </el-tooltip>
             <span v-else class="role-muted">{{ t('role.noPermissions') }}</span>
           </template>
         </el-table-column>
@@ -292,6 +287,41 @@ const permissionTotal = computed(() => {
   walk(roleStore.permissionTree)
   return count
 })
+
+/** Permission code -> top-level module label (its M directory in the resource tree). */
+const moduleLabelByCode = computed<Map<string, string>>(() => {
+  const map = new Map<string, string>()
+  const collect = (nodes: PermissionTreeNode[], module: string | null): void => {
+    for (const node of nodes) {
+      const label = module ?? nodeLabel(node)
+      if (node.permission) map.set(node.permission, label)
+      if (node.children?.length) collect(node.children, label)
+    }
+  }
+  collect(roleStore.permissionTree, null)
+  return map
+})
+
+function moduleCounts(role: RoleItem): Array<{ label: string; count: number }> {
+  const order: string[] = []
+  const counts = new Map<string, number>()
+  for (const code of role.permissionCodes) {
+    const label = moduleLabelByCode.value.get(code) ?? code
+    if (!counts.has(label)) order.push(label)
+    counts.set(label, (counts.get(label) ?? 0) + 1)
+  }
+  return order.map((label) => ({ label, count: counts.get(label) ?? 0 }))
+}
+
+function permSummary(role: RoleItem): string {
+  return t('role.permSummary', { count: role.permissionCodes.length, modules: moduleCounts(role).length })
+}
+
+function permTooltip(role: RoleItem): string {
+  return moduleCounts(role)
+    .map((m) => `${m.label} ${m.count}`)
+    .join(' / ')
+}
 
 onMounted(() => {
   void reload()
@@ -613,20 +643,10 @@ const onDelete = async (role: RoleItem) => {
   color: var(--amms-text-main);
 }
 
-.role-perm-cell {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.role-perm-tag {
-  margin: 0;
-}
-
-.role-perm-more {
-  font-size: 12px;
-  color: var(--amms-text-secondary);
+.role-perm-summary {
+  font-size: 13px;
+  color: var(--amms-text-main);
+  cursor: default;
 }
 
 .role-muted {
