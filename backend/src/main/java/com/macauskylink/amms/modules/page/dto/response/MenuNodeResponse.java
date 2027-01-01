@@ -11,6 +11,7 @@ public record MenuNodeResponse(
         String icon,
         String path,
         String module,
+        String menuType,
         String permission,
         String keywords,
         Integer sort,
@@ -22,6 +23,6 @@ public record MenuNodeResponse(
 
     public MenuNodeResponse withChildren(List<MenuNodeResponse> next) {
         return new MenuNodeResponse(id, parentId, code, name, i18nKey, icon, path, module,
-                permission, keywords, sort, visible, builtin, pageId, next, source);
+                menuType, permission, keywords, sort, visible, builtin, pageId, next, source);
     }
 }

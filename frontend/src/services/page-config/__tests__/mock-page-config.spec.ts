@@ -80,42 +80,44 @@ describe('mock page configuration', () => {
     expect((await mockPageList()).some((page) => page.code === 'permission')).toBe(true)
   })
 
-  it('seeds the permission menu and merges it into stale storage', async () => {
+  it('seeds button permission nodes that stay out of the navigation tree', async () => {
+    // 导航树（menuTree）只含 M/C 节点，F 按钮与隐藏目录不出现
     const tree = await mockMenuTree()
-    const system = tree.find((node) => node.code === 'system')!
-    expect(system.children!.map((node) => node.code)).toEqual([
-      'user', 'role', 'menu', 'permission', 'department', 'company',
-      'dictionary', 'workflow', 'job', 'page', 'log',
-    ])
-    const permission = system.children!.find((node) => node.code === 'permission')!
-    expect(permission).toMatchObject({
-      path: '/system/permission',
-      permission: 'system:permission:list',
-      icon: 'KeyRound',
-      i18nKey: 'permission',
-      builtin: true,
-    })
-    expect((await mockPageList()).some((page) => page.code === 'permission' && page.builtin)).toBe(true)
+    expect(JSON.stringify(tree)).not.toContain('btn-')
+    expect(tree.some((node) => node.code === 'reserved')).toBe(false)
 
-    // Older localStorage without the permission menu/page receives it on next load,
-    // including the old sort numbering of its following siblings.
+    // menuAll 保留完整资源树：用户管理挂 3 个按钮码，预留目录收纳 4 个待宿主码
+    const all = await mockMenuAll()
+    const user = all.find((node) => node.code === 'system')!.children!.find((n) => n.code === 'user')!
+    expect(user.menuType).toBe('C')
+    expect(user.children!.map((n) => [n.menuType, n.permission])).toEqual([
+      ['F', 'system:user:create'],
+      ['F', 'system:user:update'],
+      ['F', 'system:user:delete'],
+    ])
+    const reserved = all.find((node) => node.code === 'reserved')!
+    expect(reserved.visible).toBe(0)
+    expect(reserved.children!.map((n) => n.permission)).toEqual([
+      'maintenance:workorder:list',
+      'maintenance:approval:list',
+      'mro:release:list',
+      'mro:stock:list',
+    ])
+
+    // 旧 localStorage 缓存也能补齐 V10 按钮节点
     const state = JSON.parse(localStorage.getItem('amms-mock-page-config')!) as {
-      menus: Array<{ code: string; sort: number }>
-      pages: Array<{ code: string }>
+      menus: Array<{ code: string }>
     }
-    state.menus = state.menus.filter((item) => item.code !== 'permission')
-    state.menus.forEach((item) => {
-      if (['department', 'company', 'dictionary', 'workflow', 'job', 'page', 'log'].includes(item.code)) item.sort -= 1
-    })
-    state.pages = state.pages.filter((item) => item.code !== 'permission')
+    state.menus = state.menus.filter((item) => !item.code.startsWith('btn-') && item.code !== 'reserved')
     localStorage.setItem('amms-mock-page-config', JSON.stringify(state))
-
-    const reconciled = await mockMenuTree()
-    expect(reconciled.find((node) => node.code === 'system')!.children!.map((node) => node.code)).toEqual([
-      'user', 'role', 'menu', 'permission', 'department', 'company',
-      'dictionary', 'workflow', 'job', 'page', 'log',
+    const reconciled = await mockMenuAll()
+    expect(reconciled.find((node) => node.code === 'reserved')!.children!.map((n) => n.permission)).toEqual([
+      'maintenance:workorder:list',
+      'maintenance:approval:list',
+      'mro:release:list',
+      'mro:stock:list',
     ])
-    expect((await mockPageList()).some((page) => page.code === 'permission')).toBe(true)
+    expect(JSON.stringify(reconciled)).toContain('btn-system-user-create')
   })
 
   it('creates a linked placeholder page and runs draft/publish/rollback lifecycle', async () => {

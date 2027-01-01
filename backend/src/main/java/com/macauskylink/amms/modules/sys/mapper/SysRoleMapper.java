@@ -26,18 +26,18 @@ public interface SysRoleMapper extends BaseMapper<SysRole> {
             + "ORDER BY r.id</script>")
     List<java.util.Map<String, Object>> selectCodesByUserIds(@Param("userIds") List<Long> userIds);
 
-    /** 用户通过角色获得的权限码（去重） */
-    @Select("SELECT DISTINCT p.code FROM sys_permission p "
-            + "JOIN sys_role_permission rp ON rp.permission_id = p.id "
-            + "JOIN sys_user_role ur ON ur.role_id = rp.role_id "
+    /** 用户通过角色获得的权限码（来自角色授权的菜单/按钮节点，去重） */
+    @Select("SELECT DISTINCT m.permission FROM sys_role_menu rm "
+            + "JOIN sys_menu m ON m.id = rm.menu_id AND m.deleted = 0 AND m.permission IS NOT NULL "
+            + "JOIN sys_user_role ur ON ur.role_id = rm.role_id "
             + "JOIN sys_role r ON r.id = ur.role_id AND r.deleted = 0 "
-            + "WHERE ur.user_id = #{userId} AND p.deleted = 0 ORDER BY p.code")
+            + "WHERE ur.user_id = #{userId} ORDER BY m.permission")
     List<String> selectPermissionCodesByUserId(@Param("userId") Long userId);
 
-    /** 角色已分配的权限码 */
-    @Select("SELECT p.code FROM sys_permission p "
-            + "JOIN sys_role_permission rp ON rp.permission_id = p.id "
-            + "WHERE rp.role_id = #{roleId} AND p.deleted = 0 ORDER BY p.id")
+    /** 角色已授权的菜单/按钮对应的权限码 */
+    @Select("SELECT DISTINCT m.permission FROM sys_role_menu rm "
+            + "JOIN sys_menu m ON m.id = rm.menu_id AND m.deleted = 0 AND m.permission IS NOT NULL "
+            + "WHERE rm.role_id = #{roleId} ORDER BY m.permission")
     List<String> selectPermissionCodesByRoleId(@Param("roleId") Long roleId);
 
     /** 角色绑定的有效用户数 */
@@ -55,9 +55,9 @@ public interface SysRoleMapper extends BaseMapper<SysRole> {
             + "updated_by = #{operator}, updated_at = CURRENT_TIMESTAMP WHERE id = #{id}")
     int restore(@Param("id") Long id, @Param("name") String name, @Param("operator") String operator);
 
-    @Insert("INSERT INTO sys_role_permission (role_id, permission_id) VALUES (#{roleId}, #{permissionId})")
-    int insertRolePermission(@Param("roleId") Long roleId, @Param("permissionId") Long permissionId);
+    @Insert("INSERT INTO sys_role_menu (role_id, menu_id) VALUES (#{roleId}, #{menuId})")
+    int insertRoleMenu(@Param("roleId") Long roleId, @Param("menuId") Long menuId);
 
-    @Delete("DELETE FROM sys_role_permission WHERE role_id = #{roleId}")
-    int deleteRolePermissions(@Param("roleId") Long roleId);
+    @Delete("DELETE FROM sys_role_menu WHERE role_id = #{roleId}")
+    int deleteRoleMenus(@Param("roleId") Long roleId);
 }

@@ -106,6 +106,79 @@ class RoleManagementIntegrationTest {
     }
 
     @Test
+    void permissionTreeExposesDirectoryMenuButtonHierarchy() throws Exception {
+        String adminToken = token("admin", "123456");
+        String engineerToken = token("vben", "vben123");
+        String observerToken = token("observer", "observer123");
+
+        mockMvc.perform(get("/api/v1/system/roles/permission-tree").header("Authorization", "Bearer " + observerToken))
+                .andExpect(status().isForbidden());
+
+        // engineer 持有 system:role:list，可读资源树用于授权界面
+        mockMvc.perform(get("/api/v1/system/roles/permission-tree").header("Authorization", "Bearer " + engineerToken))
+                .andExpect(status().isOk());
+
+        MvcResult result = mockMvc
+                .perform(get("/api/v1/system/roles/permission-tree").header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0))
+                // 根节点：workbench / system / market / about / reserved（隐藏目录）
+                .andExpect(jsonPath("$.data.length()").value(5))
+                .andExpect(jsonPath("$.data[0].menuType").value("C"))
+                .andExpect(jsonPath("$.data[1].menuType").value("M"))
+                .andExpect(jsonPath("$.data[4].code").value("reserved"))
+                .andExpect(jsonPath("$.data[4].menuType").value("M"))
+                .andReturn();
+        JsonNode tree = objectMapper.readTree(result.getResponse().getContentAsString(StandardCharsets.UTF_8))
+                .path("data");
+
+        JsonNode system = findChild(tree, "system");
+        assertThat(system).isNotNull();
+        // 系统管理子菜单（含 V8 权限管理，按 sort 排序）
+        List<String> systemChildCodes = new java.util.ArrayList<>();
+        system.path("children").forEach(child -> systemChildCodes.add(child.path("code").asText()));
+        assertThat(systemChildCodes).containsExactly(
+                "user", "role", "menu", "permission", "department",
+                "company", "dictionary", "workflow", "job", "page", "log");
+
+        // 用户管理：C 菜单挂 3 个 F 按钮码
+        JsonNode user = findChild(system.path("children"), "user");
+        assertThat(user.path("menuType").asText()).isEqualTo("C");
+        assertThat(user.path("permission").asText()).isEqualTo("system:user:list");
+        JsonNode userButtons = user.path("children");
+        assertThat(userButtons.size()).isEqualTo(3);
+        List<String> userButtonPerms = new java.util.ArrayList<>();
+        userButtons.forEach(node -> {
+            assertThat(node.path("menuType").asText()).isEqualTo("F");
+            userButtonPerms.add(node.path("permission").asText());
+        });
+        assertThat(userButtonPerms).containsExactlyInAnyOrder(
+                "system:user:create", "system:user:update", "system:user:delete");
+
+        // 菜单管理挂 list/create/delete 按钮（update 是菜单自身访问权，不重复建 F）
+        JsonNode menuNode = findChild(system.path("children"), "menu");
+        List<String> menuButtonPerms = new java.util.ArrayList<>();
+        menuNode.path("children").forEach(node -> menuButtonPerms.add(node.path("permission").asText()));
+        assertThat(menuButtonPerms).containsExactlyInAnyOrder(
+                "system:menu:list", "system:menu:create", "system:menu:delete");
+
+        // 预留目录收纳尚无宿主页面的 maintenance / mro 码
+        JsonNode reserved = findChild(tree, "reserved");
+        List<String> reservedPerms = new java.util.ArrayList<>();
+        reserved.path("children").forEach(node -> reservedPerms.add(node.path("permission").asText()));
+        assertThat(reservedPerms).containsExactlyInAnyOrder(
+                "maintenance:workorder:list", "maintenance:approval:list",
+                "mro:release:list", "mro:stock:list");
+    }
+
+    private JsonNode findChild(JsonNode nodes, String code) {
+        for (JsonNode node : nodes) {
+            if (code.equals(node.path("code").asText())) return node;
+        }
+        return null;
+    }
+
+    @Test
     void createsUpdatesAndDeletesRole() throws Exception {
         String adminToken = token("admin", "123456");
         String code = "qa" + UUID.randomUUID().toString().replace("-", "").substring(0, 8);

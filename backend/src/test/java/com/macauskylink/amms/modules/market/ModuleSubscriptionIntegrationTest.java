@@ -42,8 +42,9 @@ class ModuleSubscriptionIntegrationTest {
 
     @AfterEach
     void cleanup() {
-        jdbc.update("DELETE FROM sys_role_permission WHERE role_id IN (1, 4) AND permission_id IN "
-                + "(SELECT id FROM sys_permission WHERE code IN ('maintenance:workorder:list', 'maintenance:approval:list'))");
+        jdbc.update("DELETE rm FROM sys_role_menu rm JOIN sys_menu m ON m.id = rm.menu_id "
+                + "WHERE rm.role_id IN (1, 4) AND m.permission IN "
+                + "('maintenance:workorder:list', 'maintenance:approval:list')");
         jdbc.update("DELETE FROM tenant_subscription_component WHERE component_id IN "
                 + "(SELECT id FROM biz_module_component WHERE code LIKE 'qa_comp_%')");
         jdbc.update("DELETE FROM tenant_module_subscription WHERE module_id IN "

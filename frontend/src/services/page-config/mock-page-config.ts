@@ -22,28 +22,56 @@ import type {
 const STORAGE_KEY = 'amms-mock-page-config'
 const CODE_PATTERN = /^[a-z][a-z0-9_-]{1,31}$/
 
-type SeedMenu = [number, number | null, string, string, string, string, string, string | null, string | null, string, number]
+// Seed mirrors backend Flyway V4/V8/V10: menus (M/C) plus F button nodes whose
+// permission codes form the single RBAC resource tree (sys_menu.menu_type).
+type SeedMenu = [
+  number, number | null, string, string, string | null, string | null,
+  string, string | null, string | null, string, number, 'M' | 'C' | 'F',
+]
 
 const SEED_MENUS: SeedMenu[] = [
-  [1, null, 'workbench', 'Workbench', 'workbench', 'LayoutDashboard', '/workbench', null, null, 'gzt workbench dashboard home', 1],
-  [2, null, 'system', 'System', 'system', 'Settings', '', 'systemManagement', null, '', 2],
-  [3, 2, 'user', 'User Management', 'user', 'User', '/system/user', null, 'system:user:list', 'yhgl user management', 1],
-  [4, 2, 'role', 'Roles', 'role', 'Shield', '/system/role', null, 'system:role:list', 'jsgl role permission', 2],
-  [5, 2, 'menu', 'Menus', 'menu', 'ListTree', '/system/menu', null, 'system:menu:update', 'cdgl menu navigation', 3],
-  [19, 2, 'permission', 'Permissions', 'permission', 'KeyRound', '/system/permission', null, 'system:permission:list', 'qxgl permission auth', 4],
-  [6, 2, 'department', 'Departments', 'department', 'Network', '/system/department', null, 'system:department:list', 'bmgl department org', 5],
-  [7, 2, 'company', 'Company Settings', 'company', 'Building2', '/system/company', null, 'system:company:list', 'gspz company tenant', 6],
-  [8, 2, 'dictionary', 'Dictionaries', 'dictionary', 'BookOpen', '/system/dictionary', null, 'system:dictionary:list', 'zdgl dictionary dict', 7],
-  [9, 2, 'workflow', 'Workflows', 'workflow', 'Workflow', '/system/workflow', null, 'system:workflow:list', 'lcgl workflow process', 8],
-  [10, 2, 'job', 'Scheduled Tasks', 'job', 'Timer', '/system/job', null, 'system:job:list', 'dsrw scheduler job task', 9],
-  [11, 2, 'page', 'Page Management', 'page', 'LayoutGrid', '/system/page', null, 'system:page:design', 'ymgl page', 10],
-  [12, 2, 'log', 'System Logs', 'log', 'ScrollText', '', null, null, 'xtrz log audit', 11],
-  [13, 12, 'loginLog', 'Login Logs', 'loginLog', 'LogIn', '/system/log/login', null, 'system:log:login:list', 'dlrz login log', 1],
-  [14, 12, 'operationLog', 'Operation Logs', 'operationLog', 'ClipboardList', '/system/log/operation', null, 'system:log:operation:list', 'czrz operation log audit', 2],
-  [15, null, 'market', 'Marketplace', 'market', 'ShoppingCart', '', 'marketplace', null, '', 3],
-  [16, 15, 'moduhub', 'Module Hub', 'moduhub', 'Package', '/project/moduhub', null, 'market:moduhub:list', 'mkzx moduhub module', 1],
-  [17, 15, 'plughub', 'Plugin Hub', 'plughub', 'Plug', '/project/plughub', null, 'market:plughub:list', 'cjsn plughub plugin', 2],
-  [18, null, 'about', 'About', 'about', 'Info', '/about', 'aboutPage', null, 'gy about info', 4],
+  [1, null, 'workbench', 'Workbench', 'workbench', 'LayoutDashboard', '/workbench', null, null, 'gzt workbench dashboard home', 1, 'C'],
+  [2, null, 'system', 'System', 'system', 'Settings', '', 'systemManagement', null, '', 2, 'M'],
+  [3, 2, 'user', 'User Management', 'user', 'User', '/system/user', null, 'system:user:list', 'yhgl user management', 1, 'C'],
+  [4, 2, 'role', 'Roles', 'role', 'Shield', '/system/role', null, 'system:role:list', 'jsgl role permission', 2, 'C'],
+  [5, 2, 'menu', 'Menus', 'menu', 'ListTree', '/system/menu', null, 'system:menu:update', 'cdgl menu navigation', 3, 'C'],
+  [19, 2, 'permission', 'Permissions', 'permission', 'KeyRound', '/system/permission', null, 'system:permission:list', 'qxgl permission auth', 4, 'C'],
+  [6, 2, 'department', 'Departments', 'department', 'Network', '/system/department', null, 'system:department:list', 'bmgl department org', 5, 'C'],
+  [7, 2, 'company', 'Company Settings', 'company', 'Building2', '/system/company', null, 'system:company:list', 'gspz company tenant', 6, 'C'],
+  [8, 2, 'dictionary', 'Dictionaries', 'dictionary', 'BookOpen', '/system/dictionary', null, 'system:dictionary:list', 'zdgl dictionary dict', 7, 'C'],
+  [9, 2, 'workflow', 'Workflows', 'workflow', 'Workflow', '/system/workflow', null, 'system:workflow:list', 'lcgl workflow process', 8, 'C'],
+  [10, 2, 'job', 'Scheduled Tasks', 'job', 'Timer', '/system/job', null, 'system:job:list', 'dsrw scheduler job task', 9, 'C'],
+  [11, 2, 'page', 'Page Management', 'page', 'LayoutGrid', '/system/page', null, 'system:page:design', 'ymgl page', 10, 'C'],
+  [12, 2, 'log', 'System Logs', 'log', 'ScrollText', '', null, null, 'xtrz log audit', 11, 'M'],
+  [13, 12, 'loginLog', 'Login Logs', 'loginLog', 'LogIn', '/system/log/login', null, 'system:log:login:list', 'dlrz login log', 1, 'C'],
+  [14, 12, 'operationLog', 'Operation Logs', 'operationLog', 'ClipboardList', '/system/log/operation', null, 'system:log:operation:list', 'czrz operation log audit', 2, 'C'],
+  [15, null, 'market', 'Marketplace', 'market', 'ShoppingCart', '', 'marketplace', null, '', 3, 'M'],
+  [16, 15, 'moduhub', 'Module Hub', 'moduhub', 'Package', '/project/moduhub', null, 'market:moduhub:list', 'mkzx moduhub module', 1, 'C'],
+  [17, 15, 'plughub', 'Plugin Hub', 'plughub', 'Plug', '/project/plughub', null, 'market:plughub:list', 'cjsn plughub plugin', 2, 'C'],
+  [18, null, 'about', 'About', 'about', 'Info', '/about', 'aboutPage', null, 'gy about info', 4, 'C'],
+  // V10 按钮节点（F）：权限码挂在宿主菜单之下；尚无宿主页面的码归入隐藏目录 reserved。
+  [20, 3, 'btn-system-user-create', 'System user create', null, null, '', null, 'system:user:create', '', 1, 'F'],
+  [21, 3, 'btn-system-user-update', 'System user update', null, null, '', null, 'system:user:update', '', 2, 'F'],
+  [22, 3, 'btn-system-user-delete', 'System user delete', null, null, '', null, 'system:user:delete', '', 3, 'F'],
+  [23, 4, 'btn-system-role-create', 'System role create', null, null, '', null, 'system:role:create', '', 1, 'F'],
+  [24, 4, 'btn-system-role-update', 'System role update', null, null, '', null, 'system:role:update', '', 2, 'F'],
+  [25, 4, 'btn-system-role-delete', 'System role delete', null, null, '', null, 'system:role:delete', '', 3, 'F'],
+  [26, 5, 'btn-system-menu-list', 'System menu list', null, null, '', null, 'system:menu:list', '', 1, 'F'],
+  [27, 5, 'btn-system-menu-create', 'System menu create', null, null, '', null, 'system:menu:create', '', 2, 'F'],
+  [28, 5, 'btn-system-menu-delete', 'System menu delete', null, null, '', null, 'system:menu:delete', '', 3, 'F'],
+  [29, 11, 'btn-system-page-publish', 'System page publish', null, null, '', null, 'system:page:publish', '', 1, 'F'],
+  [30, 11, 'btn-widget-preset-manage', 'Widget preset manage', null, null, '', null, 'widget:preset:manage', '', 2, 'F'],
+  [31, 11, 'btn-system-data-query-manage', 'System data query manage', null, null, '', null, 'system:data-query:manage', '', 3, 'F'],
+  [32, 16, 'btn-market-module-manage', 'Market module builder manage', null, null, '', null, 'market:module:manage', '', 1, 'F'],
+  [33, 16, 'btn-market-module-subscribe', 'Market module subscribe', null, null, '', null, 'market:module:subscribe', '', 2, 'F'],
+  [34, 6, 'btn-system-department-create', 'System department create', null, null, '', null, 'system:department:create', '', 1, 'F'],
+  [35, 6, 'btn-system-department-update', 'System department update', null, null, '', null, 'system:department:update', '', 2, 'F'],
+  [36, 6, 'btn-system-department-delete', 'System department delete', null, null, '', null, 'system:department:delete', '', 3, 'F'],
+  [42, null, 'reserved', 'Reserved Permissions', 'reserved', 'Archive', '', null, null, '', 99, 'M'],
+  [43, 42, 'btn-maintenance-workorder-list', 'Maintenance work order list', null, null, '', null, 'maintenance:workorder:list', '', 1, 'F'],
+  [44, 42, 'btn-maintenance-approval-list', 'Maintenance approval list', null, null, '', null, 'maintenance:approval:list', '', 2, 'F'],
+  [45, 42, 'btn-mro-release-list', 'MRO release record list', null, null, '', null, 'mro:release:list', '', 3, 'F'],
+  [46, 42, 'btn-mro-stock-list', 'MRO stock inquiry', null, null, '', null, 'mro:stock:list', '', 4, 'F'],
 ]
 
 const TABLE_PRESETS: Array<[string, string]> = [
@@ -104,11 +132,15 @@ interface MockState {
 }
 
 function seedMenuNode(
-  [id, parentId, code, name, i18nKey, icon, path, module, permission, keywords, sort]: SeedMenu,
+  [id, parentId, code, name, i18nKey, icon, path, module, permission, keywords, sort, menuType]: SeedMenu,
 ): MenuNode {
   return {
     id, parentId, code, name, i18nKey, icon, path, module, permission,
-    keywords, sort, visible: 1, builtin: true, pageId: path ? id : null,
+    keywords, sort,
+    // 按钮（F）与隐藏预留目录不进入导航树
+    visible: menuType === 'F' || code === 'reserved' ? 0 : 1,
+    menuType,
+    builtin: true, pageId: path ? id : null,
     source: 'manual', children: null,
   }
 }

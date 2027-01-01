@@ -9,6 +9,8 @@ export interface MenuNode {
   icon?: string | null
   path: string
   module?: string | null
+  /** M 目录 | C 菜单 | F 按钮（按钮级权限资源节点，仅出现在 menuAll/权限树） */
+  menuType?: 'M' | 'C' | 'F'
   permission?: string | null
   keywords?: string | null
   sort: number

@@ -4,6 +4,7 @@ import com.macauskylink.amms.common.api.ApiResponse;
 import com.macauskylink.amms.modules.sys.dto.request.RoleCreateRequest;
 import com.macauskylink.amms.modules.sys.dto.request.RoleUpdateRequest;
 import com.macauskylink.amms.modules.sys.dto.response.PermissionResponse;
+import com.macauskylink.amms.modules.sys.dto.response.PermissionTreeNode;
 import com.macauskylink.amms.modules.sys.dto.response.RoleResponse;
 import com.macauskylink.amms.modules.sys.service.RoleService;
 import com.macauskylink.amms.security.AuthPrincipal;
@@ -41,8 +42,14 @@ public class RoleController {
 
     @GetMapping("/permissions")
     @PreAuthorize("hasAnyAuthority('system:role:list', 'system:permission:list')")
-    public ApiResponse<List<PermissionResponse>> permissions() {
-        return ApiResponse.ok(roleService.listPermissions());
+    public ApiResponse<List<PermissionResponse>> permissions(@AuthenticationPrincipal AuthPrincipal principal) {
+        return ApiResponse.ok(roleService.listPermissions(principal));
+    }
+
+    @GetMapping("/permission-tree")
+    @PreAuthorize("hasAnyAuthority('system:role:list', 'system:permission:list')")
+    public ApiResponse<List<PermissionTreeNode>> permissionTree(@AuthenticationPrincipal AuthPrincipal principal) {
+        return ApiResponse.ok(roleService.listPermissionTree(principal));
     }
 
     @PostMapping

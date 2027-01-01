@@ -25,8 +25,6 @@ import com.macauskylink.amms.modules.page.entity.SysMenu;
 import com.macauskylink.amms.modules.page.entity.SysPage;
 import com.macauskylink.amms.modules.page.mapper.SysMenuMapper;
 import com.macauskylink.amms.modules.page.mapper.SysPageMapper;
-import com.macauskylink.amms.modules.sys.entity.SysPermission;
-import com.macauskylink.amms.modules.sys.mapper.SysPermissionMapper;
 import com.macauskylink.amms.security.AuthPrincipal;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -58,7 +56,6 @@ public class MarketServiceImpl implements MarketService {
     private final TenantSubscriptionComponentMapper selectedMapper;
     private final SysMenuMapper menuMapper;
     private final SysPageMapper pageMapper;
-    private final SysPermissionMapper permissionMapper;
     private final TenantResolver tenantResolver;
     private final ObjectMapper objectMapper;
     private final JdbcTemplate jdbc;
@@ -66,7 +63,7 @@ public class MarketServiceImpl implements MarketService {
     public MarketServiceImpl(BizModuleMapper moduleMapper, BizModuleComponentMapper componentMapper,
             TenantModuleSubscriptionMapper subscriptionMapper,
             TenantSubscriptionComponentMapper selectedMapper, SysMenuMapper menuMapper,
-            SysPageMapper pageMapper, SysPermissionMapper permissionMapper,
+            SysPageMapper pageMapper,
             TenantResolver tenantResolver, ObjectMapper objectMapper, JdbcTemplate jdbc) {
         this.moduleMapper = moduleMapper;
         this.componentMapper = componentMapper;
@@ -74,7 +71,6 @@ public class MarketServiceImpl implements MarketService {
         this.selectedMapper = selectedMapper;
         this.menuMapper = menuMapper;
         this.pageMapper = pageMapper;
-        this.permissionMapper = permissionMapper;
         this.tenantResolver = tenantResolver;
         this.objectMapper = objectMapper;
         this.jdbc = jdbc;
@@ -192,7 +188,7 @@ public class MarketServiceImpl implements MarketService {
         String pageCode = requireCode(request.pageCode());
         requireName(request.name());
         String layout = requireLayout(request.layoutJson());
-        validatePermission(request.permission());
+        validatePermission(tenantId, request.permission());
         if (componentMapper.selectAnyByCode(tenantId, moduleId, code) != null) {
             throw BusinessException.conflict(MarketErrorCodes.COMPONENT_CODE_EXISTS, "Component code already exists");
         }
@@ -224,7 +220,7 @@ public class MarketServiceImpl implements MarketService {
         String pageCode = requireCode(request.pageCode());
         requireName(request.name());
         String layout = requireLayout(request.layoutJson());
-        validatePermission(request.permission());
+        validatePermission(tenantId, request.permission());
         if (!code.equals(entity.getCode())
                 && componentMapper.selectAnyByCode(tenantId, entity.getModuleId(), code) != null) {
             throw BusinessException.conflict(MarketErrorCodes.COMPONENT_CODE_EXISTS, "Component code already exists");
@@ -509,18 +505,18 @@ public class MarketServiceImpl implements MarketService {
 
     private void grantPermission(Long tenantId, String permission) {
         if (permission == null || permission.isBlank()) return;
-        jdbc.update("INSERT IGNORE INTO sys_role_permission (role_id, permission_id) "
-                + "SELECT r.id, p.id FROM sys_role r JOIN sys_permission p ON p.code = ? "
-                + "WHERE r.tenant_id = ? AND r.code IN ('admin', 'it_ops') AND r.deleted = 0 AND p.deleted = 0",
+        // 权限码已并入 sys_menu 资源树：授权 = 给内置管理角色绑定对应节点（C/F）
+        jdbc.update("INSERT IGNORE INTO sys_role_menu (role_id, menu_id) "
+                + "SELECT r.id, m.id FROM sys_role r "
+                + "JOIN sys_menu m ON m.tenant_id = r.tenant_id AND m.permission = ? AND m.deleted = 0 "
+                + "WHERE r.tenant_id = ? AND r.code IN ('admin', 'it_ops') AND r.deleted = 0",
                 permission, tenantId);
     }
 
-    private void validatePermission(String code) {
+    private void validatePermission(Long tenantId, String code) {
         String trimmed = blankToNull(code);
         if (trimmed == null) return;
-        Long count = permissionMapper.selectCount(Wrappers.<SysPermission>lambdaQuery()
-                .eq(SysPermission::getCode, trimmed));
-        if (count == null || count == 0) {
+        if (menuMapper.countByPermission(tenantId, trimmed) == 0) {
             throw new BusinessException(com.macauskylink.amms.modules.sys.SysErrorCodes.PERMISSION_NOT_FOUND,
                     "Unknown permission code: " + trimmed);
         }

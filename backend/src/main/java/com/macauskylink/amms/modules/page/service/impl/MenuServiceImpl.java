@@ -12,8 +12,6 @@ import com.macauskylink.amms.modules.page.entity.SysPage;
 import com.macauskylink.amms.modules.page.mapper.SysMenuMapper;
 import com.macauskylink.amms.modules.page.mapper.SysPageMapper;
 import com.macauskylink.amms.modules.page.service.MenuService;
-import com.macauskylink.amms.modules.sys.entity.SysPermission;
-import com.macauskylink.amms.modules.sys.mapper.SysPermissionMapper;
 import com.macauskylink.amms.security.AuthPrincipal;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -36,14 +34,12 @@ public class MenuServiceImpl implements MenuService {
 
     private final SysMenuMapper menuMapper;
     private final SysPageMapper pageMapper;
-    private final SysPermissionMapper permissionMapper;
     private final TenantResolver tenantResolver;
 
     public MenuServiceImpl(SysMenuMapper menuMapper, SysPageMapper pageMapper,
-            SysPermissionMapper permissionMapper, TenantResolver tenantResolver) {
+            TenantResolver tenantResolver) {
         this.menuMapper = menuMapper;
         this.pageMapper = pageMapper;
-        this.permissionMapper = permissionMapper;
         this.tenantResolver = tenantResolver;
     }
 
@@ -54,6 +50,8 @@ public class MenuServiceImpl implements MenuService {
         Collection<? extends GrantedAuthority> authorities = currentAuthorities();
         return buildTree(menus.stream()
                 .filter(menu -> menu.getVisible() == null || menu.getVisible() == 1)
+                // 按钮节点（F）只作为授权资源，不进入导航
+                .filter(menu -> !"F".equals(menu.getMenuType()))
                 .filter(menu -> allows(menu.getPermission(), authorities))
                 .toList());
     }
@@ -72,7 +70,7 @@ public class MenuServiceImpl implements MenuService {
         if (!CODE_PATTERN.matcher(code).matches() || name.isEmpty()) {
             throw new BusinessException(PageErrorCodes.INVALID_LAYOUT, "Invalid menu code or name");
         }
-        validatePermission(request.permission());
+        validatePermission(principal, request.permission());
         Long parentId = request.parentId();
         if (parentId != null && loadMenu(tenantId, parentId) == null) {
             throw BusinessException.notFound(PageErrorCodes.MENU_NOT_FOUND, "Parent menu not found");
@@ -142,7 +140,7 @@ public class MenuServiceImpl implements MenuService {
                     com.macauskylink.amms.modules.market.MarketErrorCodes.MENU_MODULE_MANAGED,
                     "Module-generated menu is managed by subscription");
         }
-        validatePermission(request.permission());
+        validatePermission(principal, request.permission());
         boolean builtin = isBuiltin(menu);
         if (!builtin) {
             menu.setPath(blankToNull(request.path()));
@@ -220,12 +218,11 @@ public class MenuServiceImpl implements MenuService {
                 .eq(SysMenu::getId, id));
     }
 
-    private void validatePermission(String code) {
+    private void validatePermission(AuthPrincipal principal, String code) {
         String trimmed = blankToNull(code);
         if (trimmed == null) return;
-        Long count = permissionMapper.selectCount(Wrappers.<SysPermission>lambdaQuery()
-                .eq(SysPermission::getCode, trimmed));
-        if (count == null || count == 0) {
+        // 权限码唯一来源是 sys_menu.permission（M/C/F 资源树），按钮与菜单访问权都在这里登记
+        if (menuMapper.countByPermission(tenantResolver.resolve(principal), trimmed) == 0) {
             throw new BusinessException(com.macauskylink.amms.modules.sys.SysErrorCodes.PERMISSION_NOT_FOUND,
                     "Unknown permission code: " + trimmed);
         }
@@ -256,7 +253,8 @@ public class MenuServiceImpl implements MenuService {
 
     private MenuNodeResponse toResponse(SysMenu menu, List<MenuNodeResponse> children) {
         return new MenuNodeResponse(menu.getId(), menu.getParentId(), menu.getCode(), menu.getName(),
-                menu.getI18nKey(), menu.getIcon(), menu.getPath(), menu.getModule(), menu.getPermission(),
+                menu.getI18nKey(), menu.getIcon(), menu.getPath(), menu.getModule(), menu.getMenuType(),
+                menu.getPermission(),
                 menu.getKeywords(), menu.getSort(), menu.getVisible(), isBuiltin(menu), menu.getPageId(), children,
                 menu.getSource() == null ? "manual" : menu.getSource());
     }

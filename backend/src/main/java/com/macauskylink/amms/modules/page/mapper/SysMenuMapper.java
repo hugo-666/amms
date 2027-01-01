@@ -17,6 +17,23 @@ public interface SysMenuMapper extends BaseMapper<SysMenu> {
     @Select("SELECT COUNT(*) FROM sys_menu WHERE tenant_id = #{tenantId} AND parent_id = #{parentId} AND deleted = 0")
     long countChildren(@Param("tenantId") Long tenantId, @Param("parentId") Long parentId);
 
+    /** 权限码在资源树（M/C/F）中的登记数；按钮与菜单访问权共用 sys_menu.permission */
+    @Select("SELECT COUNT(*) FROM sys_menu "
+            + "WHERE tenant_id = #{tenantId} AND permission = #{permission} AND deleted = 0")
+    long countByPermission(@Param("tenantId") Long tenantId, @Param("permission") String permission);
+
+    /** 平铺权限目录（含按钮）：已登记权限码的 M/C/F 节点 */
+    @Select("SELECT * FROM sys_menu "
+            + "WHERE tenant_id = #{tenantId} AND permission IS NOT NULL AND deleted = 0 ORDER BY id")
+    List<SysMenu> selectPermissionNodes(@Param("tenantId") Long tenantId);
+
+    /** 按权限码集合取资源树节点（C/F），供角色授权把权限码换算为菜单 ID */
+    @Select("<script>SELECT * FROM sys_menu WHERE tenant_id = #{tenantId} AND deleted = 0 "
+            + "AND menu_type IN ('C', 'F') AND permission IN "
+            + "<foreach collection='codes' item='code' open='(' separator=',' close=')'>#{code}</foreach>"
+            + " ORDER BY id</script>")
+    List<SysMenu> selectByPermissionCodes(@Param("tenantId") Long tenantId, @Param("codes") java.util.Collection<String> codes);
+
     @Update("UPDATE sys_menu SET deleted = 0, name = #{name}, path = #{path}, permission = #{permission}, "
             + "icon = #{icon}, i18n_key = #{i18nKey}, module = #{module}, keywords = #{keywords}, "
             + "sort = #{sort}, visible = #{visible}, builtin = 0, page_id = #{pageId}, "

@@ -23,6 +23,8 @@ public class SysMenu {
     private String path;
     private String component;
     private String module;
+    /** M 目录 | C 菜单 | F 按钮（按钮级权限资源节点） */
+    private String menuType;
     private String permission;
     private String keywords;
     private Integer sort;
