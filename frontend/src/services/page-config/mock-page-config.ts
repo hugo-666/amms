@@ -2,15 +2,21 @@
 // `DEV && VITE_AUTH_MODE === 'mock'`; production builds never include this module.
 // Seed mirrors backend Flyway V4__page_schema.sql and persists to localStorage.
 import { ApiError } from '@/utils/request'
+import { grantMockPermission } from '@/services/roles/mock-roles'
 import type {
+  ComponentSavePayload,
   MenuCreatePayload,
   MenuNode,
   MenuUpdatePayload,
+  ModuleComponentItem,
+  ModuleItem,
+  ModuleSavePayload,
   PageItem,
   PageVersionItem,
   PresetCreatePayload,
   PresetItem,
   PresetUpdatePayload,
+  SubscriptionPayload,
 } from '@/types/page-config'
 
 const STORAGE_KEY = 'amms-mock-page-config'
@@ -45,11 +51,54 @@ const TABLE_PRESETS: Array<[string, string]> = [
   ['Compact Readonly Table', '{"showToolbar":false,"showIndex":false,"showSelection":false,"sortable":false,"filterable":false,"editable":false,"fixable":false,"useSearch":false,"importable":false,"exportable":false,"showClearFilter":false,"refreshable":false,"fullscreenable":false,"showColumnSettings":false,"bordered":true,"striped":false,"segmented":false,"paginate":false,"showTotal":false,"showPageSize":false,"pageSize":10,"columns":[]}'],
 ]
 
+const tableLayout = (rulesJson: string): string =>
+  JSON.stringify({ items: [{ key: 'table', rules: JSON.parse(rulesJson) }] })
+
+const MODULE_SEED: ModuleItem[] = [
+  {
+    id: 1, code: 'maintenance', name: 'Maintenance Management',
+    description: 'Work orders and approval workflows for aircraft maintenance',
+    icon: 'Wrench', category: 'Maintenance', version: 1, status: 'published',
+    subscribed: false, selectedComponentIds: [],
+    components: [
+      {
+        id: 1, moduleId: 1, code: 'work_order_list', name: 'Work Order List',
+        pageCode: 'work_order_list', icon: 'ClipboardList', permission: 'maintenance:workorder:list',
+        layoutJson: tableLayout(TABLE_PRESETS[1][1]), sort: 1,
+      },
+      {
+        id: 2, moduleId: 1, code: 'work_order_approval', name: 'Work Order Approval',
+        pageCode: 'work_order_approval', icon: 'Workflow', permission: 'maintenance:approval:list',
+        layoutJson: tableLayout(TABLE_PRESETS[0][1]), sort: 2,
+      },
+    ],
+  },
+  {
+    id: 2, code: 'mro_release', name: 'MRO & Release Control',
+    description: 'Release records and spare parts inquiry for MRO operations',
+    icon: 'ShieldCheck', category: 'Engineering', version: 1, status: 'published',
+    subscribed: false, selectedComponentIds: [],
+    components: [
+      {
+        id: 3, moduleId: 2, code: 'release_record', name: 'Release Records',
+        pageCode: 'release_record', icon: 'ShieldCheck', permission: 'mro:release:list',
+        layoutJson: tableLayout(TABLE_PRESETS[0][1]), sort: 1,
+      },
+      {
+        id: 4, moduleId: 2, code: 'stock_inquiry', name: 'Stock Inquiry',
+        pageCode: 'stock_inquiry', icon: 'Package', permission: 'mro:stock:list',
+        layoutJson: tableLayout(TABLE_PRESETS[2][1]), sort: 2,
+      },
+    ],
+  },
+]
+
 interface MockState {
   menus: MenuNode[]
   pages: PageItem[]
   presets: PresetItem[]
   versions: PageVersionItem[]
+  modules: ModuleItem[]
   seq: number
 }
 
@@ -58,7 +107,7 @@ function seed(): MockState {
     ([id, parentId, code, name, i18nKey, icon, path, module, permission, keywords, sort]) => ({
       id, parentId, code, name, i18nKey, icon, path, module, permission,
       keywords, sort, visible: 1, builtin: true, pageId: path ? id : null,
-      children: null,
+      source: 'manual', children: null,
     }),
   )
   const pages: PageItem[] = menus
@@ -76,6 +125,7 @@ function seed(): MockState {
       permission: menu.permission,
       menuId: menu.id,
       builtin: true,
+      source: 'manual',
     }))
   const presets: PresetItem[] = TABLE_PRESETS.map(([name, configJson], index) => ({
     id: index + 1,
@@ -86,7 +136,7 @@ function seed(): MockState {
     builtin: true,
     sort: index + 1,
   }))
-  return { menus, pages, presets, versions: [], seq: 100 }
+  return { menus, pages, presets, versions: [], modules: clone(MODULE_SEED), seq: 100 }
 }
 
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
@@ -101,6 +151,7 @@ function load(): MockState {
     if (raw) {
       const parsed = JSON.parse(raw) as MockState
       if (Array.isArray(parsed.menus) && Array.isArray(parsed.pages) && Array.isArray(parsed.presets)) {
+        if (!Array.isArray(parsed.modules)) parsed.modules = clone(MODULE_SEED)
         return parsed
       }
     }
@@ -168,7 +219,8 @@ export async function mockMenuCreate(payload: MenuCreatePayload): Promise<MenuNo
     id, parentId: payload.parentId ?? null, code, name,
     i18nKey: payload.i18nKey || null, icon: payload.icon || null, path,
     module: null, permission: payload.permission || null, keywords: payload.keywords || null,
-    sort: payload.sort ?? 0, visible: payload.visible ?? 1, builtin: false, pageId: id, children: null,
+    sort: payload.sort ?? 0, visible: payload.visible ?? 1, builtin: false, pageId: id,
+    source: 'manual', children: null,
   }
   state.menus.push(menu)
   save(state)
@@ -179,6 +231,7 @@ export async function mockMenuUpdate(id: number, payload: MenuUpdatePayload): Pr
   const state = load()
   const menu = state.menus.find((item) => item.id === id)
   if (!menu) fail('Menu not found', 42001, 404)
+  if (menu.source === 'module') fail('Module-generated menu is managed by subscription', 43011, 409)
   const name = payload.name?.trim() ?? ''
   if (!name) fail('Invalid menu name', 400, 400)
   if (!menu.builtin) {
@@ -211,6 +264,7 @@ export async function mockMenuDelete(id: number): Promise<void> {
   const menu = state.menus.find((item) => item.id === id)
   if (!menu) fail('Menu not found', 42001, 404)
   if (menu.builtin) fail('Built-in menu cannot be deleted', 42003, 409)
+  if (menu.source === 'module') fail('Module-generated menu is removed by unsubscribe', 43011, 409)
   if (state.menus.some((item) => item.parentId === id)) fail('Menu still has child nodes', 42011, 409)
   state.pages = state.pages.filter((page) => page.id !== menu.pageId)
   state.menus = state.menus.filter((item) => item.id !== id)
@@ -350,5 +404,248 @@ export async function mockPresetDelete(id: number): Promise<void> {
   if (!preset) fail('Preset not found', 42008, 404)
   if (preset.builtin) fail('Built-in preset cannot be deleted', 42009, 409)
   state.presets = state.presets.filter((item) => item.id !== id)
+  save(state)
+}
+
+function parseRules(json: string): void {
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(json)
+  } catch {
+    fail('Invalid layout JSON', 43012, 400)
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    fail('Layout must be a JSON object', 43012, 400)
+  }
+}
+
+export async function mockModuleList(): Promise<ModuleItem[]> {
+  return clone(load().modules)
+}
+
+export async function mockModuleCreate(payload: ModuleSavePayload): Promise<ModuleItem> {
+  const state = load()
+  const code = payload.code?.trim() ?? ''
+  const name = payload.name?.trim() ?? ''
+  if (!CODE_PATTERN.test(code) || !name) fail('Invalid module code or name', 43012, 400)
+  if (state.modules.some((item) => item.code === code)) fail('Module code already exists', 43002, 409)
+  const created: ModuleItem = {
+    id: nextId(state), code, name, description: payload.description || null,
+    icon: payload.icon || null, category: payload.category || null,
+    version: 0, status: 'draft', subscribed: false, selectedComponentIds: [], components: [],
+  }
+  state.modules.push(created)
+  save(state)
+  return clone(created)
+}
+
+export async function mockModuleUpdate(id: number, payload: ModuleSavePayload): Promise<ModuleItem> {
+  const state = load()
+  const module = state.modules.find((item) => item.id === id)
+  if (!module) fail('Module not found', 43001, 404)
+  const code = payload.code?.trim() ?? ''
+  const name = payload.name?.trim() ?? ''
+  if (!CODE_PATTERN.test(code) || !name) fail('Invalid module code or name', 43012, 400)
+  if (code !== module.code && state.modules.some((item) => item.code === code)) {
+    fail('Module code already exists', 43002, 409)
+  }
+  module.code = code
+  module.name = name
+  module.description = payload.description || null
+  module.icon = payload.icon || null
+  module.category = payload.category || null
+  save(state)
+  return clone(module)
+}
+
+export async function mockModulePublish(id: number): Promise<ModuleItem> {
+  const state = load()
+  const module = state.modules.find((item) => item.id === id)
+  if (!module) fail('Module not found', 43001, 404)
+  if (!module.components.length) fail('Publish a module with at least one component', 43008, 409)
+  module.version += 1
+  module.status = 'published'
+  save(state)
+  return clone(module)
+}
+
+export async function mockModuleDelete(id: number): Promise<void> {
+  const state = load()
+  const module = state.modules.find((item) => item.id === id)
+  if (!module) fail('Module not found', 43001, 404)
+  if (module.subscribed) fail('Unsubscribe before deleting the module', 43004, 409)
+  state.modules = state.modules.filter((item) => item.id !== id)
+  save(state)
+}
+
+export async function mockComponentCreate(moduleId: number, payload: ComponentSavePayload): Promise<ModuleComponentItem> {
+  const state = load()
+  if (!state.modules.some((item) => item.id === moduleId)) fail('Module not found', 43001, 404)
+  const code = payload.code?.trim() ?? ''
+  const pageCode = payload.pageCode?.trim() ?? ''
+  const name = payload.name?.trim() ?? ''
+  if (!CODE_PATTERN.test(code) || !CODE_PATTERN.test(pageCode) || !name) {
+    fail('Invalid component code or name', 43012, 400)
+  }
+  parseRules(payload.layoutJson)
+  if (state.modules.some((m) => m.components.some((c) => c.code === code))) {
+    fail('Component code already exists', 43006, 409)
+  }
+  if (state.modules.some((m) => m.components.some((c) => c.pageCode === pageCode))) {
+    fail('Page code already exists', 43007, 409)
+  }
+  const created: ModuleComponentItem = {
+    id: nextId(state), moduleId, code, name, pageCode,
+    icon: payload.icon || null, permission: payload.permission || null,
+    layoutJson: payload.layoutJson, sort: payload.sort ?? 0,
+  }
+  state.modules.find((m) => m.id === moduleId)!.components.push(created)
+  save(state)
+  return clone(created)
+}
+
+export async function mockComponentUpdate(id: number, payload: ComponentSavePayload): Promise<ModuleComponentItem> {
+  const state = load()
+  const all = state.modules.flatMap((m) => m.components)
+  const component = all.find((item) => item.id === id)
+  if (!component) fail('Component not found', 43005, 404)
+  const code = payload.code?.trim() ?? ''
+  const pageCode = payload.pageCode?.trim() ?? ''
+  const name = payload.name?.trim() ?? ''
+  if (!CODE_PATTERN.test(code) || !CODE_PATTERN.test(pageCode) || !name) {
+    fail('Invalid component code or name', 43012, 400)
+  }
+  parseRules(payload.layoutJson)
+  if (all.some((c) => c.id !== id && c.code === code)) fail('Component code already exists', 43006, 409)
+  if (all.some((c) => c.id !== id && c.pageCode === pageCode)) fail('Page code already exists', 43007, 409)
+  component.code = code
+  component.name = name
+  component.pageCode = pageCode
+  component.icon = payload.icon || null
+  component.permission = payload.permission || null
+  component.layoutJson = payload.layoutJson
+  if (payload.sort != null) component.sort = payload.sort
+  save(state)
+  return clone(component)
+}
+
+export async function mockComponentDelete(id: number): Promise<void> {
+  const state = load()
+  if (state.modules.some((m) => m.selectedComponentIds.includes(id))) {
+    fail('Component is selected by a subscription', 43009, 409)
+  }
+  for (const module of state.modules) {
+    module.components = module.components.filter((c) => c.id !== id)
+  }
+  save(state)
+}
+
+function ensureModuleGroup(state: MockState, module: ModuleItem): MenuNode {
+  const groupCode = `mod_${module.code}`
+  let group = state.menus.find((m) => m.code === groupCode)
+  if (group) {
+    if (group.source !== 'module') fail('Menu code already exists', 42002, 409)
+    group.name = module.name
+    group.icon = module.icon || null
+    return group
+  }
+  group = {
+    id: nextId(state), parentId: null, code: groupCode, name: module.name,
+    i18nKey: null, icon: module.icon || null, path: '', module: null,
+    permission: null, keywords: null, sort: 5, visible: 1, builtin: false,
+    pageId: null, source: 'module', children: null,
+  }
+  state.menus.push(group)
+  return group
+}
+
+function installMockComponent(state: MockState, module: ModuleItem, group: MenuNode,
+  component: ModuleComponentItem): void {
+  let page = state.pages.find((p) => p.code === component.pageCode)
+  if (page) {
+    if (page.source !== 'module') fail('Page code already exists', 43007, 409)
+    page.layoutJson = component.layoutJson
+    page.publishedLayoutJson = component.layoutJson
+    page.name = component.name
+    page.permission = component.permission || null
+    page.status = 'published'
+  } else {
+    page = {
+      id: nextId(state), code: component.pageCode, name: component.name,
+      renderMode: 'schema', layoutJson: component.layoutJson, version: 1,
+      status: 'published', publishedLayoutJson: component.layoutJson, publishedVersion: 1,
+      permission: component.permission || null, menuId: null, builtin: false, source: 'module',
+    }
+    state.pages.push(page)
+  }
+  let menu = state.menus.find((m) => m.code === component.pageCode)
+  if (menu) {
+    if (menu.source !== 'module') fail('Menu code already exists', 42002, 409)
+    menu.parentId = group.id
+    menu.pageId = page.id
+  } else {
+    menu = {
+      id: nextId(state), parentId: group.id, code: component.pageCode, name: component.name,
+      i18nKey: null, icon: component.icon || null, path: `/p/${component.pageCode}`,
+      module: null, permission: component.permission || null, keywords: null,
+      sort: component.sort, visible: 1, builtin: false, pageId: page.id,
+      source: 'module', children: null,
+    }
+    state.menus.push(menu)
+  }
+  page.menuId = menu.id
+  grantMockPermission(component.permission)
+}
+
+function removeMockComponent(state: MockState, component: ModuleComponentItem): void {
+  const menu = state.menus.find((m) => m.code === component.pageCode && m.source === 'module')
+  if (menu) {
+    if (menu.pageId != null) state.pages = state.pages.filter((p) => p.id !== menu.pageId)
+    state.menus = state.menus.filter((m) => m.id !== menu.id)
+  }
+}
+
+export async function mockSubscribe(payload: SubscriptionPayload): Promise<void> {
+  const state = load()
+  const module = state.modules.find((m) => m.id === payload.moduleId)
+  if (!module) fail('Module not found', 43001, 404)
+  if (module.status !== 'published') fail('Module is not published', 43003, 409)
+  const wanted = [...new Set(payload.componentIds)]
+  const components = module.components.filter((c) => wanted.includes(c.id))
+  if (!wanted.length || components.length !== wanted.length) {
+    fail('Invalid component selection for this module', 43010, 400)
+  }
+  const group = ensureModuleGroup(state, module)
+  for (const component of components) {
+    if (!module.selectedComponentIds.includes(component.id)) {
+      installMockComponent(state, module, group, component)
+    }
+  }
+  for (const oldId of module.selectedComponentIds) {
+    if (!wanted.includes(oldId)) {
+      const component = state.modules.flatMap((m) => m.components).find((c) => c.id === oldId)
+      if (component) removeMockComponent(state, component)
+    }
+  }
+  module.subscribed = true
+  module.selectedComponentIds = wanted
+  save(state)
+}
+
+export async function mockUnsubscribe(moduleId: number): Promise<void> {
+  const state = load()
+  const module = state.modules.find((m) => m.id === moduleId)
+  if (!module) fail('Module not found', 43001, 404)
+  const groupCode = `mod_${module.code}`
+  const group = state.menus.find((m) => m.code === groupCode && m.source === 'module')
+  if (group) {
+    state.menus = state.menus.filter((m) => m.id !== group.id)
+  }
+  for (const componentId of module.selectedComponentIds) {
+    const component = state.modules.flatMap((m) => m.components).find((c) => c.id === componentId)
+    if (component) removeMockComponent(state, component)
+  }
+  module.subscribed = false
+  module.selectedComponentIds = []
   save(state)
 }

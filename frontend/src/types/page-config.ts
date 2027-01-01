@@ -1,4 +1,4 @@
-/** Menu / page / widget preset DTOs matching the backend V4 contract. */
+/** Menu / page / widget preset / module market DTOs matching the backend V4+V5 contract. */
 
 export interface MenuNode {
   id: number
@@ -15,6 +15,7 @@ export interface MenuNode {
   visible: number
   builtin: boolean
   pageId?: number | null
+  source?: 'manual' | 'module'
   children?: MenuNode[] | null
 }
 
@@ -67,6 +68,7 @@ export interface PageItem {
   permission?: string | null
   menuId?: number | null
   builtin: boolean
+  source?: 'manual' | 'module'
 }
 
 export interface PageVersionItem {
@@ -101,4 +103,53 @@ export interface PresetUpdatePayload {
   name: string
   configJson: string
   sort?: number
+}
+
+export interface ModuleComponentItem {
+  id: number
+  moduleId: number
+  code: string
+  name: string
+  pageCode: string
+  icon?: string | null
+  permission?: string | null
+  layoutJson: string
+  sort: number
+}
+
+export interface ModuleItem {
+  id: number
+  code: string
+  name: string
+  description?: string | null
+  icon?: string | null
+  category?: string | null
+  version: number
+  status: 'draft' | 'published'
+  subscribed: boolean
+  selectedComponentIds: number[]
+  components: ModuleComponentItem[]
+}
+
+export interface ModuleSavePayload {
+  code: string
+  name: string
+  description?: string
+  icon?: string
+  category?: string
+}
+
+export interface ComponentSavePayload {
+  code: string
+  name: string
+  pageCode: string
+  icon?: string
+  permission?: string
+  layoutJson: string
+  sort?: number
+}
+
+export interface SubscriptionPayload {
+  moduleId: number
+  componentIds: number[]
 }

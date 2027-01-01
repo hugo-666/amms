@@ -29,7 +29,8 @@ describe('mock roles', () => {
     ])
     expect(roles.find((role) => role.code === 'observer')!.permissionCodes).toEqual([])
     expect(roles.find((role) => role.code === 'it_ops')!.permissionCodes).toContain('system:page:design')
-    expect(await mockListPermissions()).toHaveLength(23)
+    expect(roles.find((role) => role.code === 'it_ops')!.permissionCodes).toContain('market:module:subscribe')
+    expect(await mockListPermissions()).toHaveLength(29)
   })
 
   it('binds each mock account to its role and permission codes', () => {

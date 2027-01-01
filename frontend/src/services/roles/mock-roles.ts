@@ -1,7 +1,7 @@
 // Development-only role mock. Loaded lazily only when
 // `import.meta.env.DEV && VITE_AUTH_MODE === 'mock'` (see services/roles/index.ts),
 // so the role management page works without a local backend. Never in production builds.
-// Seed data mirrors the Flyway seeds: V2__auth.sql + V3__system_role.sql + V4__page_schema.sql.
+// Seed data mirrors the Flyway seeds: V2__auth.sql + V3__system_role.sql + V4__page_schema.sql + V5__module_market.sql.
 import { ApiError } from '@/utils/request'
 import type { PermissionItem, RoleCreatePayload, RoleItem, RoleUpdatePayload } from '@/types/role'
 
@@ -33,6 +33,12 @@ export const MOCK_PERMISSIONS: PermissionItem[] = [
   { id: 21, code: 'system:page:publish', name: 'System page publish' },
   { id: 22, code: 'widget:preset:manage', name: 'Widget preset manage' },
   { id: 23, code: 'system:data-query:manage', name: 'System data query manage' },
+  { id: 24, code: 'market:module:manage', name: 'Market module builder manage' },
+  { id: 25, code: 'market:module:subscribe', name: 'Market module subscribe' },
+  { id: 26, code: 'maintenance:workorder:list', name: 'Maintenance work order list' },
+  { id: 27, code: 'maintenance:approval:list', name: 'Maintenance approval list' },
+  { id: 28, code: 'mro:release:list', name: 'MRO release record list' },
+  { id: 29, code: 'mro:stock:list', name: 'MRO stock inquiry' },
 ]
 
 const ALL_CODES = MOCK_PERMISSIONS.map((permission) => permission.code)
@@ -42,7 +48,8 @@ const IT_OPS_CODES = [
   'system:menu:list', 'system:menu:create', 'system:menu:update', 'system:menu:delete',
   'system:page:list', 'system:page:design', 'system:page:publish',
   'widget:preset:manage', 'system:data-query:manage',
-  'market:plughub:list',
+  'market:moduhub:list', 'market:plughub:list',
+  'market:module:manage', 'market:module:subscribe',
 ]
 
 /** Mock account username -> role code (mirrors seed sys_user_role). */
@@ -170,4 +177,18 @@ export async function mockDeleteRole(id: number): Promise<void> {
 export function getMockRolePermissionCodes(roleCode: string): string[] {
   const role = loadRoles().find((item) => item.code === roleCode)
   return role ? [...role.permissionCodes] : []
+}
+
+/** Grant a component permission to built-in admin / it_ops roles when a module is subscribed. */
+export function grantMockPermission(code?: string | null): void {
+  if (!code || !ALL_CODES.includes(code)) return
+  const roles = loadRoles()
+  let changed = false
+  for (const role of roles) {
+    if ((role.code === 'admin' || role.code === 'it_ops') && !role.permissionCodes.includes(code)) {
+      role.permissionCodes.push(code)
+      changed = true
+    }
+  }
+  if (changed) saveRoles(roles)
 }

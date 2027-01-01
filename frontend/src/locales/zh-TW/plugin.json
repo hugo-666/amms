@@ -380,7 +380,8 @@
     "invalidPreset": "預設設定無效",
     "saveFailed": "儲存草稿失敗",
     "publishFailed": "發佈失敗",
-    "rollbackFailed": "回滾失敗"
+    "rollbackFailed": "回滾失敗",
+    "fromModule": "來自模組"
   },
   "menuSettings": {
     "title": "選單與權限設定",
@@ -401,5 +402,43 @@
     "saveFailed": "儲存選單失敗",
     "deleted": "已刪除",
     "deleteFailed": "刪除選單失敗"
+  },
+  "moduleHub": {
+    "title": "模組中心",
+    "desc": "訂閱業務模組並勾選子部件；自動產生的選單與頁面復用同一個表格外掛。",
+    "refresh": "重新整理",
+    "catalog": "模組目錄",
+    "builder": "模組建置台（IT 維運）",
+    "subscribed": "已訂閱",
+    "draft": "草稿",
+    "published": "已發佈",
+    "version": "版本",
+    "versionLabel": "版本",
+    "subscribe": "訂閱啟用",
+    "updateSelection": "更新勾選",
+    "unsubscribe": "退訂",
+    "selectHint": "選擇模組並勾選需要安裝的子部件，系統將自動產生選單、路由與頁面。",
+    "noComponents": "尚未設定子部件",
+    "modules": "模組清單",
+    "newModule": "新增模組",
+    "editModule": "編輯模組",
+    "publishModule": "發佈模組",
+    "deleteModule": "刪除模組",
+    "components": "子部件",
+    "addComponent": "新增子部件",
+    "editComponent": "編輯子部件",
+    "description": "說明",
+    "category": "分類",
+    "pageCode": "頁面編碼",
+    "layoutRules": "預設表格規則",
+    "generateRules": "用表格組合器產生",
+    "applyRules": "套用規則",
+    "saved": "已儲存",
+    "publishedDone": "模組已發佈",
+    "deleted": "已刪除",
+    "subscribedDone": "訂閱已啟用",
+    "unsubscribedDone": "已退訂",
+    "saveFailed": "操作失敗",
+    "invalidSelection": "請至少勾選一個子部件"
   }
 }

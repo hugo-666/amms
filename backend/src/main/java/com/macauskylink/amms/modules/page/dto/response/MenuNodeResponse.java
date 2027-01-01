@@ -17,10 +17,11 @@ public record MenuNodeResponse(
         Integer visible,
         Boolean builtin,
         Long pageId,
-        List<MenuNodeResponse> children) {
+        List<MenuNodeResponse> children,
+        String source) {
 
     public MenuNodeResponse withChildren(List<MenuNodeResponse> next) {
         return new MenuNodeResponse(id, parentId, code, name, i18nKey, icon, path, module,
-                permission, keywords, sort, visible, builtin, pageId, next);
+                permission, keywords, sort, visible, builtin, pageId, next, source);
     }
 }

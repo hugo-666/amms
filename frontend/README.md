@@ -66,6 +66,7 @@ src/
     │   ├── utils/          # 菜单/标签/搜索/时间/通知工具与单测
     │   └── preferences/    # 偏好设置抽屉各页签
     ├── system/role/        # 角色管理（列表 + 权限分配弹窗 + 按钮级权限）
+    ├── project/moduhub/    # 模块中心：模块目录勾选子部件订阅 + IT 运维模块构建台
     ├── project/plughub/    # 插件枢纽：5 个页面插件的在线预览与配置项展示
     ├── workbench/          # 工作台（卡片组件）
     └── placeholder/        # 通用占位页
@@ -102,6 +103,7 @@ src/
 - 卡片折叠：所有插件卡片（`PluginCard`）与组合器卡片（`BuilderCard`）均支持点击标题右侧折叠按钮收起/展开。
 - 在线预览：`/project/plughub`（插件枢纽，需 `market:plughub:list`，mock 下用 `admin` 登录），默认进入「表格组合器」（顶部功能勾选 → 列配置 → 实时预览 → 展示规则），也可切换浏览搜索、树形表格、流程、表单、树形图演示与配置项。
 - 页面配置闭环（P0+P1，仅 `itops / itops123`）：导航菜单由后端 `GET /api/v1/system/menus` 下发（`stores/menu.ts` + `useVisibleMenuNodes()`）；`/system/menu` 维护菜单与权限码，新建业务菜单自动生成 `/p/<code>` 与 placeholder 页面；`/system/page` 选常用表格预设（copy-on-use）或复用 `TableBuilder` 调规则，保存草稿、发布、查看版本历史与回滚；`/p/:pageCode` 由 `PageRenderer.vue` 按已发布 `PageLayout.items` 渲染同一个 `TablePlugin`（P2 再接 `sys_data_query` 真实数据源）。
+- 模块中心（V5，订阅启用）：`/project/moduhub` 中 IT 运维在「模块构建台」定义模块、子部件与默认 `PageLayout`（可用 `TableBuilder` 生成）并发布；在「模块目录」勾选子部件订阅启用，系统事务化生成 `sys_menu` + `sys_page`（`source='module'`，`code` 唯一无多实例）并授予子部件权限码，退订按来源回收；`/system/menu` 只显示 `source='manual'` 菜单，模块菜单不可手工改删；`admin` 可浏览目录但无构建与订阅权限（前端隐藏 + 后端 `@PreAuthorize`）。
 - 所有插件只使用 AMMS 设计令牌（`--amms-pref-panel`、`--amms-border`、`--amms-wb-divider`、`--amms-primary` 等），自动适配深浅色。文案在 `src/locales/*/plugin.json`（`plugin.*`）。
 
 ## 认证与权限
@@ -111,14 +113,14 @@ src/
 - **菜单与按钮**：菜单节点的 `permissions` 与同路径路由的 `meta.permissions` 必须一致（有单测校验）；按钮级用 `v-permission="'system:user:add'"`（支持数组 any-of、`*` 与 `prefix:*`）或 `v-role`。
 - **角色管理**：`/system/role` 页面 + `stores/role.ts` + `services/roles/`（生产走 `api/roles.ts` 对接 `/api/v1/system/roles`，开发期 `VITE_AUTH_MODE=mock` 走 `services/roles/mock-roles.ts`），支持列表、权限目录、创建、更新、删除；新建/编辑/删除按钮分别受 `system:role:create` / `system:role:update` / `system:role:delete` 控制，`system:role:list` 控制页面访问；内置角色（admin）与仍绑定用户的角色不可删除。布局里的角色部件只展示 `/auth/me` 返回的真实角色，不再提供本地角色切换。
 - **401**：`request.ts` 收到 401 先调 `/auth/refresh`（并发单飞）并重试一次；失败派发 `amms:unauthorized`，`main.ts` 清会话并跳登录页。
-- **本地开发占位登录与 mock 角色**：`.env.development` 默认 `VITE_AUTH_MODE=mock`，无后端也能用界面；mock 代码（`services/auth/mock-auth.ts`、`services/roles/mock-roles.ts`、`services/page-config/mock-page-config.ts`）只在 `DEV && VITE_AUTH_MODE === 'mock'` 时动态加载，生产构建不包含。mock 角色与后端种子一致（`admin` 内置 16 项权限、`engineer` 2 项、`observer` 无权限、`it_ops` 独占页面设计权限），角色 CRUD 持久化在 `localStorage`（键 `amms-mock-roles`），账号权限随绑定的 mock 角色实时读取。
+- **本地开发占位登录与 mock 角色**：`.env.development` 默认 `VITE_AUTH_MODE=mock`，无后端也能用界面；mock 代码（`services/auth/mock-auth.ts`、`services/roles/mock-roles.ts`、`services/page-config/mock-page-config.ts`）只在 `DEV && VITE_AUTH_MODE === 'mock'` 时动态加载，生产构建不包含。mock 权限目录与后端一致（29 项；`admin` 内置 16 项、`engineer` 2 项、`observer` 无权限、`it_ops` 独占页面设计与模块构建/订阅权限；订阅时自动给 `admin` / `it_ops` 授予子部件权限码），角色 CRUD 持久化在 `localStorage`（键 `amms-mock-roles`），账号权限随绑定的 mock 角色实时读取。
 
 | 账号 | 密码 | 角色 / 权限 |
 |---|---|---|
 | `admin` | `123456` | `admin`（内置），全部 16 个权限码（含 `system:role:create/update/delete`），mock 与真实后端一致 |
 | `vben` | `vben123` | `engineer`，`system:user:list`、`system:role:list`（系统管理只看到用户、角色） |
 | `observer` | `observer123` | `observer`，无权限（只有工作台、关于） |
-| `itops` | `itops123` | `it_ops`（内置），菜单与权限设置、页面设计与发布、预设库与数据源权限；普通管理员不可触碰页面设置 |
+| `itops` | `itops123` | `it_ops`（内置），菜单与权限设置、页面设计与发布、预设库、数据源、模块构建台与订阅启用；普通管理员不可触碰页面设置 |
 
 联调真实后端：
 1. 启动后端依赖（MySQL 8 + Redis，`backend/` 下 `mvn spring-boot:run -Dspring-boot.run.profiles=dev`，Flyway 自动建表并写入上述四个种子账号）。

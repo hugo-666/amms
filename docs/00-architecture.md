@@ -57,7 +57,7 @@ modules/
   - 访问令牌：`Authorization: Bearer <token>`（HS256 JWT，默认 30 分钟，载荷 sub=userId、username、tenantId、roles）。令牌无效/过期/未携带访问受保护接口时返回 HTTP 401 + `{"code":401,"message":"Unauthorized",...}` JSON；已认证无权限返回 403 + `{"code":403,"message":"Forbidden",...}`（`RestAccessDeniedHandler` 或方法级 `@PreAuthorize` 抛出的 `AccessDeniedException` 统一处理）。
   - 认证业务错误码（HTTP 400）：`40002` 用户名或密码错误、`40003` 账号停用、`40004` 租户不存在或停用；HTTP 401：`40101` 刷新令牌无效、`40102` 会话失效（用户/租户被停用或删除）。参数校验失败返回 HTTP 400 + `code: 400`。
   - 前端 `request.ts` 收到 401 先调 `/auth/refresh`（并发单飞，Cookie 同源自动携带，开发期走 Vite `/api` 代理、生产走 Nginx 同源代理），刷新成功重试一次，失败清空会话并回登录页（带 `redirect`）；`403` 页面由前端路由守卫按 `meta.permissions` 判定。
-- 默认种子账号（Flyway `V2__auth.sql` + `V4__page_schema.sql`，与前端开发期 mock 一致，**生产部署后必须修改**）：`admin / 123456`（角色 `admin`，16 个权限码，无页面设计权）、`vben / vben123`（`engineer`，`system:user:list`、`system:role:list`）、`observer / observer123`（`observer`，无权限）、`itops / itops123`（内置角色 `it_ops`，独占菜单维护、页面设计/发布、预设库与数据源权限）。
+- 默认种子账号（Flyway `V2__auth.sql` + `V4__page_schema.sql` + `V5__module_market.sql`，与前端开发期 mock 一致，**生产部署后必须修改**）：`admin / 123456`（角色 `admin`，16 个权限码，无页面设计/模块订阅权，可只读浏览模块目录）、`vben / vben123`（`engineer`，`system:user:list`、`system:role:list`）、`observer / observer123`（`observer`，无权限）、`itops / itops123`（内置角色 `it_ops`，独占菜单维护、页面设计/发布、预设库、模块构建台与订阅启用权限）。
 - 角色管理（已实现，`modules/sys` + `@EnableMethodSecurity` + `@PreAuthorize`）：
   - `GET /api/v1/system/roles`（`system:role:list`）→ `[{ id, code, name, builtin, userCount, permissionCodes }]`，按租户隔离。
   - `GET /api/v1/system/roles/permissions`（`system:role:list`）→ 权限码目录 `[{ id, code, name }]`。
@@ -66,7 +66,8 @@ modules/
   - 保护规则：内置角色（`admin`，`builtin = 1`）不可修改/删除（400 `41004`）；仍被用户绑定的角色不可删除（409 `41003`）；不存在 404 `41001`；未知权限码 400 `41005`。
   - 权限生效：`JwtAuthenticationFilter` 每请求按 `sys_user_role` / `sys_role_permission` 实时查库，把 `ROLE_<角色码>` 与权限码写入 `SecurityContext` authorities；角色权限变更对已签发令牌的下一次请求立即生效（无需重新登录）。
 - 页面配置与菜单权限（已实现 P0+P1，`modules/page`）：
-  - `GET /api/v1/system/menus` 按权限过滤下发可见菜单树；`GET /api/v1/system/menus/all`、`POST`、`PUT /{id}`、`DELETE /{id}` 由 `system:menu:list/create/update/delete` 控制（仅 `it_ops`）；新建业务菜单自动生成 `/p/<code>` 路由与 `placeholder` 页面。
+  - `GET /api/v1/system/menus` 按权限过滤下发可见菜单树；`GET /api/v1/system/menus/all`、`POST`、`PUT /{id}`、`DELETE /{id}` 由 `system:menu:list/create/update/delete` 控制（仅 `it_ops`）；新建手工菜单（`source='manual'`）自动生成 `/p/<code>` 路由与 `placeholder` 页面；`source='module'` 的菜单由模块订阅装配，拒绝手工改删（43011）。
+  - 模块中心 `GET /api/v1/market/modules` 供目录浏览；构建台（`market:module:manage`）与订阅（`market:module:subscribe`）仅 `it_ops`；`POST /api/v1/market/subscriptions` 按勾选子部件事务生成 `sys_menu + sys_page` 并授予权限码，`DELETE /api/v1/market/subscriptions/{moduleId}` 退订回收。
   - `GET /api/v1/system/pages`、`GET /{id}`、`GET /{id}/versions`、`PUT /{id}/draft`（`system:page:design`）、`POST /{id}/publish`、`POST /{id}/rollback/{version}`（`system:page:publish`）：草稿与已发布布局分离，发布/回滚逐版留痕。
   - `GET /api/v1/widget/presets` 与 CRUD：常用插件预设库（`widget:preset:manage`），页面选用时 copy-on-use。
   - `GET /api/v1/pages/{code}`：按页面权限校验后只返回已发布布局，供 `/p/:pageCode` → `PageRenderer.vue` 渲染；`TableDisplayRules` 传给唯一的 `TablePlugin`，不生成第二套表格组件。
@@ -80,7 +81,7 @@ modules/
 
 - Flyway 脚本位置：`backend/src/main/resources/db/migration`，命名 `V<序号>__<说明>.sql`，已执行脚本不可修改，只能追加新版本。
 - 初始库名 `amms`，字符集 `utf8mb4`，排序规则 `utf8mb4_unicode_ci`。
-- 已有迁移：`V1__baseline.sql`（基线占位）、`V2__auth.sql`（`sys_tenant`、`sys_user`、`sys_role`、`sys_permission`、`sys_user_role`、`sys_role_permission` 及种子数据；`sys_permission` 为跨租户共享的权限码字典）、`V3__system_role.sql`（`sys_role.builtin` 内置角色标记 + `system:role:create/update/delete` 权限码，默认授予 admin）、`V4__page_schema.sql`（`system:account:list` 改为 `system:user:list`；新增 `it_ops` 角色与页面设计权限码；`sys_menu`、`sys_page`、`widget_preset`、`sys_page_version`、`sys_data_query` 及内置菜单/静态页面/表格预设种子）。
+- 已有迁移：`V1__baseline.sql`（基线占位）、`V2__auth.sql`（`sys_tenant`、`sys_user`、`sys_role`、`sys_permission`、`sys_user_role`、`sys_role_permission` 及种子数据；`sys_permission` 为跨租户共享的权限码字典）、`V3__system_role.sql`（`sys_role.builtin` 内置角色标记 + `system:role:create/update/delete` 权限码，默认授予 admin）、`V4__page_schema.sql`（`system:account:list` 改为 `system:user:list`；新增 `it_ops` 角色与页面设计权限码；`sys_menu`、`sys_page`、`widget_preset`、`sys_page_version`、`sys_data_query` 及内置菜单/静态页面/表格预设种子）、`V5__module_market.sql`（模块中心四张表、菜单/页面 `source` 来源列、`market:module:manage/subscribe` 与示例模块/子部件种子）。
 - 业务表统一字段：`id`（主键）、`tenant_id`（租户）、`created_by`、`created_at`、`updated_by`、`updated_at`、`deleted`（逻辑删除）。
 - `docs/` 下可放只读的表结构快照（`02-db-schema.sql`）与接口补充说明（`03-api-contract.md`），权威来源始终是 Flyway 脚本。
 
@@ -109,6 +110,7 @@ modules/
 | `views/system/role/` | 角色管理页（列表、权限分配弹窗、内置/绑定角色保护，按权限码显示操作按钮） |
 | `views/system/menu/`、`views/system/page/` | IT 运维专属：菜单与权限设置、页面设置（预设选用/草稿/发布/版本回滚） |
 | `views/dynamic-page/` + `plugins/PageRenderer.vue` | `/p/:pageCode` 动态页面容器，按已发布 `PageLayout.items` 渲染可复用插件 |
+| `views/project/moduhub/` | 模块中心（`/project/moduhub`）：模块目录与子部件勾选订阅 + IT 运维模块构建台（可复用表格组合器生成子部件默认 `PageLayout`） |
 | `views/project/plughub/` | 插件枢纽：5 个页面插件的在线预览与配置项展示（`/project/plughub`） |
 | `views/<module>/` | 业务页面，按模块分目录 |
 

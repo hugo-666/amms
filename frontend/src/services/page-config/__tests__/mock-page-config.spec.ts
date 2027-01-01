@@ -5,6 +5,14 @@ import {
   mockMenuDelete,
   mockMenuTree,
   mockMenuUpdate,
+  mockComponentCreate,
+  mockComponentDelete,
+  mockModuleCreate,
+  mockModuleDelete,
+  mockModuleList,
+  mockModulePublish,
+  mockSubscribe,
+  mockUnsubscribe,
   mockPageList,
   mockPagePublish,
   mockPageRollback,
@@ -80,5 +88,66 @@ describe('mock page configuration', () => {
     expect(created.builtin).toBe(false)
     await mockPresetDelete(created.id)
     expect((await mockPresetList('table')).some((preset) => preset.name === 'QA Preset')).toBe(false)
+  })
+
+  it('subscribes selected sub-components and locks generated menus', async () => {
+    const modules = await mockModuleList()
+    expect(modules).toHaveLength(2)
+    const maintenance = modules.find((m) => m.code === 'maintenance')!
+    const [compA, compB] = maintenance.components
+
+    await mockSubscribe({ moduleId: maintenance.id, componentIds: [compA.id] })
+
+    const tree = await mockMenuTree()
+    expect(tree.some((node) => node.code === 'mod_maintenance')).toBe(true)
+    expect(JSON.stringify(tree)).toContain('/p/work_order_list')
+    expect(JSON.stringify(tree)).not.toContain('/p/work_order_approval')
+    expect((await mockPageRuntime('work_order_list')).status).toBe('published')
+
+    const all = await mockMenuAll()
+    const findFlat = (nodes: typeof all): (typeof all)[number] | undefined => {
+      for (const node of nodes) {
+        if (node.code === 'work_order_list') return node
+        const nested = node.children && findFlat(node.children)
+        if (nested) return nested
+      }
+      return undefined
+    }
+    const generated = findFlat(all)!
+    expect(generated.source).toBe('module')
+    await expect(mockMenuUpdate(generated.id, { name: 'Hijacked', parentId: null }))
+      .rejects.toMatchObject({ code: 43011 })
+    await expect(mockMenuDelete(generated.id)).rejects.toMatchObject({ code: 43011 })
+    await expect(mockComponentDelete(compA.id)).rejects.toMatchObject({ code: 43009 })
+
+    await mockSubscribe({ moduleId: maintenance.id, componentIds: [compB.id] })
+    expect(JSON.stringify(await mockMenuTree())).toContain('/p/work_order_approval')
+    expect(JSON.stringify(await mockMenuTree())).not.toContain('/p/work_order_list')
+    await expect(mockPageRuntime('work_order_list')).rejects.toMatchObject({ code: 42007 })
+
+    await mockUnsubscribe(maintenance.id)
+    expect(JSON.stringify(await mockMenuTree())).not.toContain('mod_maintenance')
+    expect((await mockModuleList()).find((m) => m.id === maintenance.id)!.subscribed).toBe(false)
+  })
+
+  it('builds, publishes and deletes a custom module with sub-components', async () => {
+    const module = await mockModuleCreate({ code: 'qa_module', name: 'QA Module', icon: 'Package' })
+    expect(module.status).toBe('draft')
+    await expect(mockModulePublish(module.id)).rejects.toMatchObject({ code: 43008 })
+
+    const component = await mockComponentCreate(module.id, {
+      code: 'qa_component', name: 'QA Component', pageCode: 'qa_component_page',
+      permission: 'system:page:list', layoutJson: '{"bordered":true}', sort: 1,
+    })
+    expect(component.layoutJson).toBe('{"bordered":true}')
+    const published = await mockModulePublish(module.id)
+    expect(published.status).toBe('published')
+    expect(published.version).toBe(1)
+
+    await mockSubscribe({ moduleId: module.id, componentIds: [component.id] })
+    await expect(mockModuleDelete(module.id)).rejects.toMatchObject({ code: 43004 })
+    await mockUnsubscribe(module.id)
+    await mockModuleDelete(module.id)
+    expect((await mockModuleList()).some((item) => item.code === 'qa_module')).toBe(false)
   })
 })

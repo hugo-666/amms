@@ -67,7 +67,7 @@ public class PageServiceImpl implements PageService {
         return new PageResponse(response.id(), response.code(), response.name(), response.renderMode(),
                 response.publishedLayoutJson(), response.version(), response.status(),
                 response.publishedLayoutJson(), response.publishedVersion(), response.permission(),
-                response.menuId(), response.builtin());
+                response.menuId(), response.builtin(), response.source());
     }
 
     @Override
@@ -193,6 +193,7 @@ public class PageServiceImpl implements PageService {
         return new PageResponse(page.getId(), page.getCode(), page.getName(), page.getRenderMode(),
                 page.getLayoutJson(), page.getVersion(), page.getStatus(), page.getPublishedLayoutJson(),
                 page.getPublishedVersion(), page.getPermission(), page.getMenuId(),
-                page.getBuiltin() != null && page.getBuiltin() == BUILTIN_FLAG);
+                page.getBuiltin() != null && page.getBuiltin() == BUILTIN_FLAG,
+                page.getSource() == null ? "manual" : page.getSource());
     }
 }

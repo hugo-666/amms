@@ -380,7 +380,8 @@
     "invalidPreset": "预设配置无效",
     "saveFailed": "保存草稿失败",
     "publishFailed": "发布失败",
-    "rollbackFailed": "回滚失败"
+    "rollbackFailed": "回滚失败",
+    "fromModule": "来自模块"
   },
   "menuSettings": {
     "title": "菜单与权限设置",
@@ -401,5 +402,43 @@
     "saveFailed": "保存菜单失败",
     "deleted": "已删除",
     "deleteFailed": "删除菜单失败"
+  },
+  "moduleHub": {
+    "title": "模块中心",
+    "desc": "订阅业务模块并勾选子部件；自动生成的菜单与页面复用同一个表格插件。",
+    "refresh": "刷新",
+    "catalog": "模块目录",
+    "builder": "模块构建台（IT 运维）",
+    "subscribed": "已订阅",
+    "draft": "草稿",
+    "published": "已发布",
+    "version": "版本",
+    "versionLabel": "版本",
+    "subscribe": "订阅启用",
+    "updateSelection": "更新勾选",
+    "unsubscribe": "退订",
+    "selectHint": "选择模块并勾选需要安装的子部件，系统将自动生成菜单、路由与页面。",
+    "noComponents": "暂未配置子部件",
+    "modules": "模块列表",
+    "newModule": "新建模块",
+    "editModule": "编辑模块",
+    "publishModule": "发布模块",
+    "deleteModule": "删除模块",
+    "components": "子部件",
+    "addComponent": "新增子部件",
+    "editComponent": "编辑子部件",
+    "description": "说明",
+    "category": "分类",
+    "pageCode": "页面编码",
+    "layoutRules": "默认表格规则",
+    "generateRules": "用表格组合器生成",
+    "applyRules": "应用规则",
+    "saved": "已保存",
+    "publishedDone": "模块已发布",
+    "deleted": "已删除",
+    "subscribedDone": "订阅已启用",
+    "unsubscribedDone": "已退订",
+    "saveFailed": "操作失败",
+    "invalidSelection": "请至少勾选一个子部件"
   }
 }

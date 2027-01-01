@@ -26,6 +26,8 @@ export const PERMISSIONS = {
   systemOperationLogList: 'system:log:operation:list',
   marketModuhubList: 'market:moduhub:list',
   marketPlughubList: 'market:plughub:list',
+  marketModuleManage: 'market:module:manage',
+  marketModuleSubscribe: 'market:module:subscribe',
 } as const
 
 export type PermissionCode = (typeof PERMISSIONS)[keyof typeof PERMISSIONS]

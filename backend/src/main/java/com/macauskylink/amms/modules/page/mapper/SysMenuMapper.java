@@ -27,4 +27,13 @@ public interface SysMenuMapper extends BaseMapper<SysMenu> {
             @Param("keywords") String keywords, @Param("sort") Integer sort,
             @Param("visible") Integer visible, @Param("pageId") Long pageId,
             @Param("operator") String operator);
+
+    @Update("UPDATE sys_menu SET deleted = 0, parent_id = #{parentId}, name = #{name}, "
+            + "icon = #{icon}, path = #{path}, permission = #{permission}, sort = #{sort}, "
+            + "visible = 1, builtin = 0, page_id = #{pageId}, source = 'module', source_id = #{sourceId}, "
+            + "updated_by = #{operator}, updated_at = CURRENT_TIMESTAMP WHERE id = #{id}")
+    int restoreModule(@Param("id") Long id, @Param("parentId") Long parentId, @Param("name") String name,
+            @Param("icon") String icon, @Param("path") String path, @Param("permission") String permission,
+            @Param("sort") Integer sort, @Param("pageId") Long pageId, @Param("sourceId") Long sourceId,
+            @Param("operator") String operator);
 }

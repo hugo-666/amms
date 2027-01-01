@@ -125,6 +125,7 @@ const flatMenus = computed<FlatMenu[]>(() => {
   const result: FlatMenu[] = []
   const walk = (nodes: MenuNode[], depth: number) => {
     for (const node of nodes) {
+      if (node.source === 'module') continue
       result.push({ ...node, depth })
       if (node.children?.length) walk(node.children, depth + 1)
     }

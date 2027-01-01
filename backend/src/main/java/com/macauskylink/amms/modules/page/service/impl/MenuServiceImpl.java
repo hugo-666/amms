@@ -137,6 +137,11 @@ public class MenuServiceImpl implements MenuService {
         if (menu == null) {
             throw BusinessException.notFound(PageErrorCodes.MENU_NOT_FOUND, "Menu not found");
         }
+        if ("module".equals(menu.getSource())) {
+            throw BusinessException.conflict(
+                    com.macauskylink.amms.modules.market.MarketErrorCodes.MENU_MODULE_MANAGED,
+                    "Module-generated menu is managed by subscription");
+        }
         validatePermission(request.permission());
         boolean builtin = isBuiltin(menu);
         if (!builtin) {
@@ -184,6 +189,11 @@ public class MenuServiceImpl implements MenuService {
         }
         if (isBuiltin(menu)) {
             throw BusinessException.conflict(PageErrorCodes.MENU_BUILTIN, "Built-in menu cannot be deleted");
+        }
+        if ("module".equals(menu.getSource())) {
+            throw BusinessException.conflict(
+                    com.macauskylink.amms.modules.market.MarketErrorCodes.MENU_MODULE_MANAGED,
+                    "Module-generated menu is removed by unsubscribe");
         }
         if (menuMapper.countChildren(tenantId, id) > 0) {
             throw BusinessException.conflict(PageErrorCodes.MENU_HAS_CHILDREN, "Menu still has child nodes");
@@ -247,7 +257,8 @@ public class MenuServiceImpl implements MenuService {
     private MenuNodeResponse toResponse(SysMenu menu, List<MenuNodeResponse> children) {
         return new MenuNodeResponse(menu.getId(), menu.getParentId(), menu.getCode(), menu.getName(),
                 menu.getI18nKey(), menu.getIcon(), menu.getPath(), menu.getModule(), menu.getPermission(),
-                menu.getKeywords(), menu.getSort(), menu.getVisible(), isBuiltin(menu), menu.getPageId(), children);
+                menu.getKeywords(), menu.getSort(), menu.getVisible(), isBuiltin(menu), menu.getPageId(), children,
+                menu.getSource() == null ? "manual" : menu.getSource());
     }
 
     private boolean isBuiltin(SysMenu menu) {

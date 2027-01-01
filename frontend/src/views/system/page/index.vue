@@ -16,7 +16,10 @@
         >
           <span class="page-item-name">{{ item.name }}</span>
           <code class="page-item-code">{{ item.code }}</code>
-          <el-tag v-if="item.builtin" size="small" type="info" effect="plain">
+          <el-tag v-if="item.source === 'module'" size="small" type="primary" effect="plain">
+            {{ t('plugin.pageSettings.fromModule') }}
+          </el-tag>
+          <el-tag v-else-if="item.builtin" size="small" type="info" effect="plain">
             {{ t('plugin.pageSettings.builtin') }}
           </el-tag>
           <el-tag v-else-if="item.version > item.publishedVersion" size="small" type="warning" effect="plain">

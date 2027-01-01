@@ -12,5 +12,6 @@ public record PageResponse(
         Integer publishedVersion,
         String permission,
         Long menuId,
-        Boolean builtin) {
+        Boolean builtin,
+        String source) {
 }

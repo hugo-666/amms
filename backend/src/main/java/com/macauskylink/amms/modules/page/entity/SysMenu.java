@@ -30,6 +30,10 @@ public class SysMenu {
     /** 1 内置系统菜单，不可删除 */
     private Integer builtin;
     private Long pageId;
+    /** manual | module */
+    private String source;
+    /** source=module 时指向 biz_module 或 biz_module_component */
+    private Long sourceId;
     private String createdBy;
     private String updatedBy;
     @TableLogic

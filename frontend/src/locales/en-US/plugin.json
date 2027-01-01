@@ -380,7 +380,8 @@
     "invalidPreset": "Invalid preset configuration",
     "saveFailed": "Failed to save draft",
     "publishFailed": "Failed to publish page",
-    "rollbackFailed": "Failed to rollback"
+    "rollbackFailed": "Failed to rollback",
+    "fromModule": "From module"
   },
   "menuSettings": {
     "title": "Menu & permission settings",
@@ -401,5 +402,43 @@
     "saveFailed": "Failed to save menu",
     "deleted": "Deleted",
     "deleteFailed": "Failed to delete menu"
+  },
+  "moduleHub": {
+    "title": "Module Hub",
+    "desc": "Subscribe to business modules and select sub-components; generated menus and pages reuse the shared TablePlugin.",
+    "refresh": "Refresh",
+    "catalog": "Module catalog",
+    "builder": "Module builder (IT ops)",
+    "subscribed": "Subscribed",
+    "draft": "Draft",
+    "published": "Published",
+    "version": "Version",
+    "versionLabel": "Version",
+    "subscribe": "Subscribe",
+    "updateSelection": "Update selection",
+    "unsubscribe": "Unsubscribe",
+    "selectHint": "Select a module and tick the sub-components to install into the navigation and routes.",
+    "noComponents": "No components configured yet",
+    "modules": "Modules",
+    "newModule": "Create module",
+    "editModule": "Edit module",
+    "publishModule": "Publish module",
+    "deleteModule": "Delete module",
+    "components": "Sub-components",
+    "addComponent": "Add sub-component",
+    "editComponent": "Edit sub-component",
+    "description": "Description",
+    "category": "Category",
+    "pageCode": "Page code",
+    "layoutRules": "Default table rules",
+    "generateRules": "Generate with table composer",
+    "applyRules": "Apply rules",
+    "saved": "Saved",
+    "publishedDone": "Module published",
+    "deleted": "Deleted",
+    "subscribedDone": "Subscription enabled",
+    "unsubscribedDone": "Unsubscribed",
+    "saveFailed": "Operation failed",
+    "invalidSelection": "Select at least one sub-component"
   }
 }

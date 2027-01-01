@@ -29,6 +29,10 @@ public class SysPage {
     private Long menuId;
     /** 1 内置静态页面，不可切换为 schema */
     private Integer builtin;
+    /** manual | module */
+    private String source;
+    private Long sourceId;
+    private Long moduleId;
     private String createdBy;
     private String updatedBy;
     @TableLogic
