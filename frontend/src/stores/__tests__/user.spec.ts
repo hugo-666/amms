@@ -11,7 +11,10 @@ const authServiceMock = vi.hoisted(() => ({
   refresh: vi.fn(),
 }))
 
-vi.mock('@/services/auth', () => ({ authService: authServiceMock }))
+const menuLoad = vi.hoisted(() => vi.fn())
+
+vi.mock('@/services/auth', () => ({ authService: authServiceMock, isMockAuth: true }))
+vi.mock('@/stores/menu', () => ({ useMenuStore: () => ({ load: menuLoad }) }))
 
 const PAYLOAD: LoginPayload = {
   tenant: 'macau-skylink',
@@ -92,6 +95,27 @@ describe('User Store', () => {
     await store.fetchCurrentUser()
     expect(store.username).toBe('admin')
     expect(usePermissionStore().permissions).toEqual(['*'])
+  })
+
+  it('switches the active role, persists it and re-applies the narrowed profile', async () => {
+    authServiceMock.me.mockResolvedValue(PROFILE)
+    const store = useUserStore()
+    await store.fetchCurrentUser()
+
+    // Switch to admin: me() is re-fetched and the mock adapter narrows the profile.
+    authServiceMock.me.mockResolvedValueOnce({ ...PROFILE, roles: ['admin'], permissions: ['system:user:list'] })
+    await store.switchRole('admin')
+
+    expect(localStorage.getItem('amms-mock-active-role')).toBe('admin')
+    expect(store.activeRole).toBe('admin')
+    expect(authServiceMock.me).toHaveBeenCalledTimes(2)
+    expect(menuLoad).toHaveBeenCalledTimes(1)
+    expect(usePermissionStore().roles).toEqual(['admin'])
+
+    // Switch back to all roles clears the stored selection.
+    await store.switchRole(null)
+    expect(localStorage.getItem('amms-mock-active-role')).toBeNull()
+    expect(store.activeRole).toBeNull()
   })
 
   it('refreshToken stores the renewed token and reports failure without throwing', async () => {

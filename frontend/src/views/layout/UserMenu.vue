@@ -32,12 +32,23 @@
             </div>
             <div v-if="roleStore.currentRoles.length" class="user-menu-role-options">
               <div
+                v-if="canSwitch"
+                class="user-menu-role-option"
+                :class="{ active: !userStore.activeRole }"
+                @click="switchTo(null)"
+              >
+                <span>{{ t('common.allRoles') }}</span>
+                <el-icon v-if="!userStore.activeRole"><Check /></el-icon>
+              </div>
+              <div
                 v-for="role in roleStore.currentRoles"
                 :key="role"
-                class="user-menu-role-option active"
+                class="user-menu-role-option"
+                :class="{ active: canSwitch ? userStore.activeRole === role : true }"
+                @click="switchTo(role)"
               >
                 <span>{{ roleStore.roleLabel(role) }}</span>
-                <el-icon><Check /></el-icon>
+                <el-icon v-if="canSwitch ? userStore.activeRole === role : true"><Check /></el-icon>
               </div>
             </div>
           </div>
@@ -68,9 +79,11 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { Check, CircleQuestionMark, LogOut, User, UserCog } from 'lucide-vue-next'
+import { isMockAuth } from '@/services/auth'
 import { usePreferencesStore } from '@/stores/preferences'
 import { useModulesStore } from '@/stores/modules'
 import { useRoleStore } from '@/stores/role'
+import { useUserStore } from '@/stores/user'
 import { MODULE_KEYS } from '@/modules'
 import { sortByWidgetOrder } from '@/config/preferences'
 
@@ -80,6 +93,13 @@ const { t } = useI18n()
 const prefs = usePreferencesStore().prefs
 const modulesStore = useModulesStore()
 const roleStore = useRoleStore()
+const userStore = useUserStore()
+/** Client-side switching works in mock mode; the real backend keeps role set fixed in the JWT. */
+const canSwitch = computed(() => isMockAuth && roleStore.currentRoles.length > 1)
+
+function switchTo(role: string | null): void {
+  void userStore.switchRole(role)
+}
 
 const showPreferences = computed(
   () =>
@@ -246,6 +266,11 @@ const onAction = (action: string) => {
   font-size: 12px;
   color: var(--amms-text-secondary);
   transition: background 0.2s;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--amms-inset);
+  }
 
   .el-icon {
     font-size: 14px;

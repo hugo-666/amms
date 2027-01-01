@@ -10,7 +10,7 @@ const authServiceMock = vi.hoisted(() => ({
   refresh: vi.fn(),
 }))
 
-vi.mock('@/services/auth', () => ({ authService: authServiceMock }))
+vi.mock('@/services/auth', () => ({ authService: authServiceMock, isMockAuth: false }))
 
 const profile = (permissions: string[]): CurrentUser => ({
   id: 'u1',

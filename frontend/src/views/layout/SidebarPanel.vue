@@ -44,10 +44,7 @@
       </div>
 
       <div v-else-if="item.key === 'role' && !menuCollapsed" class="sidebar-footer">
-        <div class="role-trigger" :title="currentRoleLabel">
-          <el-icon class="role-icon"><User /></el-icon>
-          <span class="role-label">{{ currentRoleLabel }}</span>
-        </div>
+        <RoleWidget variant="sidebar" />
       </div>
     </template>
 
@@ -66,8 +63,9 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { Check, ChevronDown, Monitor, User } from 'lucide-vue-next'
+import { Check, ChevronDown, Monitor } from 'lucide-vue-next'
 import MenuPanel from './MenuPanel.vue'
+import RoleWidget from './RoleWidget.vue'
 import { TIME_ZONES, formatZonedDateTime, timeZoneShortLabel } from './utils/time-utils'
 import {
   SIDEBAR_WIDTH_MAX,
@@ -77,7 +75,6 @@ import {
 } from '@/config/preferences'
 import { usePreferencesStore } from '@/stores/preferences'
 import { useModulesStore } from '@/stores/modules'
-import { useRoleStore } from '@/stores/role'
 import { MODULE_KEYS } from '@/modules'
 import brandLogo from '@/assets/ac-logo.png'
 
@@ -89,10 +86,6 @@ const route = useRoute()
 const { t } = useI18n()
 const prefs = usePreferencesStore().prefs
 const modulesStore = useModulesStore()
-const roleStore = useRoleStore()
-const currentRoleLabel = computed(
-  () => roleStore.currentRoles.map((code) => roleStore.roleLabel(code)).join(' / ') || '—'
-)
 
 // The clock appears below the menu only when the timezone placement is "sidebar"
 // and its module is enabled; other placements render the widget in the header or tab bar.
@@ -305,34 +298,6 @@ onUnmounted(() => {
     width: 100%;
     height: 100%;
     min-width: 0;
-  }
-
-  .role-trigger {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-    height: 100%;
-    padding: 0 16px;
-    border-radius: 0;
-    cursor: default;
-    min-width: 0;
-  }
-
-  .role-icon {
-    font-size: 16px;
-    color: var(--amms-menu-text);
-    flex-shrink: 0;
-  }
-
-  .role-label {
-    flex: 1;
-    min-width: 0;
-    font-size: calc(13px * var(--amms-font-scale));
-    color: var(--amms-menu-text);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 }
 

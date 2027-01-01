@@ -28,8 +28,10 @@ export const useRoleStore = defineStore('role', () => {
   const canCreate = computed(() => permissionStore.hasPermission(PERMISSIONS.systemRoleCreate))
   const canUpdate = computed(() => permissionStore.hasPermission(PERMISSIONS.systemRoleUpdate))
   const canDelete = computed(() => permissionStore.hasPermission(PERMISSIONS.systemRoleDelete))
-  /** Role codes granted to the signed-in user */
-  const currentRoles = computed(() => userStore.currentUser?.roles ?? [])
+  /** Full role codes granted to the signed-in user (not narrowed by the mock switcher) */
+  const currentRoles = computed(
+    () => userStore.currentUser?.grantedRoles ?? userStore.currentUser?.roles ?? []
+  )
 
   /** Localized label for a role code; falls back to the loaded role name, then the raw code */
   function roleLabel(code: string): string {

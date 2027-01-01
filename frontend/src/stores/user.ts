@@ -1,9 +1,12 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import { SETTING_KEYS, userSettings } from '@/services/settings'
-import { authService } from '@/services/auth'
+import { authService, isMockAuth } from '@/services/auth'
+import { useMenuStore } from '@/stores/menu'
 import { usePermissionStore } from '@/stores/permission'
 import type { CurrentUser, LoginPayload } from '@/types/auth'
+
+const ACTIVE_ROLE_KEY = 'amms-mock-active-role'
 
 export const useUserStore = defineStore('user', () => {
   // Auth data is global and does not follow the personal-settings user scope
@@ -11,6 +14,8 @@ export const useUserStore = defineStore('user', () => {
   const currentUser = ref<CurrentUser | null>(null)
   // Persisted so the settings scope still resolves before /auth/me returns
   const storedUsername = ref(userSettings.getGlobal(SETTING_KEYS.username) || '')
+  /** Mock-mode role switcher: null = the union of all granted roles */
+  const activeRole = ref<string | null>(isMockAuth ? localStorage.getItem(ACTIVE_ROLE_KEY) : null)
 
   const username = computed(() => currentUser.value?.username || storedUsername.value)
   const nickname = computed(() => currentUser.value?.nickname || username.value)
@@ -55,11 +60,28 @@ export const useUserStore = defineStore('user', () => {
     }
   }
 
+  /**
+   * Mock-mode role switch: narrow the session to a single granted role (null =
+   * all roles). Re-fetches /auth/me so permissions and the navigation tree are
+   * recomputed against the narrowed role set. Not available against the real
+   * backend (server-side authorities live in the JWT).
+   */
+  async function switchRole(code: string | null): Promise<void> {
+    if (!isMockAuth) return
+    activeRole.value = code
+    if (code) localStorage.setItem(ACTIVE_ROLE_KEY, code)
+    else localStorage.removeItem(ACTIVE_ROLE_KEY)
+    await fetchCurrentUser()
+    await useMenuStore().load()
+  }
+
   /** Drop every piece of session state (logout, expired token, account switch) */
   function clearAuth(): void {
     setToken(null)
     currentUser.value = null
     storedUsername.value = ''
+    activeRole.value = null
+    localStorage.removeItem(ACTIVE_ROLE_KEY)
     userSettings.removeGlobal(SETTING_KEYS.username)
     usePermissionStore().reset()
   }
@@ -75,6 +97,8 @@ export const useUserStore = defineStore('user', () => {
     currentUser,
     username,
     nickname,
+    activeRole,
+    switchRole,
     login,
     logout,
     fetchCurrentUser,
