@@ -67,5 +67,7 @@ export interface DepartmentNode {
   id: number
   parentId: number | null
   name: string
+  /** 1 enabled, 0 disabled (optional: the backend user department tree does not return it) */
+  status?: number
   children: DepartmentNode[]
 }

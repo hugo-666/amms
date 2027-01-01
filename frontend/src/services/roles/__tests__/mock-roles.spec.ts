@@ -24,6 +24,7 @@ describe('mock roles', () => {
     expect(admin.permissionCodes).toEqual([
       ...MOCK_PERMISSIONS.map((p) => p.code).slice(0, 16),
       'system:user:create', 'system:user:update', 'system:user:delete',
+      'system:department:create', 'system:department:update', 'system:department:delete',
     ])
     expect(admin.permissionCodes).not.toContain('system:page:design')
     expect(roles.find((role) => role.code === 'engineer')!.permissionCodes).toEqual([
@@ -33,14 +34,14 @@ describe('mock roles', () => {
     expect(roles.find((role) => role.code === 'observer')!.permissionCodes).toEqual([])
     expect(roles.find((role) => role.code === 'it_ops')!.permissionCodes).toContain('system:page:design')
     expect(roles.find((role) => role.code === 'it_ops')!.permissionCodes).toContain('market:module:subscribe')
-    expect(await mockListPermissions()).toHaveLength(32)
+    expect(await mockListPermissions()).toHaveLength(35)
   })
 
   it('binds each mock account to its role and permission codes', () => {
     expect(MOCK_ACCOUNT_ROLES).toEqual({
       admin: 'admin', vben: 'engineer', observer: 'observer', itops: 'it_ops',
     })
-    expect(getMockRolePermissionCodes('admin')).toHaveLength(19)
+    expect(getMockRolePermissionCodes('admin')).toHaveLength(22)
     expect(getMockRolePermissionCodes('engineer')).toEqual(['system:user:list', 'system:role:list'])
     expect(getMockRolePermissionCodes('observer')).toEqual([])
     expect(getMockRolePermissionCodes('it_ops')).toContain('system:page:publish')
@@ -61,7 +62,7 @@ describe('mock roles', () => {
     ]))
     expect(itOps).not.toContain('obsolete:code')
     expect(getMockRolePermissionCodes('engineer')).toEqual(['system:user:list'])
-    expect(getMockRolePermissionCodes('admin')).toHaveLength(19)
+    expect(getMockRolePermissionCodes('admin')).toHaveLength(22)
     const persisted = JSON.parse(localStorage.getItem('amms-mock-roles')!) as Array<{ code: string; permissionCodes: string[] }>
     expect(persisted.find((role) => role.code === 'it_ops')!.permissionCodes).toContain('market:moduhub:list')
   })

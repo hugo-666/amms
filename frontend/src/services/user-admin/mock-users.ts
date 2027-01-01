@@ -3,8 +3,13 @@
 // Seed mirrors Flyway V6__system_user.sql (4 accounts + department tree) and persists to localStorage.
 import { ApiError } from '@/utils/request'
 import { mockListRoles } from '@/services/roles/mock-roles'
+import {
+  mockDepartmentExists,
+  mockDepartmentName,
+  mockDepartmentTree,
+  mockDepartmentWithDescendants,
+} from '@/services/department-admin/mock-departments'
 import type {
-  DepartmentNode,
   SystemUserCreatePayload,
   SystemUserItem,
   SystemUserPage,
@@ -12,6 +17,8 @@ import type {
   SystemUserUpdatePayload,
   UserGender,
 } from '@/types/system-user'
+
+export { mockDepartmentTree }
 
 const STORAGE_KEY = 'amms-mock-users'
 const USERNAME_PATTERN = /^[a-z][a-z0-9_.-]{1,31}$/
@@ -31,25 +38,6 @@ interface StoredUser {
   roleCodes: string[]
   createdAt: string
 }
-
-/** [id, parentId, name] — mirrors sys_department seed rows */
-const DEPARTMENTS: Array<[number, number | null, string]> = [
-  [1, null, 'General Management'],
-  [2, null, 'Maintenance & Engineering'],
-  [6, 2, 'Production Planning & Control'],
-  [7, 2, 'Line Maintenance'],
-  [8, 2, 'Heavy Maintenance'],
-  [9, 2, 'Quality Assurance'],
-  [3, null, 'Operations Control'],
-  [10, 3, 'Dispatch'],
-  [11, 3, 'Ground Operations'],
-  [4, null, 'Information Technology'],
-  [12, 4, 'IT Operations'],
-  [13, 4, 'Application Development'],
-  [5, null, 'Safety & Compliance'],
-  [14, 5, 'Safety Audit'],
-  [15, 5, 'Compliance Monitoring'],
-]
 
 const SEED_USERS: StoredUser[] = [
   {
@@ -99,28 +87,9 @@ function save(users: StoredUser[]): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(users))
 }
 
-function departmentName(id: number | null): string | null {
-  if (id == null) return null
-  return DEPARTMENTS.find(([deptId]) => deptId === id)?.[2] ?? null
-}
-
-function departmentExists(id: number): boolean {
-  return DEPARTMENTS.some(([deptId]) => deptId === id)
-}
-
-function departmentWithDescendants(rootId: number): Set<number> {
-  const collected = new Set<number>()
-  const queue = [rootId]
-  while (queue.length) {
-    const current = queue.shift() as number
-    if (collected.has(current)) continue
-    collected.add(current)
-    for (const [id, parentId] of DEPARTMENTS) {
-      if (parentId === current && !collected.has(id)) queue.push(id)
-    }
-  }
-  return collected
-}
+const departmentName = mockDepartmentName
+const departmentExists = mockDepartmentExists
+const departmentWithDescendants = mockDepartmentWithDescendants
 
 function toItem(user: StoredUser): SystemUserItem {
   return {
@@ -173,18 +142,6 @@ function currentMockUsername(): string | null {
   } catch {
     return null
   }
-}
-
-export function mockDepartmentTree(): DepartmentNode[] {
-  const byParent = new Map<number, DepartmentNode[]>()
-  for (const [id, parentId, name] of DEPARTMENTS) {
-    const key = parentId ?? 0
-    const node: DepartmentNode = { id, parentId, name, children: [] }
-    byParent.set(key, [...(byParent.get(key) ?? []), node])
-  }
-  const attach = (parentId: number): DepartmentNode[] =>
-    (byParent.get(parentId) ?? []).map((node) => ({ ...node, children: attach(node.id) }))
-  return attach(0)
 }
 
 export async function mockUserPage(query: SystemUserQuery): Promise<SystemUserPage> {

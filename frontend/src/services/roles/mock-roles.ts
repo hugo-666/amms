@@ -42,12 +42,16 @@ export const MOCK_PERMISSIONS: PermissionItem[] = [
   { id: 30, code: 'system:user:create', name: 'System user create' },
   { id: 31, code: 'system:user:update', name: 'System user update' },
   { id: 32, code: 'system:user:delete', name: 'System user delete' },
+  { id: 33, code: 'system:department:create', name: 'System department create' },
+  { id: 34, code: 'system:department:update', name: 'System department update' },
+  { id: 35, code: 'system:department:delete', name: 'System department delete' },
 ]
 
 const ALL_CODES = MOCK_PERMISSIONS.map((permission) => permission.code)
 const ADMIN_CODES = [
   ...ALL_CODES.slice(0, 16),
   'system:user:create', 'system:user:update', 'system:user:delete',
+  'system:department:create', 'system:department:update', 'system:department:delete',
 ]
 const IT_OPS_CODES = [
   'system:user:list', 'system:role:list',
