@@ -45,7 +45,7 @@ const router = createRouter({
           component: () => import('@/views/error/Forbidden.vue'),
           meta: { title: 'error.forbiddenTitle' },
         },
-        { path: 'system/user', name: 'SystemUser', component: Placeholder, meta: { title: 'menu.user', parent: 'menu.system', module: MODULE_KEYS.systemManagement, permissions: [PERMISSIONS.systemUserList] } },
+        { path: 'system/user', name: 'SystemUser', component: () => import('@/views/system/user/index.vue'), meta: { title: 'menu.user', parent: 'menu.system', module: MODULE_KEYS.systemManagement, permissions: [PERMISSIONS.systemUserList] } },
         { path: 'system/role', name: 'SystemRole', component: () => import('@/views/system/role/index.vue'), meta: { title: 'menu.role', parent: 'menu.system', module: MODULE_KEYS.systemManagement, permissions: [PERMISSIONS.systemRoleList] } },
         { path: 'system/menu', name: 'SystemMenu', component: () => import('@/views/system/menu/index.vue'), meta: { title: 'menu.menu', parent: 'menu.system', module: MODULE_KEYS.systemManagement, permissions: [PERMISSIONS.systemMenuUpdate] } },
         { path: 'system/department', name: 'SystemDepartment', component: Placeholder, meta: { title: 'menu.department', parent: 'menu.system', module: MODULE_KEYS.systemManagement, permissions: [PERMISSIONS.systemDepartmentList] } },

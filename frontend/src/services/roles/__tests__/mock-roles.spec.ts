@@ -21,7 +21,10 @@ describe('mock roles', () => {
     expect(roles.map((role) => role.code)).toEqual(['admin', 'engineer', 'observer', 'it_ops'])
     const admin = roles.find((role) => role.code === 'admin')!
     expect(admin.builtin).toBe(true)
-    expect(admin.permissionCodes).toEqual(MOCK_PERMISSIONS.map((p) => p.code).slice(0, 16))
+    expect(admin.permissionCodes).toEqual([
+      ...MOCK_PERMISSIONS.map((p) => p.code).slice(0, 16),
+      'system:user:create', 'system:user:update', 'system:user:delete',
+    ])
     expect(admin.permissionCodes).not.toContain('system:page:design')
     expect(roles.find((role) => role.code === 'engineer')!.permissionCodes).toEqual([
       'system:user:list',
@@ -30,14 +33,14 @@ describe('mock roles', () => {
     expect(roles.find((role) => role.code === 'observer')!.permissionCodes).toEqual([])
     expect(roles.find((role) => role.code === 'it_ops')!.permissionCodes).toContain('system:page:design')
     expect(roles.find((role) => role.code === 'it_ops')!.permissionCodes).toContain('market:module:subscribe')
-    expect(await mockListPermissions()).toHaveLength(29)
+    expect(await mockListPermissions()).toHaveLength(32)
   })
 
   it('binds each mock account to its role and permission codes', () => {
     expect(MOCK_ACCOUNT_ROLES).toEqual({
       admin: 'admin', vben: 'engineer', observer: 'observer', itops: 'it_ops',
     })
-    expect(getMockRolePermissionCodes('admin')).toHaveLength(16)
+    expect(getMockRolePermissionCodes('admin')).toHaveLength(19)
     expect(getMockRolePermissionCodes('engineer')).toEqual(['system:user:list', 'system:role:list'])
     expect(getMockRolePermissionCodes('observer')).toEqual([])
     expect(getMockRolePermissionCodes('it_ops')).toContain('system:page:publish')
@@ -58,7 +61,7 @@ describe('mock roles', () => {
     ]))
     expect(itOps).not.toContain('obsolete:code')
     expect(getMockRolePermissionCodes('engineer')).toEqual(['system:user:list'])
-    expect(getMockRolePermissionCodes('admin')).toHaveLength(16)
+    expect(getMockRolePermissionCodes('admin')).toHaveLength(19)
     const persisted = JSON.parse(localStorage.getItem('amms-mock-roles')!) as Array<{ code: string; permissionCodes: string[] }>
     expect(persisted.find((role) => role.code === 'it_ops')!.permissionCodes).toContain('market:moduhub:list')
   })

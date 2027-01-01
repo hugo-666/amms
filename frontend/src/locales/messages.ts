@@ -15,6 +15,7 @@ import role from './en-US/role.json'
 import pref from './en-US/pref.json'
 import search from './en-US/search.json'
 import tab from './en-US/tab.json'
+import user from './en-US/user.json'
 import widget from './en-US/widget.json'
 
 import zhCommon from './zh-CN/common.json'
@@ -31,6 +32,7 @@ import zhRole from './zh-CN/role.json'
 import zhPref from './zh-CN/pref.json'
 import zhSearch from './zh-CN/search.json'
 import zhTab from './zh-CN/tab.json'
+import zhUser from './zh-CN/user.json'
 import zhWidget from './zh-CN/widget.json'
 import zhApp from './zh-CN/app.json'
 
@@ -49,6 +51,7 @@ import twRole from './zh-TW/role.json'
 import twPref from './zh-TW/pref.json'
 import twSearch from './zh-TW/search.json'
 import twTab from './zh-TW/tab.json'
+import twUser from './zh-TW/user.json'
 import twWidget from './zh-TW/widget.json'
 
 /**
@@ -71,6 +74,7 @@ export const enUS = {
   role,
   search,
   tab,
+  user,
   widget,
 }
 
@@ -94,6 +98,7 @@ export const LOCALE_MESSAGES: Record<LocaleKey, MessageSchema> = {
     role: zhRole,
     search: zhSearch,
     tab: zhTab,
+    user: zhUser,
     widget: zhWidget,
   },
   'zh-TW': {
@@ -112,6 +117,7 @@ export const LOCALE_MESSAGES: Record<LocaleKey, MessageSchema> = {
     role: twRole,
     search: twSearch,
     tab: twTab,
+    user: twUser,
     widget: twWidget,
   },
 }

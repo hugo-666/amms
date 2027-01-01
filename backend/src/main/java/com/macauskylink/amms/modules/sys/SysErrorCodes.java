@@ -15,6 +15,16 @@ public final class SysErrorCodes {
     public static final int ROLE_BUILTIN = 41004;
     /** 权限码不存在 */
     public static final int PERMISSION_NOT_FOUND = 41005;
+    /** 用户不存在 */
+    public static final int USER_NOT_FOUND = 41006;
+    /** 用户名已存在 */
+    public static final int USER_USERNAME_EXISTS = 41007;
+    /** 内置管理员或当前登录账号受保护，不能停用/删除/移除管理员角色 */
+    public static final int USER_PROTECTED = 41008;
+    /** 部门不存在 */
+    public static final int DEPARTMENT_NOT_FOUND = 41009;
+    /** 用户绑定的角色不存在 */
+    public static final int USER_ROLE_NOT_FOUND = 41010;
 
     private SysErrorCodes() {
     }
