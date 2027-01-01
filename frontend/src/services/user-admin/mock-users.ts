@@ -22,6 +22,9 @@ import type {
 export { mockDepartmentTree }
 
 const STORAGE_KEY = 'amms-mock-users'
+/** Bumped whenever a new built-in mock account joins SEED_USERS. */
+const SEED_VERSION_KEY = 'amms-mock-users-seed'
+const SEED_VERSION = 2
 const USERNAME_PATTERN = /^[a-z][a-z0-9_.-]{1,31}$/
 const GENDERS: UserGender[] = ['male', 'female', 'unknown']
 const USER_TYPES: UserType[] = ['general', 'auditor', 'administrator']
@@ -81,6 +84,13 @@ const SEED_USERS: StoredUser[] = [
     gender: 'male', status: 1, departmentId: 12, remark: 'IT operations account',
     roleCodes: ['it_ops'], updatedBy: 'system', updatedAt: '2026-12-20T08:15:00', createdAt: '2026-12-20T08:15:00',
   },
+  {
+    id: 5, username: 'superadmin', password: 'super123', nickname: '全功能管理员', englishName: 'Super Administrator',
+    employeeNo: 'S0005', userType: 'administrator', email: 'superadmin@macauskylink.com', phone: '+853 2888 0005',
+    accountValidUntil: null, accountExpired: 0, accountLocked: 0,
+    gender: 'male', status: 1, departmentId: 1, remark: 'Full-access demo account',
+    roleCodes: ['superadmin'], updatedBy: 'system', updatedAt: '2026-12-20T08:20:00', createdAt: '2026-12-20T08:20:00',
+  },
 ]
 
 /** Nicknames used by pre-V9 seed rows; migrated to the bilingual seed on first load. */
@@ -89,6 +99,7 @@ const LEGACY_SEED_NICKNAMES: Record<string, string> = {
   vben: 'Engineer',
   observer: 'Observer',
   itops: 'IT Operations',
+  superadmin: 'Super Administrator',
 }
 
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
@@ -158,18 +169,39 @@ function migrate(users: StoredUser[]): StoredUser[] {
   return migrated
 }
 
+/**
+ * Add built-in accounts introduced after the stored seed was written.
+ * Runs once per seed version so accounts deleted through the UI are not resurrected.
+ */
+function mergeNewSeedUsers(users: StoredUser[]): StoredUser[] {
+  if (Number(localStorage.getItem(SEED_VERSION_KEY) || 0) >= SEED_VERSION) return users
+  let changed = false
+  for (const seed of SEED_USERS) {
+    if (users.some((user) => user.username === seed.username)) continue
+    const nextId = users.reduce((max, user) => Math.max(max, user.id), 0) + 1
+    users.push({ ...clone(seed), id: nextId })
+    changed = true
+  }
+  localStorage.setItem(SEED_VERSION_KEY, String(SEED_VERSION))
+  if (changed) save(users)
+  return users
+}
+
 function load(): StoredUser[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (raw) {
       const parsed = JSON.parse(raw) as unknown
-      if (Array.isArray(parsed) && parsed.length) return migrate(parsed as StoredUser[])
+      if (Array.isArray(parsed) && parsed.length) {
+        return mergeNewSeedUsers(migrate(parsed as StoredUser[]))
+      }
     }
   } catch {
     // Corrupted storage: fall through and reseed.
   }
   const seeded = clone(SEED_USERS)
   save(seeded)
+  localStorage.setItem(SEED_VERSION_KEY, String(SEED_VERSION))
   return seeded
 }
 

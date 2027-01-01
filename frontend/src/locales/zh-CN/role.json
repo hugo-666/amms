@@ -30,5 +30,14 @@
   "saveFailed": "保存角色失败",
   "deleteFailed": "删除角色失败",
   "required": "请输入角色名称及合法的角色编码",
-  "noRoles": "未分配角色"
+  "noRoles": "未分配角色",
+  "refresh": "刷新",
+  "maximize": "全屏",
+  "restore": "退出全屏",
+  "columnSettings": "列设置",
+  "permFilterPlaceholder": "搜索权限标识或名称",
+  "permissionSelected": "已选 {selected} / {total}",
+  "permSelectAll": "全选",
+  "permClear": "清空",
+  "permNoMatch": "没有匹配的权限"
 }

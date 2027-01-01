@@ -55,6 +55,8 @@ const ADMIN_CODES = [
   'system:department:create', 'system:department:update', 'system:department:delete',
   'system:permission:list',
 ]
+/** Full-access demo role: every permission code in the catalog (mock-only, not in V2 seeds). */
+const SUPERADMIN_CODES = [...ALL_CODES]
 const IT_OPS_CODES = [
   'system:user:list', 'system:role:list', 'system:permission:list',
   'system:menu:list', 'system:menu:create', 'system:menu:update', 'system:menu:delete',
@@ -70,6 +72,7 @@ export const MOCK_ACCOUNT_ROLES: Record<string, string> = {
   vben: 'engineer',
   observer: 'observer',
   itops: 'it_ops',
+  superadmin: 'superadmin',
 }
 
 const SEED_ROLES: RoleItem[] = [
@@ -97,6 +100,14 @@ const SEED_ROLES: RoleItem[] = [
     builtin: true,
     userCount: 1,
     permissionCodes: [...IT_OPS_CODES],
+  },
+  {
+    id: 5,
+    code: 'superadmin',
+    name: 'Super Administrator',
+    builtin: true,
+    userCount: 1,
+    permissionCodes: [...SUPERADMIN_CODES],
   },
 ]
 

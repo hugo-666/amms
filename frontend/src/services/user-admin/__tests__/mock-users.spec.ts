@@ -27,9 +27,16 @@ describe('mock user admin', () => {
     expect(it.children.map((node) => node.name)).toContain('IT Operations')
 
     const page = await mockUserPage({})
-    expect(page.total).toBe(4)
-    expect(page.records.map((user) => user.username)).toEqual(['itops', 'observer', 'vben', 'admin'])
+    expect(page.total).toBe(5)
+    expect(page.records.map((user) => user.username)).toEqual(['superadmin', 'itops', 'observer', 'vben', 'admin'])
     expect(page.records[0]).toMatchObject({
+      username: 'superadmin',
+      nickname: '全功能管理员',
+      englishName: 'Super Administrator',
+      roleCodes: ['superadmin'],
+      status: 1,
+    })
+    expect(page.records[1]).toMatchObject({
       departmentName: 'IT Operations',
       gender: 'male',
       status: 1,
@@ -44,6 +51,28 @@ describe('mock user admin', () => {
     })
     expect(page.records[0]).not.toHaveProperty('password')
     expect(page.records[0]).not.toHaveProperty('passwordHash')
+    // The full-access demo account signs in with its seeded role.
+    const superadmin = authenticateMockUser('superadmin', 'super123')
+    expect(superadmin?.username).toBe('superadmin')
+    expect(superadmin?.roleCodes).toEqual(['superadmin'])
+  })
+
+  it('adds the full-access account to stale storage once without resurrecting deleted accounts', async () => {
+    // Simulate a browser that stored users before the superadmin seed existed.
+    const stored = (await mockUserPage({ pageSize: 100 })).records
+    const withoutSuperadmin = stored.filter((user) => user.username !== 'superadmin')
+    localStorage.setItem('amms-mock-users', JSON.stringify(
+      withoutSuperadmin.map((user) => ({ ...user, password: 'x', passwordHash: undefined })),
+    ))
+    localStorage.removeItem('amms-mock-users-seed')
+
+    const merged = await mockUserPage({})
+    expect(merged.total).toBe(5)
+    expect(merged.records.map((user) => user.username)).toContain('superadmin')
+
+    // Deleting it later must not bring it back on the next load.
+    await mockDeleteUser(merged.records.find((user) => user.username === 'superadmin')!.id)
+    expect((await mockUserPage({})).records.map((user) => user.username)).not.toContain('superadmin')
   })
 
   it('filters users by search fields, department descendants and paginates', async () => {
@@ -52,7 +81,7 @@ describe('mock user admin', () => {
     expect((await mockUserPage({ gender: 'female' })).records.map((u) => u.username)).toEqual(['observer'])
     expect((await mockUserPage({ status: 0 })).total).toBe(0)
     expect((await mockUserPage({ remark: 'engineer' })).records.map((u) => u.username)).toEqual(['vben'])
-    expect((await mockUserPage({ createdFrom: '2026-12-20', createdTo: '2026-12-20' })).total).toBe(4)
+    expect((await mockUserPage({ createdFrom: '2026-12-20', createdTo: '2026-12-20' })).total).toBe(5)
     expect((await mockUserPage({ createdFrom: '2026-12-21' })).total).toBe(0)
 
     // Information Technology (4) includes its child IT Operations (12)
@@ -64,8 +93,8 @@ describe('mock user admin', () => {
     ])
 
     const secondPage = await mockUserPage({ page: 2, pageSize: 2 })
-    expect(secondPage.records.map((u) => u.username)).toEqual(['vben', 'admin'])
-    expect(secondPage.total).toBe(4)
+    expect(secondPage.records.map((u) => u.username)).toEqual(['observer', 'vben'])
+    expect(secondPage.total).toBe(5)
   })
 
   it('creates, updates and deletes users with protection rules', async () => {

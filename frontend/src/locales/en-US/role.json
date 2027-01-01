@@ -30,5 +30,14 @@
   "saveFailed": "Failed to save role",
   "deleteFailed": "Failed to delete role",
   "required": "Enter a role name and a valid role code",
-  "noRoles": "No roles assigned"
+  "noRoles": "No roles assigned",
+  "refresh": "Refresh",
+  "maximize": "Fullscreen",
+  "restore": "Exit fullscreen",
+  "columnSettings": "Column settings",
+  "permFilterPlaceholder": "Search permission code or name",
+  "permissionSelected": "{selected} / {total} selected",
+  "permSelectAll": "Select all",
+  "permClear": "Clear",
+  "permNoMatch": "No matching permissions"
 }
