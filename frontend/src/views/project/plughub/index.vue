@@ -49,66 +49,12 @@
           />
         </template>
 
-        <template v-else-if="activeKey === 'table'">
-          <div class="demo-switches">
-            <button
-              type="button"
-              class="demo-switch"
-              :class="{ on: tableBordered }"
-              @click="tableBordered = !tableBordered"
-            >
-              {{ t('plugin.hub.borderToggle') }}
-            </button>
-            <button
-              type="button"
-              class="demo-switch"
-              :class="{ on: tableLoading }"
-              @click="tableLoading = !tableLoading"
-            >
-              {{ t('plugin.hub.loadingToggle') }}
-            </button>
-            <button
-              type="button"
-              class="demo-switch"
-              :class="{ on: tableStriped }"
-              @click="tableStriped = !tableStriped"
-            >
-              {{ t('plugin.hub.stripedToggle') }}
-            </button>
-            <button type="button" class="demo-switch subtle" @click="onImportSample">
-              {{ t('plugin.hub.importSample') }}
-            </button>
-          </div>
-          <SearchPlugin
-            v-show="showSearchCard"
-            v-model="searchModel"
-            :fields="searchFields"
-            @search="onSearch"
-            @reset="onSearchReset"
-          />
-          <TablePlugin
-            v-model:page="tablePage"
-            v-model:page-size="tablePageSize"
-            :title="t('plugin.demo.table.title')"
-            :columns="tableColumns"
-            :data="filteredRows"
-            :loading="tableLoading"
-            :bordered="tableBordered"
-            :striped="tableStriped"
-            :filterable="true"
-            :editable="true"
-            :importable="true"
-            :exportable="true"
-            :search-active="showSearchCard"
-            @search-toggle="showSearchCard = !showSearchCard"
-            @refresh="onRefresh"
-            @selection-change="onSelectionChange"
-            @cell-edit="onCellEdit"
-            @filter-change="onFilterChange"
-            @import="onImportRows"
-            @export="onExportRows"
-          />
-        </template>
+        <TableBuilder
+          v-else-if="activeKey === 'table'"
+          :rows="allRows"
+          :search-fields="searchFields"
+          :base-columns="builderBaseColumns"
+        />
 
         <TreeTablePlugin
           v-else-if="activeKey === 'treeTable'"
@@ -174,7 +120,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { Plug } from 'lucide-vue-next'
@@ -182,20 +128,20 @@ import {
   FlowPlugin,
   FormPlugin,
   SearchPlugin,
-  TablePlugin,
   TreePlugin,
   TreeTablePlugin,
   listPlugins,
 } from '@/plugins'
+import TableBuilder from '@/plugins/components/TableBuilder.vue'
 import type {
   FormField,
   PluginKey,
   SearchField,
-  TableColumn,
   TreeNodeItem,
   TreeRowItem,
   TreeTableColumn,
 } from '@/plugins'
+import type { BuilderColumn } from '@/plugins/utils/table-builder'
 
 const { t } = useI18n()
 
@@ -245,14 +191,12 @@ const appliedFilters = ref<Record<string, unknown>>({})
 
 const onSearch = (values: Record<string, unknown>) => {
   appliedFilters.value = { ...values }
-  tablePage.value = 1
   const count = Object.values(values).filter((value) => value !== '' && value !== null && value !== undefined).length
   ElMessage.success(t('plugin.hub.searchTriggered', { count }))
 }
 
 const onSearchReset = () => {
   appliedFilters.value = {}
-  tablePage.value = 1
   ElMessage.info(t('plugin.hub.searchReset'))
 }
 
@@ -296,96 +240,37 @@ const allRows = ref(
   }),
 )
 
-const filteredRows = computed(() => {
-  const filters = appliedFilters.value
-  const category = String(filters.category ?? '')
-  const color = String(filters.color ?? '')
-  const productName = String(filters.productName ?? '').trim().toLowerCase()
-  return allRows.value.filter((row) => {
-    if (category && row.category !== category) return false
-    if (color && row.color !== color) return false
-    if (productName && !row.product.toLowerCase().includes(productName)) return false
-    return true
-  })
-})
-
 const categoryOptions = searchFields.value[0].options ?? []
 const colorOptions = searchFields.value[2].options ?? []
 
-const tableColumns = computed<TableColumn[]>(() => [
-  { prop: 'name', label: t('plugin.demo.table.colName'), minWidth: 130, sortable: true, ellipsis: true, editable: true },
+const builderBaseColumns = computed<BuilderColumn[]>(() => [
+  {
+    prop: 'name', label: t('plugin.demo.table.colName'), minWidth: 130,
+    visible: true, sortable: true, editable: true, editType: 'input', ellipsis: true,
+  },
   {
     prop: 'category', label: t('plugin.demo.table.colCategory'), minWidth: 120,
-    sortable: true, filterable: true, editable: true, editType: 'select', options: categoryOptions,
+    visible: true, sortable: true, filterable: true, editable: true,
+    editType: 'select', options: categoryOptions,
   },
   {
     prop: 'color', label: t('plugin.demo.table.colColor'), minWidth: 110,
-    filterable: true, editable: true, editType: 'select', options: colorOptions,
+    visible: true, filterable: true, editable: true,
+    editType: 'select', options: colorOptions,
   },
-  { prop: 'product', label: t('plugin.demo.table.colProduct'), minWidth: 200, ellipsis: true, editable: true },
+  {
+    prop: 'product', label: t('plugin.demo.table.colProduct'), minWidth: 200,
+    visible: true, editable: true, editType: 'input', ellipsis: true,
+  },
   {
     prop: 'price', label: t('plugin.demo.table.colPrice'), minWidth: 110, align: 'right',
-    sortable: true, editable: true, editType: 'number',
-    formatter: (_row, value) => Number(value).toFixed(2),
+    visible: true, sortable: true, editable: true, editType: 'number',
   },
-  { prop: 'date', label: t('plugin.demo.table.colDate'), minWidth: 170, sortable: true, filterable: true },
+  {
+    prop: 'date', label: t('plugin.demo.table.colDate'), minWidth: 170,
+    visible: true, sortable: true, filterable: true,
+  },
 ])
-
-const showSearchCard = ref(true)
-const tablePage = ref(1)
-const tablePageSize = ref(10)
-const tableLoading = ref(false)
-const tableBordered = ref(false)
-const tableStriped = ref(false)
-let refreshTimer: ReturnType<typeof setTimeout> | undefined
-
-const onRefresh = () => {
-  tableLoading.value = true
-  if (refreshTimer) clearTimeout(refreshTimer)
-  refreshTimer = setTimeout(() => {
-    tableLoading.value = false
-    ElMessage.success(t('plugin.hub.refreshed'))
-  }, 500)
-}
-
-const onSelectionChange = (rows: Record<string, any>[]) => {
-  if (rows.length > 0) ElMessage.info(t('plugin.hub.selectedRows', { count: rows.length }))
-}
-
-const onCellEdit = (payload: { prop: string; value: unknown }) => {
-  ElMessage.success(t('plugin.hub.cellEdited', { prop: payload.prop, value: payload.value }))
-}
-
-const onFilterChange = (filters: Record<string, string[]>) => {
-  const count = Object.values(filters).filter((values) => values.length > 0).length
-  if (count > 0) ElMessage.info(t('plugin.hub.tableFiltered', { count }))
-}
-
-const onImportRows = (rows: Record<string, any>[]) => {
-  allRows.value = [...rows, ...allRows.value]
-  ElMessage.success(t('plugin.table.imported', { count: rows.length }))
-}
-
-const onExportRows = (rows: Record<string, any>[]) => {
-  ElMessage.success(t('plugin.hub.tableExported', { count: rows.length }))
-}
-
-const onImportSample = () => {
-  const nextId = Math.max(...allRows.value.map((row) => Number(row.id) || 0)) + 1
-  allRows.value = [
-    {
-      id: nextId,
-      name: NAMES[nextId % NAMES.length],
-      category: CATEGORIES[nextId % CATEGORIES.length],
-      color: COLORS[nextId % COLORS.length],
-      product: PRODUCTS[nextId % PRODUCTS.length],
-      price: Number((100 + ((nextId * 37) % 900)).toFixed(2)),
-      date: '2026-01-01 09:00:00',
-    },
-    ...allRows.value,
-  ]
-  ElMessage.success(t('plugin.hub.importSampleDone'))
-}
 
 // ── Demo data: tree table ──────────────────────────────────────────────────
 const TREE_TABLE_I18N = 'plugin.demo.treeTable'
@@ -456,10 +341,6 @@ const onTreeAddChild = (row: TreeRowItem) => ElMessage.info(t('plugin.hub.addRow
 const onTreeEdit = (row: TreeRowItem) => ElMessage.info(t('plugin.hub.editRow', { label: row.title }))
 const onTreeRemove = (row: TreeRowItem) => ElMessage.info(t('plugin.hub.deleteRow', { label: row.title }))
 const onTreeRefresh = () => ElMessage.success(t('plugin.hub.refreshed'))
-
-onBeforeUnmount(() => {
-  if (refreshTimer) clearTimeout(refreshTimer)
-})
 
 // ── Demo data: flow ────────────────────────────────────────────────────────
 const flowOpinion = ref('')
@@ -759,38 +640,6 @@ const onTreeSelect = (node: TreeNodeItem | null) => {
   flex-direction: column;
   gap: 14px;
   min-width: 0;
-}
-
-.demo-switches {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  padding: 0 2px;
-}
-
-.demo-switch {
-  padding: 8px 22px;
-  border: 1px solid var(--amms-primary);
-  border-radius: 8px;
-  background: var(--amms-primary);
-  color: #ffffff;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: opacity 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
-
-  &:hover {
-    opacity: 0.9;
-  }
-
-  &.on {
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--amms-primary) 24%, transparent);
-  }
-
-  &.subtle {
-    background: color-mix(in srgb, var(--amms-primary) 12%, var(--amms-pref-panel));
-    color: var(--amms-primary);
-  }
 }
 
 .tree-stage {

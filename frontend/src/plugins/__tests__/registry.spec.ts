@@ -6,7 +6,7 @@ import type { PluginKey } from '../types'
 const EXPECTED_KEYS: PluginKey[] = ['search', 'table', 'treeTable', 'flow', 'form', 'tree']
 
 describe('plugin registry', () => {
-  it('registers the five built-in plugins in display order', () => {
+  it('registers the six built-in plugins in display order', () => {
     const plugins = listPlugins()
     expect(plugins.map((plugin) => plugin.key)).toEqual(EXPECTED_KEYS)
 
@@ -41,7 +41,15 @@ describe('plugin registry', () => {
     const settingKeys = table!.settings.map((setting) => setting.key)
     expect(settingKeys).toContain('columns')
     expect(settingKeys).toContain('showSelection')
-    expect(table!.defaultProps).toMatchObject({ showSelection: true, showIndex: true, pageSize: 10 })
+    expect(settingKeys).toContain('useSearch')
+    // every table feature is opt-in unless explicitly enabled by page settings
+    expect(table!.defaultProps).toMatchObject({
+      showSelection: false,
+      showIndex: false,
+      paginate: false,
+      useSearch: false,
+      pageSize: 10,
+    })
   })
 
   it('returns undefined for an unknown key and resolves merged props', () => {
@@ -51,6 +59,10 @@ describe('plugin registry', () => {
     expect(merged).toMatchObject({ maxVisible: 5, collapsible: true, extra: true })
 
     const defaults = resolvePluginProps('table')
-    expect(defaults).toMatchObject({ page: 1, pageSize: 10, paginate: true })
+    expect(defaults).toMatchObject({ page: 1, pageSize: 10, paginate: false })
+    expect(resolvePluginProps('table', { paginate: true, useSearch: true })).toMatchObject({
+      paginate: true,
+      useSearch: true,
+    })
   })
 })

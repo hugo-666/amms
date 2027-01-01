@@ -3,10 +3,31 @@ export { default as PluginRenderer } from './PluginRenderer.vue'
 export { default as PluginCard } from './components/PluginCard.vue'
 export { default as SearchPlugin } from './components/SearchPlugin.vue'
 export { default as TablePlugin } from './components/TablePlugin.vue'
+export { default as TableBuilder } from './components/TableBuilder.vue'
 export { default as TreeTablePlugin } from './components/TreeTablePlugin.vue'
 export { default as FlowPlugin } from './components/FlowPlugin.vue'
 export { default as FormPlugin } from './components/FormPlugin.vue'
 export { default as TreePlugin } from './components/TreePlugin.vue'
+export {
+  TABLE_FEATURE_KEYS,
+  INDEX_COL,
+  emptyFeatures,
+  createBuilderState,
+  enabledSearchFields,
+  toTableColumns,
+  buildTableLayout,
+  formatLayoutCode,
+  formatLayoutVue,
+  parseLayoutCode,
+  applyLayoutToBuilder,
+} from './utils/table-builder'
+export type {
+  TableFeatureKey,
+  TableFeatures,
+  BuilderColumn,
+  TableBuilderState,
+  BuildLayoutOptions,
+} from './utils/table-builder'
 export {
   listPlugins,
   getPlugin,
@@ -24,4 +45,6 @@ export type {
   FormField,
   FormFieldType,
   TreeNodeItem,
+  TreeRowItem,
+  TreeTableColumn,
 } from './types'

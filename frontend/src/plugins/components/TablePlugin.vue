@@ -1,24 +1,30 @@
 <template>
   <PluginCard
     class="table-plugin"
-    :class="{ 'is-segmented': segmented, 'is-bordered': bordered, 'is-striped': striped }"
+    :class="{
+      'is-segmented': segmented,
+      'is-bordered': bordered,
+      'is-striped': striped,
+      'is-no-header': !(title || (showToolbar && hasToolbarActions)),
+      'is-no-footer': !(showTotal || showPageSize || paginate),
+    }"
     :fullscreen="fullscreen"
     no-padding
   >
-    <template v-if="title || showToolbar" #title>
+    <template v-if="title || hasToolbarActions" #title>
       <span class="table-title">{{ title }}</span>
     </template>
-    <template v-if="showToolbar" #actions>
+    <template v-if="showToolbar && hasToolbarActions" #actions>
       <el-button v-if="importable" type="primary" size="small" :icon="Upload" @click="triggerImport">
         {{ t('plugin.table.import') }}
       </el-button>
       <el-button v-if="exportable" type="primary" size="small" :icon="Download" @click="onExport">
         {{ t('plugin.table.export') }}
       </el-button>
-      <el-tooltip :content="t('plugin.table.search')" placement="top">
+      <el-tooltip v-if="useSearch" :content="t('plugin.table.search')" placement="top">
         <button
           type="button"
-          class="tool-btn"
+          class="tool-btn search-tool-btn"
           :class="{ active: searchActive }"
           :aria-label="t('plugin.table.search')"
           @click="emit('searchToggle')"
@@ -26,7 +32,11 @@
           <el-icon><Search /></el-icon>
         </button>
       </el-tooltip>
-      <el-tooltip v-if="filterable" :content="t('plugin.table.clearFilter')" placement="top">
+      <el-tooltip
+        v-if="showClearFilter && filterable"
+        :content="t('plugin.table.clearFilter')"
+        placement="top"
+      >
         <button
           type="button"
           class="tool-btn"
@@ -37,7 +47,7 @@
           <el-icon><ListFilter /></el-icon>
         </button>
       </el-tooltip>
-      <el-tooltip :content="t('plugin.table.refresh')" placement="top">
+      <el-tooltip v-if="refreshable" :content="t('plugin.table.refresh')" placement="top">
         <button
           type="button"
           class="tool-btn"
@@ -48,6 +58,7 @@
         </button>
       </el-tooltip>
       <el-tooltip
+        v-if="fullscreenable"
         :content="fullscreen ? t('plugin.table.exitFullscreen') : t('plugin.table.fullscreen')"
         placement="top"
       >
@@ -61,6 +72,7 @@
         </button>
       </el-tooltip>
       <el-popover
+        v-if="showColumnSettings"
         v-model:visible="settingsOpen"
         placement="bottom-end"
         :width="300"
@@ -101,6 +113,7 @@
               <el-icon class="col-grip"><GripVertical /></el-icon>
               <span class="col-name">{{ labelOf(prop) }}</span>
               <button
+                v-if="fixable"
                 type="button"
                 class="col-pin"
                 :class="{ pinned: draftFixed[prop] === 'left' }"
@@ -111,6 +124,7 @@
                 <el-icon><ArrowLeftToLine /></el-icon>
               </button>
               <button
+                v-if="fixable"
                 type="button"
                 class="col-pin"
                 :class="{ pinned: draftFixed[prop] === 'right' }"
@@ -172,7 +186,7 @@
             :min-width="item.column.minWidth"
             :align="item.column.align"
             :fixed="item.fixed"
-            :sortable="item.column.sortable ? 'custom' : false"
+            :sortable="sortable && item.column.sortable ? 'custom' : false"
             :show-overflow-tooltip="item.column.ellipsis && !isColumnEditing(item.column.prop)"
           >
             <template v-if="filterable && item.column.filterable" #header>
@@ -307,11 +321,14 @@
       @change="onImportFile"
     />
 
-    <template #footer>
+    <template v-if="showTotal || showPageSize || paginate" #footer>
       <div class="table-footer">
         <div class="footer-left">
-          <span class="total-text">{{ t('plugin.table.total', { total: totalCount }) }}</span>
+          <span v-if="showTotal" class="total-text">
+            {{ t('plugin.table.total', { total: totalCount }) }}
+          </span>
           <el-select
+            v-if="showPageSize"
             :model-value="pageSize"
             size="small"
             class="page-size-select"
@@ -325,7 +342,7 @@
             />
           </el-select>
           <button
-            v-if="hasActiveFilters"
+            v-if="showClearFilter && filterable && hasActiveFilters"
             type="button"
             class="link primary"
             @click="clearAllFilters"
@@ -334,6 +351,7 @@
           </button>
         </div>
         <el-pagination
+          v-if="paginate"
           :current-page="page"
           :page-size="pageSize"
           :total="totalCount"
@@ -391,7 +409,19 @@ const props = withDefaults(
     pageSize?: number
     pageSizes?: number[]
     searchActive?: boolean
+    useSearch?: boolean
+    searchTarget?: string
     paginate?: boolean
+    showTotal?: boolean
+    showPageSize?: boolean
+    sortable?: boolean
+    fixable?: boolean
+    showClearFilter?: boolean
+    refreshable?: boolean
+    fullscreenable?: boolean
+    showColumnSettings?: boolean
+    columnOrder?: string[]
+    hiddenColumns?: string[]
     rowKey?: string
     bordered?: boolean
     striped?: boolean
@@ -407,18 +437,30 @@ const props = withDefaults(
     data: () => [],
     total: null,
     loading: false,
-    showSelection: true,
-    showIndex: true,
-    showToolbar: true,
+    showSelection: false,
+    showIndex: false,
+    showToolbar: false,
     page: 1,
     pageSize: 10,
     pageSizes: () => [10, 20, 50, 100],
     searchActive: false,
-    paginate: true,
+    useSearch: false,
+    searchTarget: '',
+    paginate: false,
+    showTotal: false,
+    showPageSize: false,
+    sortable: false,
+    fixable: false,
+    showClearFilter: false,
+    refreshable: false,
+    fullscreenable: false,
+    showColumnSettings: false,
+    columnOrder: () => [],
+    hiddenColumns: () => [],
     rowKey: 'id',
     bordered: false,
     striped: false,
-    segmented: true,
+    segmented: false,
     filterable: false,
     editable: false,
     importable: false,
@@ -440,6 +482,17 @@ const emit = defineEmits<{
   import: [rows: Row[]]
   export: [rows: Row[]]
 }>()
+
+const hasToolbarActions = computed(
+  () =>
+    props.importable ||
+    props.exportable ||
+    props.useSearch ||
+    (props.showClearFilter && props.filterable) ||
+    props.refreshable ||
+    props.fullscreenable ||
+    props.showColumnSettings,
+)
 
 // ── Data, sorting, filtering, pagination ───────────────────────────────────
 const rows = ref<Row[]>([...props.data])
@@ -534,8 +587,14 @@ const defaultFixedOf = (prop: string): 'left' | 'right' | undefined => {
   return undefined
 }
 
-const columnOrder = ref<string[]>(allColumnProps.value)
-const hidden = ref<string[]>([])
+const orderedFromProps = (props.columnOrder ?? []).filter((prop) => allColumnProps.value.includes(prop))
+const activeOrder = ref<string[]>([
+  ...orderedFromProps,
+  ...allColumnProps.value.filter((prop) => !orderedFromProps.includes(prop)),
+])
+const hidden = ref<string[]>(
+  (props.hiddenColumns ?? []).filter((prop) => allColumnProps.value.includes(prop)),
+)
 const fixedMap = reactive<Record<string, 'left' | 'right' | undefined>>(
   Object.fromEntries(allColumnProps.value.map((prop) => [prop, defaultFixedOf(prop)])),
 )
@@ -545,8 +604,13 @@ const draftVisible = reactive<Record<string, boolean>>({})
 const draftFixed = reactive<Record<string, 'left' | 'right' | undefined>>({})
 
 watch(allColumnProps, (validProps) => {
-  const kept = columnOrder.value.filter((prop) => validProps.includes(prop))
-  columnOrder.value = [...kept, ...validProps.filter((prop) => !kept.includes(prop))]
+  const kept = activeOrder.value.filter((prop) => validProps.includes(prop))
+  const added = validProps.filter((prop) => !kept.includes(prop))
+  if (added.includes(INDEX_COL)) {
+    activeOrder.value = [INDEX_COL, ...kept, ...added.filter((prop) => prop !== INDEX_COL)]
+  } else {
+    activeOrder.value = [...kept, ...added]
+  }
   hidden.value = hidden.value.filter((prop) => validProps.includes(prop))
   for (const prop of Object.keys(fixedMap)) {
     if (!validProps.includes(prop)) delete fixedMap[prop]
@@ -556,9 +620,24 @@ watch(allColumnProps, (validProps) => {
   }
 })
 
+watch(
+  () => [props.columnOrder, props.hiddenColumns],
+  () => {
+    const valid = allColumnProps.value
+    const ordered = (props.columnOrder ?? []).filter((prop) => valid.includes(prop))
+    activeOrder.value = [
+      ...ordered,
+      ...valid.filter((prop) => !ordered.includes(prop)),
+    ]
+    hidden.value = (props.hiddenColumns ?? []).filter((prop) => valid.includes(prop))
+    for (const prop of valid) fixedMap[prop] = defaultFixedOf(prop)
+  },
+  { deep: true },
+)
+
 const initDraft = () => {
-  draftOrder.value = [...columnOrder.value]
-  for (const prop of columnOrder.value) {
+  draftOrder.value = [...activeOrder.value]
+  for (const prop of activeOrder.value) {
     draftVisible[prop] = !hidden.value.includes(prop)
     draftFixed[prop] = fixedMap[prop]
   }
@@ -598,7 +677,7 @@ const resetDraft = () => {
   }
 }
 const applyDraft = () => {
-  columnOrder.value = [...draftOrder.value]
+  activeOrder.value = [...draftOrder.value]
   hidden.value = draftOrder.value.filter((prop) => !draftVisible[prop])
   for (const prop of draftOrder.value) fixedMap[prop] = draftFixed[prop]
   settingsOpen.value = false
@@ -613,12 +692,13 @@ interface RenderedColumn {
 }
 const renderedColumns = computed<RenderedColumn[]>(() => {
   const rank = (fixed?: 'left' | 'right') => (fixed === 'left' ? 0 : fixed === 'right' ? 2 : 1)
-  const ordered = columnOrder.value
+  const fixedOf = (prop: string) => (props.fixable ? fixedMap[prop] : undefined)
+  const ordered = activeOrder.value
     .filter((prop) => !hidden.value.includes(prop))
     .map((prop): RenderedColumn | null => {
-      if (prop === INDEX_COL) return { key: prop, kind: 'index', prop, fixed: fixedMap[prop] }
+      if (prop === INDEX_COL) return { key: prop, kind: 'index', prop, fixed: fixedOf(prop) }
       const column = props.columns.find((item) => item.prop === prop)
-      return column ? { key: prop, kind: 'data', prop, column, fixed: fixedMap[prop] } : null
+      return column ? { key: prop, kind: 'data', prop, column, fixed: fixedOf(prop) } : null
     })
     .filter((item): item is RenderedColumn => !!item)
     .sort((a, b) => rank(a.fixed) - rank(b.fixed))
@@ -729,6 +809,11 @@ defineExpose({
     flex-direction: column;
   }
 
+  &.is-no-header :deep(.plugin-card-header),
+  &.is-no-footer :deep(.plugin-card-footer) {
+    display: none;
+  }
+
   &.is-fullscreen :deep(.plugin-card-body) {
     overflow: auto;
   }
@@ -762,6 +847,20 @@ defineExpose({
     color: #ffffff;
     background: var(--amms-primary);
     border-color: var(--amms-primary);
+  }
+}
+
+.search-tool-btn {
+  background: var(--amms-primary);
+  border-color: var(--amms-primary);
+  color: #ffffff;
+  font-size: 16px;
+
+  &:hover,
+  &.active {
+    background: var(--amms-primary-hover);
+    border-color: var(--amms-primary-hover);
+    color: #ffffff;
   }
 }
 
