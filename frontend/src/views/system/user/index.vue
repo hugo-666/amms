@@ -1007,6 +1007,11 @@ onBeforeUnmount(() => {
     background: color-mix(in srgb, var(--amms-primary) 12%, transparent);
     color: var(--amms-primary);
     font-weight: 500;
+
+    // Element Plus wraps labels in .el-text, which carries its own text color.
+    .el-tree-node__label {
+      color: inherit;
+    }
   }
 }
 

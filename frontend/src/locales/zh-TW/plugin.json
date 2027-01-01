@@ -381,7 +381,12 @@
     "saveFailed": "儲存草稿失敗",
     "publishFailed": "發佈失敗",
     "rollbackFailed": "回滾失敗",
-    "fromModule": "來自模組"
+    "fromModule": "來自模組",
+    "searchPlaceholder": "搜尋頁面",
+    "ungrouped": "未分組",
+    "collapse": "收起",
+    "expand": "展開",
+    "resizeList": "拖曳調整頁面列表寬度"
   },
   "menuSettings": {
     "title": "選單與權限設定",

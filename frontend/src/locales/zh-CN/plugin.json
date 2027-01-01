@@ -381,7 +381,12 @@
     "saveFailed": "保存草稿失败",
     "publishFailed": "发布失败",
     "rollbackFailed": "回滚失败",
-    "fromModule": "来自模块"
+    "fromModule": "来自模块",
+    "searchPlaceholder": "搜索页面",
+    "ungrouped": "未分组",
+    "collapse": "收起",
+    "expand": "展开",
+    "resizeList": "拖动调整页面列表宽度"
   },
   "menuSettings": {
     "title": "菜单与权限设置",

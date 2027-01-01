@@ -381,7 +381,12 @@
     "saveFailed": "Failed to save draft",
     "publishFailed": "Failed to publish page",
     "rollbackFailed": "Failed to rollback",
-    "fromModule": "From module"
+    "fromModule": "From module",
+    "searchPlaceholder": "Search pages",
+    "ungrouped": "Other",
+    "collapse": "Collapse",
+    "expand": "Expand",
+    "resizeList": "Drag to resize the page list"
   },
   "menuSettings": {
     "title": "Menu & permission settings",

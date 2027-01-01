@@ -1,39 +1,61 @@
 <template>
   <div class="page-settings">
-    <BuilderCard
-      :title="t('plugin.pageSettings.pageList')"
-      :description="t('plugin.pageSettings.pageListDesc')"
-      class="page-list-card"
+    <aside
+      v-show="!listCollapsed"
+      ref="listCardRef"
+      class="page-tree-card"
+      :style="{ width: `${listWidth}px` }"
     >
-      <div class="page-list">
-        <button
-          v-for="item in pages"
-          :key="item.id"
-          type="button"
-          class="page-item"
-          :class="{ active: selectedId === item.id, disabled: item.builtin }"
-          @click="selectPage(item)"
-        >
-          <span class="page-item-name">{{ item.name }}</span>
-          <code class="page-item-code">{{ item.code }}</code>
-          <el-tag v-if="item.source === 'module'" size="small" type="primary" effect="plain">
-            {{ t('plugin.pageSettings.fromModule') }}
-          </el-tag>
-          <el-tag v-else-if="item.builtin" size="small" type="info" effect="plain">
-            {{ t('plugin.pageSettings.builtin') }}
-          </el-tag>
-          <el-tag v-else-if="item.version > item.publishedVersion" size="small" type="warning" effect="plain">
-            {{ t('plugin.pageSettings.draft') }}
-          </el-tag>
-          <el-tag v-else-if="item.status === 'published'" size="small" type="success" effect="plain">
-            {{ t('plugin.pageSettings.published') }}
-          </el-tag>
-          <el-tag v-else size="small" type="info" effect="plain">
-            {{ t('plugin.pageSettings.unpublished') }}
-          </el-tag>
-        </button>
+      <div class="page-tree-head">
+        <span class="page-tree-title">{{ t('plugin.pageSettings.pageList') }}</span>
       </div>
-    </BuilderCard>
+      <div class="page-tree-body">
+        <el-input
+          v-model="keyword"
+          class="page-tree-search"
+          :placeholder="t('plugin.pageSettings.searchPlaceholder')"
+          :prefix-icon="Search"
+          clearable
+        />
+        <el-tree
+          ref="treeRef"
+          class="page-tree"
+          :data="treeData"
+          :props="treeProps"
+          node-key="key"
+          default-expand-all
+          highlight-current
+          :filter-node-method="filterNode"
+          @node-click="onNodeClick"
+        />
+      </div>
+      <button
+        type="button"
+        class="page-tree-collapse"
+        :title="t('plugin.pageSettings.collapse')"
+        :aria-label="t('plugin.pageSettings.collapse')"
+        @click="listCollapsed = true"
+      >
+        <ChevronLeft :size="14" />
+      </button>
+      <div
+        class="page-tree-resizer"
+        role="separator"
+        aria-orientation="vertical"
+        :aria-label="t('plugin.pageSettings.resizeList')"
+        @mousedown="startListResize"
+      />
+    </aside>
+    <button
+      v-show="listCollapsed"
+      type="button"
+      class="page-tree-expand"
+      :title="t('plugin.pageSettings.expand')"
+      :aria-label="t('plugin.pageSettings.expand')"
+      @click="listCollapsed = false"
+    >
+      <ChevronRight :size="14" />
+    </button>
 
     <div v-if="selected" class="settings-main">
       <BuilderCard :title="selected.name" :description="t('plugin.pageSettings.ruleDesc')">
@@ -119,20 +141,33 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
-import { Clock, FileText, Upload, View } from 'lucide-vue-next'
+import { ChevronLeft, ChevronRight, Clock, FileText, Search, Upload, View } from 'lucide-vue-next'
 import BuilderCard from '@/plugins/components/BuilderCard.vue'
 import TableBuilder from '@/plugins/components/TableBuilder.vue'
 import type { TableDisplayRules } from '@/plugins/utils/table-builder'
 import { pageConfigService } from '@/services/page-config'
-import type { PageItem, PageLayout, PageVersionItem, PresetItem } from '@/types/page-config'
+import type { MenuNode, PageItem, PageLayout, PageVersionItem, PresetItem } from '@/types/page-config'
 
-const { t } = useI18n()
+interface PageTreeNode {
+  key: string
+  label: string
+  code: string | null
+  pageId: number | null
+  children?: PageTreeNode[]
+}
+
+const LIST_WIDTH_KEY = 'amms-page-list-width'
+const LIST_MIN_WIDTH = 200
+const LIST_MAX_WIDTH = 420
+
+const { t, te } = useI18n()
 const router = useRouter()
 
+const menus = ref<MenuNode[]>([])
 const pages = ref<PageItem[]>([])
 const presets = ref<PresetItem[]>([])
 const versions = ref<PageVersionItem[]>([])
@@ -141,6 +176,77 @@ const presetId = ref<number | null>(null)
 const versionsOpen = ref(false)
 const builderRef = ref<{ getRules: () => TableDisplayRules; setRules: (r: TableDisplayRules) => void } | null>(null)
 
+const keyword = ref('')
+const listCollapsed = ref(false)
+const listCardRef = ref<HTMLElement | null>(null)
+const treeRef = ref<{
+  filter: (value: string) => void
+  setCurrentKey: (key: string | null, shouldAutoExpandParent?: boolean) => void
+} | null>(null)
+const listWidth = ref(loadStoredWidth() ?? 240)
+const hasStoredWidth = loadStoredWidth() !== null
+let listResizeStartX = 0
+let listResizeStartWidth = 0
+let measureCanvas: HTMLCanvasElement | null = null
+
+const treeProps = { label: 'label', children: 'children' }
+const pageKey = (id: number): string => `page-${id}`
+
+/** Resolve a menu label in the active UI language, falling back to its stored name. */
+function menuLabel(menu: MenuNode): string {
+  if (menu.i18nKey) {
+    const key = `menu.${menu.i18nKey}`
+    if (te(key)) return t(key)
+  }
+  return menu.name
+}
+
+const treeData = computed<PageTreeNode[]>(() => {
+  const byMenuId = new Map<number, PageItem>()
+  for (const page of pages.value) {
+    if (page.menuId != null) byMenuId.set(page.menuId, page)
+  }
+  const byCode = new Map(pages.value.map((page) => [page.code, page]))
+  const linked = new Set<number>()
+
+  const build = (nodes: MenuNode[]): PageTreeNode[] => {
+    const result: PageTreeNode[] = []
+    for (const menu of nodes) {
+      const page = byMenuId.get(menu.id) ?? byCode.get(menu.code)
+      if (page) linked.add(page.id)
+      const children = build(menu.children ?? [])
+      if (!page && !children.length) continue
+      result.push({
+        key: page ? pageKey(page.id) : `menu-${menu.id}`,
+        label: menuLabel(menu),
+        code: menu.code,
+        pageId: page ? page.id : null,
+        ...(children.length ? { children } : {}),
+      })
+    }
+    return result
+  }
+
+  const roots = build(menus.value)
+  const orphans = pages.value.filter((page) => !linked.has(page.id))
+  if (orphans.length) {
+    roots.push({
+      key: 'ungrouped',
+      label: t('plugin.pageSettings.ungrouped'),
+      code: null,
+      pageId: null,
+      children: orphans.map((page) => ({
+        key: pageKey(page.id),
+        label: page.name,
+        code: page.code,
+        pageId: page.id,
+      })),
+    })
+  }
+  return roots
+})
+
+const selectedKey = computed(() => (selectedId.value != null ? pageKey(selectedId.value) : null))
 const selected = computed(() => pages.value.find((item) => item.id === selectedId.value) ?? null)
 
 const builderColumns = computed(() => [
@@ -162,6 +268,117 @@ const demoRows = Array.from({ length: 24 }, (_, index) => ({
   date: `2026-01-${String((index % 28) + 1).padStart(2, '0')} 09:00:00`,
 }))
 
+function loadStoredWidth(): number | null {
+  try {
+    const raw = localStorage.getItem(LIST_WIDTH_KEY)
+    if (!raw) return null
+    const parsed = Number(raw)
+    if (!Number.isFinite(parsed)) return null
+    return Math.min(LIST_MAX_WIDTH, Math.max(LIST_MIN_WIDTH, Math.round(parsed)))
+  } catch {
+    return null
+  }
+}
+
+function measureTextWidth(text: string, font: string): number {
+  if (!measureCanvas) measureCanvas = document.createElement('canvas')
+  const ctx = measureCanvas.getContext('2d')
+  if (!ctx) return text.length * 8
+  ctx.font = font
+  return ctx.measureText(text).width
+}
+
+/** Default panel width that fits the longest menu label without truncation. */
+function computeListWidth(nodes: PageTreeNode[]): number {
+  const font = '13px "Helvetica Neue", Helvetica, "PingFang SC", "Microsoft YaHei", Arial, sans-serif'
+  let max = 0
+  const walk = (list: PageTreeNode[], depth: number): void => {
+    for (const node of list) {
+      // depth indent + expand caret + label, then card paddings / scrollbar allowance.
+      const content = depth * 18 + 26 + measureTextWidth(node.label, font)
+      max = Math.max(max, content)
+      if (node.children?.length) walk(node.children, depth + 1)
+    }
+  }
+  walk(nodes, 0)
+  return Math.round(Math.min(LIST_MAX_WIDTH, Math.max(LIST_MIN_WIDTH, max + 44)))
+}
+
+/** Measure rendered labels (scrollWidth includes the ellipsized remainder) so nothing is clipped. */
+function measureListWidthFromDom(): number | null {
+  const card = listCardRef.value
+  if (!card) return null
+  const cardRect = card.getBoundingClientRect()
+  if (cardRect.width <= 0) return null
+  const labels = card.querySelectorAll<HTMLElement>('.page-tree .el-tree-node__label')
+  if (!labels.length) return null
+  let required = 0
+  labels.forEach((label) => {
+    const rect = label.getBoundingClientRect()
+    if (rect.width <= 0) return
+    required = Math.max(required, rect.left - cardRect.left + label.scrollWidth)
+  })
+  if (required <= 0) return null
+  // .page-tree-body right padding (12) + card border (1) + room for the tree scrollbar (14)
+  return Math.round(Math.min(LIST_MAX_WIDTH, Math.max(LIST_MIN_WIDTH, required + 27)))
+}
+
+async function applyDefaultListWidth(): Promise<void> {
+  listWidth.value = computeListWidth(treeData.value)
+  await nextTick()
+  await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+  const measured = measureListWidthFromDom()
+  if (measured != null) listWidth.value = measured
+}
+
+function onListResizeMove(event: MouseEvent): void {
+  const next = listResizeStartWidth + event.clientX - listResizeStartX
+  listWidth.value = Math.round(Math.min(LIST_MAX_WIDTH, Math.max(LIST_MIN_WIDTH, next)))
+}
+
+function stopListResize(): void {
+  document.removeEventListener('mousemove', onListResizeMove)
+  document.removeEventListener('mouseup', stopListResize)
+  document.body.classList.remove('is-resizing-page-list')
+  try {
+    localStorage.setItem(LIST_WIDTH_KEY, String(listWidth.value))
+  } catch {
+    // Storage may be unavailable (private mode); resizing still works for this session.
+  }
+}
+
+function startListResize(event: MouseEvent): void {
+  event.preventDefault()
+  listResizeStartX = event.clientX
+  listResizeStartWidth = listWidth.value
+  document.addEventListener('mousemove', onListResizeMove)
+  document.addEventListener('mouseup', stopListResize)
+  document.body.classList.add('is-resizing-page-list')
+}
+
+const filterNode = (value: string, data: Record<string, unknown>): boolean => {
+  const term = value.trim().toLowerCase()
+  if (!term) return true
+  return (
+    String(data.label ?? '').toLowerCase().includes(term) ||
+    String(data.code ?? '').toLowerCase().includes(term)
+  )
+}
+
+watch(keyword, (value) => {
+  treeRef.value?.filter(value.trim())
+})
+
+function onNodeClick(data: PageTreeNode): void {
+  if (data.pageId == null) {
+    // Directory node: keep the highlight on the current page without re-expanding the toggled directory.
+    void nextTick(() => treeRef.value?.setCurrentKey(selectedKey.value, false))
+    return
+  }
+  const page = pages.value.find((item) => item.id === data.pageId)
+  if (page) void selectPage(page)
+}
+
 function parseLayout(json: string | null): PageLayout {
   if (!json) return { items: [] }
   try {
@@ -179,16 +396,22 @@ function tableRulesOf(page: PageItem): TableDisplayRules | null {
 
 async function load(): Promise<void> {
   try {
-    const [nextPages, nextPresets] = await Promise.all([
+    const [nextPages, nextPresets, nextMenus] = await Promise.all([
       pageConfigService.pageList(),
       pageConfigService.presetList('table'),
+      pageConfigService.menuTree().catch(() => [] as MenuNode[]),
     ])
+    menus.value = nextMenus
     pages.value = nextPages
     presets.value = nextPresets
     if (!selectedId.value || !nextPages.some((item) => item.id === selectedId.value)) {
       const first = nextPages.find((item) => !item.builtin) ?? nextPages[0]
       if (first) await selectPage(first)
     }
+    await nextTick()
+    if (!hasStoredWidth && treeData.value.length) await applyDefaultListWidth()
+    if (keyword.value) treeRef.value?.filter(keyword.value.trim())
+    treeRef.value?.setCurrentKey(selectedKey.value)
   } catch {
     ElMessage.error(t('plugin.pageSettings.loadFailed'))
   }
@@ -198,8 +421,9 @@ async function selectPage(page: PageItem): Promise<void> {
   selectedId.value = page.id
   const rules = tableRulesOf(page)
   presetId.value = rules ? (parseLayout(page.layoutJson).items[0]?.presetId ?? null) : null
+  await nextTick()
+  treeRef.value?.setCurrentKey(pageKey(page.id))
   if (rules) {
-    await nextTick()
     builderRef.value?.setRules(rules)
   }
 }
@@ -273,71 +497,177 @@ function formatTime(value: string): string {
 }
 
 onMounted(() => void load())
+
+onBeforeUnmount(() => {
+  stopListResize()
+})
 </script>
 
 <style scoped lang="scss">
 .page-settings {
-  display: grid;
-  grid-template-columns: 260px minmax(0, 1fr);
-  gap: 16px;
-  align-items: start;
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  min-height: 100%;
 }
 
-.page-list {
+.page-tree-card {
+  position: relative;
+  flex: 0 0 auto;
+  min-width: 200px;
+  max-width: 420px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  max-height: 70vh;
-  overflow-y: auto;
+  min-height: 0;
+  background: var(--amms-pref-panel);
+  border: 1px solid var(--amms-border);
+  border-radius: var(--amms-radius);
 }
 
-.page-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 9px 10px;
-  border: 1px solid transparent;
-  border-radius: var(--amms-radius-sm);
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
-
-  &:hover {
-    background: var(--amms-inset);
-  }
-
-  &.active {
-    border-color: var(--amms-primary);
-    background: color-mix(in srgb, var(--amms-primary) 8%, transparent);
-  }
-
-  &.disabled {
-    opacity: 0.75;
-  }
+.page-tree-head {
+  flex: 0 0 auto;
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid var(--amms-border);
 }
 
-.page-item-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 13px;
-  font-weight: 500;
+.page-tree-title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
   color: var(--amms-text-main);
 }
 
-.page-item-code {
-  font-size: 11px;
-  color: var(--amms-text-muted);
+.page-tree-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  overflow: hidden;
+}
+
+.page-tree-search {
+  width: 100%;
+
+  :deep(.el-input__wrapper) {
+    padding: 3px 12px;
+    background: var(--amms-inset);
+    border-radius: 8px;
+    box-shadow: none;
+  }
+
+  :deep(.el-input__prefix) {
+    color: var(--amms-text-muted);
+  }
+}
+
+.page-tree {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  background: transparent;
+  color: var(--amms-text-main);
+  --el-tree-node-hover-bg-color: var(--amms-inset);
+
+  :deep(.el-tree-node__content) {
+    height: 32px;
+    border-radius: var(--amms-radius-sm);
+    font-size: 13px;
+    color: var(--amms-text-main);
+  }
+
+  :deep(.el-tree-node__expand-icon) {
+    color: var(--amms-text-muted);
+  }
+
+  :deep(.el-tree-node:focus > .el-tree-node__content) {
+    background: transparent;
+  }
+
+  :deep(.el-tree-node.is-current > .el-tree-node__content) {
+    background: color-mix(in srgb, var(--amms-primary) 12%, transparent);
+    color: var(--amms-primary);
+    font-weight: 500;
+
+    // Element Plus wraps labels in .el-text, which carries its own text color.
+    .el-tree-node__label {
+      color: inherit;
+    }
+  }
+}
+
+.page-tree-collapse,
+.page-tree-expand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 48px;
+  padding: 0;
+  color: var(--amms-primary);
+  background: var(--amms-pref-panel);
+  border: 1px solid var(--amms-border);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+
+  &:hover {
+    background: var(--amms-inset);
+    border-color: var(--amms-primary);
+  }
+}
+
+.page-tree-collapse {
+  position: absolute;
+  top: 50%;
+  right: -10px;
+  z-index: 4;
+  transform: translateY(-50%);
+}
+
+.page-tree-expand {
+  flex: 0 0 18px;
+  align-self: center;
+  margin-left: -6px;
+}
+
+.page-tree-resizer {
+  position: absolute;
+  top: 0;
+  right: -4px;
+  bottom: 0;
+  z-index: 3;
+  width: 8px;
+  cursor: col-resize;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 3px;
+    width: 2px;
+    background: transparent;
+    transition: background-color 0.15s ease;
+  }
+
+  &:hover::after {
+    background: var(--amms-primary);
+  }
+}
+
+:global(body.is-resizing-page-list) {
+  cursor: col-resize;
+  user-select: none;
 }
 
 .settings-main {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 14px;
-  min-width: 0;
 }
 
 .page-meta {
