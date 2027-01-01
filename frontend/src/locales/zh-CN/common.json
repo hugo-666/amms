@@ -17,5 +17,17 @@
     "Asia/Shanghai": "北京时间 (UTC+8)",
     "Asia/Macau": "中国澳门时间 (UTC+8)",
     "Asia/Tokyo": "东京时间 (UTC+9)"
+  },
+  "action": {
+    "list": "查看",
+    "create": "新增",
+    "update": "编辑",
+    "delete": "删除",
+    "design": "设计",
+    "publish": "发布",
+    "manage": "管理",
+    "subscribe": "订阅",
+    "export": "导出",
+    "import": "导入"
   }
 }

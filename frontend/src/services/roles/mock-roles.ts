@@ -3,7 +3,8 @@
 // so the role management page works without a local backend. Never in production builds.
 // Seed data mirrors the Flyway seeds: V2__auth.sql + V3__system_role.sql + V4__page_schema.sql + V5__module_market.sql.
 import { ApiError } from '@/utils/request'
-import type { PermissionItem, RoleCreatePayload, RoleItem, RoleUpdatePayload } from '@/types/role'
+import type { MenuNode } from '@/types/page-config'
+import type { PermissionItem, PermissionTreeNode, RoleCreatePayload, RoleItem, RoleUpdatePayload } from '@/types/role'
 
 const STORAGE_KEY = 'amms-mock-roles'
 const CODE_PATTERN = /^[a-z][a-z0-9_-]{1,31}$/
@@ -245,4 +246,28 @@ export function grantMockPermission(code?: string | null): void {
     }
   }
   if (changed) saveRoles(roles)
+}
+
+/**
+ * M/C/F permission resource tree for the role authorization drawer.
+ * Mirrors the backend `/system/roles/permission-tree`: derived from the mock menu seed
+ * (sys_menu is the single permission source), including hidden F nodes and the
+ * reserved directory.
+ */
+export async function mockPermissionTree(): Promise<PermissionTreeNode[]> {
+  const { mockMenuAll } = await import('@/services/page-config/mock-page-config')
+  const menus = await mockMenuAll()
+  const convert = (menu: MenuNode): PermissionTreeNode => ({
+    id: menu.id,
+    parentId: menu.parentId,
+    menuType: menu.menuType ?? 'C',
+    code: menu.code,
+    name: menu.name,
+    i18nKey: menu.i18nKey ?? null,
+    permission: menu.permission ?? null,
+    sort: menu.sort,
+    builtin: menu.builtin,
+    children: (menu.children ?? []).map(convert),
+  })
+  return menus.map(convert)
 }

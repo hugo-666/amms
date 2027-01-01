@@ -9,6 +9,7 @@ import type { PermissionItem, RoleItem } from '@/types/role'
 const rolesApiMock = vi.hoisted(() => ({
   list: vi.fn(),
   permissions: vi.fn(),
+  permissionTree: vi.fn(),
   create: vi.fn(),
   update: vi.fn(),
   remove: vi.fn(),
@@ -54,6 +55,25 @@ const PROFILE: CurrentUser = {
   timezone: 'Asia/Macau',
 }
 
+const TREE = [
+  {
+    id: 2, parentId: null, menuType: 'M', code: 'system', name: 'System', i18nKey: 'system',
+    permission: null, sort: 2, builtin: true,
+    children: [
+      {
+        id: 4, parentId: 2, menuType: 'C', code: 'role', name: 'Roles', i18nKey: 'role',
+        permission: 'system:role:list', sort: 2, builtin: true,
+        children: [
+          {
+            id: 23, parentId: 4, menuType: 'F', code: 'btn-system-role-create', name: 'System role create',
+            i18nKey: null, permission: 'system:role:create', sort: 1, builtin: true, children: null,
+          },
+        ],
+      },
+    ],
+  },
+]
+
 describe('Role Store', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
@@ -63,6 +83,7 @@ describe('Role Store', () => {
   it('loads roles and the permission catalog together', async () => {
     rolesApiMock.list.mockResolvedValue([ADMIN_ROLE, ENGINEER_ROLE])
     rolesApiMock.permissions.mockResolvedValue(CATALOG)
+    rolesApiMock.permissionTree.mockResolvedValue(TREE)
     const store = useRoleStore()
 
     await store.loadAll()
@@ -71,12 +92,14 @@ describe('Role Store', () => {
     expect(rolesApiMock.permissions).toHaveBeenCalledTimes(1)
     expect(store.roles).toEqual([ADMIN_ROLE, ENGINEER_ROLE])
     expect(store.permissions).toEqual(CATALOG)
+    expect(store.permissionTree).toEqual(TREE)
     expect(store.loading).toBe(false)
   })
 
   it('clears loading when loading fails', async () => {
     rolesApiMock.list.mockRejectedValue(new Error('network'))
     rolesApiMock.permissions.mockResolvedValue(CATALOG)
+    rolesApiMock.permissionTree.mockResolvedValue(TREE)
     const store = useRoleStore()
 
     await expect(store.loadAll()).rejects.toThrow('network')
@@ -86,6 +109,7 @@ describe('Role Store', () => {
   it('keeps the list in sync after create, update and remove', async () => {
     rolesApiMock.list.mockResolvedValue([ADMIN_ROLE, ENGINEER_ROLE])
     rolesApiMock.permissions.mockResolvedValue(CATALOG)
+    rolesApiMock.permissionTree.mockResolvedValue(TREE)
     const store = useRoleStore()
     await store.loadAll()
 
@@ -125,6 +149,7 @@ describe('Role Store', () => {
   it('reports action failures without mutating the list', async () => {
     rolesApiMock.list.mockResolvedValue([ADMIN_ROLE, ENGINEER_ROLE])
     rolesApiMock.permissions.mockResolvedValue(CATALOG)
+    rolesApiMock.permissionTree.mockResolvedValue(TREE)
     const store = useRoleStore()
     await store.loadAll()
 
@@ -161,6 +186,7 @@ describe('Role Store', () => {
       { id: 9, code: 'qa-auditor', name: 'QA Auditor', builtin: false, userCount: 0, permissionCodes: [] },
     ])
     rolesApiMock.permissions.mockResolvedValue(CATALOG)
+    rolesApiMock.permissionTree.mockResolvedValue(TREE)
     const store = useRoleStore()
     const userStore = useUserStore()
     userStore.currentUser = { ...PROFILE, roles: ['engineer', 'qa-auditor'] }
@@ -176,6 +202,7 @@ describe('Role Store', () => {
   it('reset drops cached management data', async () => {
     rolesApiMock.list.mockResolvedValue([ADMIN_ROLE])
     rolesApiMock.permissions.mockResolvedValue(CATALOG)
+    rolesApiMock.permissionTree.mockResolvedValue(TREE)
     const store = useRoleStore()
     await store.loadAll()
 
@@ -183,6 +210,7 @@ describe('Role Store', () => {
 
     expect(store.roles).toEqual([])
     expect(store.permissions).toEqual([])
+    expect(store.permissionTree).toEqual([])
     expect(store.loading).toBe(false)
     expect(store.saving).toBe(false)
   })

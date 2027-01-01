@@ -39,5 +39,10 @@
   "permissionSelected": "已选 {selected} / {total}",
   "permSelectAll": "全选",
   "permClear": "清空",
-  "permNoMatch": "没有匹配的权限"
+  "permNoMatch": "没有匹配的权限",
+  "permCheckedOnly": "仅看已选",
+  "permExpandAll": "全部展开",
+  "permCollapseAll": "全部折叠",
+  "permMenuAccess": "菜单访问",
+  "permTreeHint": "勾选菜单即授予其访问权；按钮权限跟随所属菜单。"
 }

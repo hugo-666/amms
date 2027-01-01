@@ -2,7 +2,7 @@
 // Default: real API (src/api/roles.ts). In local development VITE_AUTH_MODE=mock
 // swaps in a lazily loaded placeholder backed by localStorage so the role page works without a backend.
 import { rolesApi } from '@/api/roles'
-import type { PermissionItem, RoleCreatePayload, RoleItem, RoleUpdatePayload } from '@/types/role'
+import type { PermissionItem, PermissionTreeNode, RoleCreatePayload, RoleItem, RoleUpdatePayload } from '@/types/role'
 
 const useMockRoles = import.meta.env.DEV && import.meta.env.VITE_AUTH_MODE === 'mock'
 
@@ -16,6 +16,10 @@ export const rolesService = {
   async permissions(): Promise<PermissionItem[]> {
     if (useMockRoles) return (await mock()).mockListPermissions()
     return rolesApi.permissions()
+  },
+  async permissionTree(): Promise<PermissionTreeNode[]> {
+    if (useMockRoles) return (await mock()).mockPermissionTree()
+    return rolesApi.permissionTree()
   },
   async create(payload: RoleCreatePayload): Promise<RoleItem> {
     if (useMockRoles) return (await mock()).mockCreateRole(payload)

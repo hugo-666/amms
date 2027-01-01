@@ -26,3 +26,18 @@ export interface RoleUpdatePayload {
   name: string
   permissionCodes: string[]
 }
+
+/** Node of the M/C/F permission resource tree from `/system/roles/permission-tree`. */
+export interface PermissionTreeNode {
+  id: number
+  parentId: number | null
+  menuType: 'M' | 'C' | 'F'
+  code: string
+  name: string
+  i18nKey?: string | null
+  /** Permission code carried by C/F nodes (unique source: sys_menu.permission) */
+  permission?: string | null
+  sort: number
+  builtin: boolean
+  children?: PermissionTreeNode[] | null
+}

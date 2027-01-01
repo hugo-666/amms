@@ -39,5 +39,10 @@
   "permissionSelected": "已選 {selected} / {total}",
   "permSelectAll": "全選",
   "permClear": "清空",
-  "permNoMatch": "沒有符合的權限"
+  "permNoMatch": "沒有符合的權限",
+  "permCheckedOnly": "僅看已選",
+  "permExpandAll": "全部展開",
+  "permCollapseAll": "全部摺疊",
+  "permMenuAccess": "選單存取",
+  "permTreeHint": "勾選選單即授予其存取權；按鈕權限跟隨所屬選單。"
 }

@@ -7,6 +7,7 @@ import {
   mockDeleteRole,
   mockListPermissions,
   mockListRoles,
+  mockPermissionTree,
   mockUpdateRole,
 } from '../mock-roles'
 
@@ -70,6 +71,42 @@ describe('mock roles', () => {
     expect(getMockRolePermissionCodes('admin')).toHaveLength(23)
     const persisted = JSON.parse(localStorage.getItem('amms-mock-roles')!) as Array<{ code: string; permissionCodes: string[] }>
     expect(persisted.find((role) => role.code === 'it_ops')!.permissionCodes).toContain('market:moduhub:list')
+  })
+
+  it('exposes the M/C/F permission resource tree with all 36 codes', async () => {
+    const tree = await mockPermissionTree()
+
+    // Top level: visible directories plus the hidden reserved directory.
+    expect(tree.some((node) => node.code === 'reserved')).toBe(true)
+    const system = tree.find((node) => node.code === 'system')!
+    expect(system.menuType).toBe('M')
+
+    // Every catalog code appears exactly once across C access rights and F buttons.
+    const codes: string[] = []
+    const walk = (nodes: typeof tree): void => {
+      for (const node of nodes) {
+        if (node.permission) codes.push(node.permission)
+        if (node.children?.length) walk(node.children)
+      }
+    }
+    walk(tree)
+    expect(codes).toHaveLength(36)
+    expect(new Set(codes)).toEqual(new Set(MOCK_PERMISSIONS.map((p) => p.code)))
+
+    // User management: menu access + three buttons.
+    const user = system.children!.find((node) => node.code === 'user')!
+    expect(user.menuType).toBe('C')
+    expect(user.permission).toBe('system:user:list')
+    expect(user.children!.map((node) => node.permission)).toEqual([
+      'system:user:create', 'system:user:update', 'system:user:delete',
+    ])
+    expect(user.children!.every((node) => node.menuType === 'F')).toBe(true)
+
+    // maintenance / mro codes without a host menu live under reserved.
+    const reserved = tree.find((node) => node.code === 'reserved')!
+    expect(reserved.children!.map((node) => node.permission)).toEqual([
+      'maintenance:workorder:list', 'maintenance:approval:list', 'mro:release:list', 'mro:stock:list',
+    ])
   })
 
   it('creates, updates and deletes custom roles and persists them', async () => {

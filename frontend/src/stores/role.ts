@@ -5,7 +5,7 @@ import { PERMISSIONS } from '@/config/permissions'
 import { i18n } from '@/locales'
 import { usePermissionStore } from '@/stores/permission'
 import { useUserStore } from '@/stores/user'
-import type { PermissionItem, RoleCreatePayload, RoleItem, RoleUpdatePayload } from '@/types/role'
+import type { PermissionItem, PermissionTreeNode, RoleCreatePayload, RoleItem, RoleUpdatePayload } from '@/types/role'
 
 const translate = i18n.global.t as unknown as (key: string) => string
 const hasMessage = i18n.global.te as unknown as (key: string) => boolean
@@ -18,6 +18,8 @@ const hasMessage = i18n.global.te as unknown as (key: string) => boolean
 export const useRoleStore = defineStore('role', () => {
   const roles = ref<RoleItem[]>([])
   const permissions = ref<PermissionItem[]>([])
+  /** M/C/F permission resource tree for the authorization drawer */
+  const permissionTree = ref<PermissionTreeNode[]>([])
   const loading = ref(false)
   const saving = ref(false)
   const permissionStore = usePermissionStore()
@@ -46,10 +48,15 @@ export const useRoleStore = defineStore('role', () => {
     return permissions.value
   }
 
+  async function fetchPermissionTree(): Promise<PermissionTreeNode[]> {
+    permissionTree.value = await rolesService.permissionTree()
+    return permissionTree.value
+  }
+
   async function loadAll(): Promise<void> {
     loading.value = true
     try {
-      await Promise.all([fetchRoles(), fetchPermissions()])
+      await Promise.all([fetchRoles(), fetchPermissions(), fetchPermissionTree()])
     } finally {
       loading.value = false
     }
@@ -91,6 +98,7 @@ export const useRoleStore = defineStore('role', () => {
   function reset(): void {
     roles.value = []
     permissions.value = []
+    permissionTree.value = []
     loading.value = false
     saving.value = false
   }
@@ -98,6 +106,7 @@ export const useRoleStore = defineStore('role', () => {
   return {
     roles,
     permissions,
+    permissionTree,
     loading,
     saving,
     canCreate,

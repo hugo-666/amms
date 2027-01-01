@@ -39,5 +39,10 @@
   "permissionSelected": "{selected} / {total} selected",
   "permSelectAll": "Select all",
   "permClear": "Clear",
-  "permNoMatch": "No matching permissions"
+  "permNoMatch": "No matching permissions",
+  "permCheckedOnly": "Selected only",
+  "permExpandAll": "Expand all",
+  "permCollapseAll": "Collapse all",
+  "permMenuAccess": "Menu access",
+  "permTreeHint": "Checking a menu grants its access right; button rights follow their menu."
 }
