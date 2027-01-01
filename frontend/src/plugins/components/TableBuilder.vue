@@ -222,7 +222,12 @@ import {
 } from 'lucide-vue-next'
 import BuilderCard from './BuilderCard.vue'
 import TablePlugin from './TablePlugin.vue'
-import type { BuilderColumn, TableBuilderState, TableFeatureKey } from '../utils/table-builder'
+import type {
+  BuilderColumn,
+  TableBuilderState,
+  TableDisplayRules,
+  TableFeatureKey,
+} from '../utils/table-builder'
 import {
   applyRulesToBuilder,
   buildTableRules,
@@ -418,9 +423,17 @@ const applyImportedCode = () => {
   ElMessage.success(t('plugin.builder.loadCodeDone'))
 }
 
+const setRules = (next: TableDisplayRules) => {
+  const parsed = applyRulesToBuilder(next, props.baseColumns)
+  Object.assign(state.features, parsed.features)
+  state.pageSize = parsed.pageSize
+  state.columns = parsed.columns
+}
+
 defineExpose({
   getRules: () => rules.value,
   getCode: () => generatedCode.value,
+  setRules,
 })
 </script>
 

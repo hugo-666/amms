@@ -1,7 +1,7 @@
 // Development-only role mock. Loaded lazily only when
 // `import.meta.env.DEV && VITE_AUTH_MODE === 'mock'` (see services/roles/index.ts),
 // so the role management page works without a local backend. Never in production builds.
-// Seed data mirrors the Flyway seeds: V2__auth.sql + V3__system_role.sql.
+// Seed data mirrors the Flyway seeds: V2__auth.sql + V3__system_role.sql + V4__page_schema.sql.
 import { ApiError } from '@/utils/request'
 import type { PermissionItem, RoleCreatePayload, RoleItem, RoleUpdatePayload } from '@/types/role'
 
@@ -10,7 +10,7 @@ const CODE_PATTERN = /^[a-z][a-z0-9_-]{1,31}$/
 
 /** Global permission catalog (same ids / codes / names as sys_permission). */
 export const MOCK_PERMISSIONS: PermissionItem[] = [
-  { id: 1, code: 'system:account:list', name: 'System account list' },
+  { id: 1, code: 'system:user:list', name: 'System user list' },
   { id: 2, code: 'system:role:list', name: 'System role list' },
   { id: 3, code: 'system:menu:list', name: 'System menu list' },
   { id: 4, code: 'system:department:list', name: 'System department list' },
@@ -26,15 +26,31 @@ export const MOCK_PERMISSIONS: PermissionItem[] = [
   { id: 14, code: 'system:role:create', name: 'System role create' },
   { id: 15, code: 'system:role:update', name: 'System role update' },
   { id: 16, code: 'system:role:delete', name: 'System role delete' },
+  { id: 17, code: 'system:menu:create', name: 'System menu create' },
+  { id: 18, code: 'system:menu:update', name: 'System menu update' },
+  { id: 19, code: 'system:menu:delete', name: 'System menu delete' },
+  { id: 20, code: 'system:page:design', name: 'System page design' },
+  { id: 21, code: 'system:page:publish', name: 'System page publish' },
+  { id: 22, code: 'widget:preset:manage', name: 'Widget preset manage' },
+  { id: 23, code: 'system:data-query:manage', name: 'System data query manage' },
 ]
 
 const ALL_CODES = MOCK_PERMISSIONS.map((permission) => permission.code)
+const ADMIN_CODES = ALL_CODES.slice(0, 16)
+const IT_OPS_CODES = [
+  'system:user:list', 'system:role:list',
+  'system:menu:list', 'system:menu:create', 'system:menu:update', 'system:menu:delete',
+  'system:page:list', 'system:page:design', 'system:page:publish',
+  'widget:preset:manage', 'system:data-query:manage',
+  'market:plughub:list',
+]
 
 /** Mock account username -> role code (mirrors seed sys_user_role). */
 export const MOCK_ACCOUNT_ROLES: Record<string, string> = {
   admin: 'admin',
   vben: 'engineer',
   observer: 'observer',
+  itops: 'it_ops',
 }
 
 const SEED_ROLES: RoleItem[] = [
@@ -44,7 +60,7 @@ const SEED_ROLES: RoleItem[] = [
     name: 'Administrator',
     builtin: true,
     userCount: 1,
-    permissionCodes: [...ALL_CODES],
+    permissionCodes: [...ADMIN_CODES],
   },
   {
     id: 2,
@@ -52,9 +68,17 @@ const SEED_ROLES: RoleItem[] = [
     name: 'Engineer',
     builtin: false,
     userCount: 1,
-    permissionCodes: ['system:account:list', 'system:role:list'],
+    permissionCodes: ['system:user:list', 'system:role:list'],
   },
   { id: 3, code: 'observer', name: 'Observer', builtin: false, userCount: 1, permissionCodes: [] },
+  {
+    id: 4,
+    code: 'it_ops',
+    name: 'IT Operations',
+    builtin: true,
+    userCount: 1,
+    permissionCodes: [...IT_OPS_CODES],
+  },
 ]
 
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
@@ -142,7 +166,7 @@ export async function mockDeleteRole(id: number): Promise<void> {
   saveRoles(roles.filter((role) => role.id !== id))
 }
 
-/** Live permission codes of a mock role (built-in admin always has the full catalog). */
+/** Live permission codes of a mock role, including built-in admin and it_ops. */
 export function getMockRolePermissionCodes(roleCode: string): string[] {
   const role = loadRoles().find((item) => item.code === roleCode)
   return role ? [...role.permissionCodes] : []

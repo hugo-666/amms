@@ -101,6 +101,7 @@ src/
 - 表格展示规则：表格组合器只输出一份 `TableDisplayRules` JSON（含功能开关、`columns`、`columnOrder`、`hiddenColumns`、`pageSize`），不含搜索卡片或新表格代码；页面管理保存这份规则后，直接传给同一个 `<TablePlugin v-bind="rules" :data="rows" />` 或 `<PluginRenderer plugin-key="table" :plugin-props="rules" />` 渲染。搜索卡片由页面中的 `search` 插件单独定义，`useSearch` 仅控制表格搜索按钮并发出 `searchToggle` 事件。
 - 卡片折叠：所有插件卡片（`PluginCard`）与组合器卡片（`BuilderCard`）均支持点击标题右侧折叠按钮收起/展开。
 - 在线预览：`/project/plughub`（插件枢纽，需 `market:plughub:list`，mock 下用 `admin` 登录），默认进入「表格组合器」（顶部功能勾选 → 列配置 → 实时预览 → 展示规则），也可切换浏览搜索、树形表格、流程、表单、树形图演示与配置项。
+- 页面配置闭环（P0+P1，仅 `itops / itops123`）：导航菜单由后端 `GET /api/v1/system/menus` 下发（`stores/menu.ts` + `useVisibleMenuNodes()`）；`/system/menu` 维护菜单与权限码，新建业务菜单自动生成 `/p/<code>` 与 placeholder 页面；`/system/page` 选常用表格预设（copy-on-use）或复用 `TableBuilder` 调规则，保存草稿、发布、查看版本历史与回滚；`/p/:pageCode` 由 `PageRenderer.vue` 按已发布 `PageLayout.items` 渲染同一个 `TablePlugin`（P2 再接 `sys_data_query` 真实数据源）。
 - 所有插件只使用 AMMS 设计令牌（`--amms-pref-panel`、`--amms-border`、`--amms-wb-divider`、`--amms-primary` 等），自动适配深浅色。文案在 `src/locales/*/plugin.json`（`plugin.*`）。
 
 ## 认证与权限
@@ -110,16 +111,17 @@ src/
 - **菜单与按钮**：菜单节点的 `permissions` 与同路径路由的 `meta.permissions` 必须一致（有单测校验）；按钮级用 `v-permission="'system:user:add'"`（支持数组 any-of、`*` 与 `prefix:*`）或 `v-role`。
 - **角色管理**：`/system/role` 页面 + `stores/role.ts` + `services/roles/`（生产走 `api/roles.ts` 对接 `/api/v1/system/roles`，开发期 `VITE_AUTH_MODE=mock` 走 `services/roles/mock-roles.ts`），支持列表、权限目录、创建、更新、删除；新建/编辑/删除按钮分别受 `system:role:create` / `system:role:update` / `system:role:delete` 控制，`system:role:list` 控制页面访问；内置角色（admin）与仍绑定用户的角色不可删除。布局里的角色部件只展示 `/auth/me` 返回的真实角色，不再提供本地角色切换。
 - **401**：`request.ts` 收到 401 先调 `/auth/refresh`（并发单飞）并重试一次；失败派发 `amms:unauthorized`，`main.ts` 清会话并跳登录页。
-- **本地开发占位登录与 mock 角色**：`.env.development` 默认 `VITE_AUTH_MODE=mock`，无后端也能用界面；mock 代码（`services/auth/mock-auth.ts`、`services/roles/mock-roles.ts`）只在 `DEV && VITE_AUTH_MODE === 'mock'` 时动态加载，生产构建不包含。mock 角色与后端种子一致（`admin` 内置全权限、`engineer` 2 项、`observer` 无权限），角色 CRUD 持久化在 `localStorage`（键 `amms-mock-roles`），三个账号的权限随各自绑定的 mock 角色实时读取。
+- **本地开发占位登录与 mock 角色**：`.env.development` 默认 `VITE_AUTH_MODE=mock`，无后端也能用界面；mock 代码（`services/auth/mock-auth.ts`、`services/roles/mock-roles.ts`、`services/page-config/mock-page-config.ts`）只在 `DEV && VITE_AUTH_MODE === 'mock'` 时动态加载，生产构建不包含。mock 角色与后端种子一致（`admin` 内置 16 项权限、`engineer` 2 项、`observer` 无权限、`it_ops` 独占页面设计权限），角色 CRUD 持久化在 `localStorage`（键 `amms-mock-roles`），账号权限随绑定的 mock 角色实时读取。
 
 | 账号 | 密码 | 角色 / 权限 |
 |---|---|---|
 | `admin` | `123456` | `admin`（内置），全部 16 个权限码（含 `system:role:create/update/delete`），mock 与真实后端一致 |
-| `vben` | `vben123` | `engineer`，`system:account:list`、`system:role:list`（系统管理只看到账号、角色） |
+| `vben` | `vben123` | `engineer`，`system:user:list`、`system:role:list`（系统管理只看到用户、角色） |
 | `observer` | `observer123` | `observer`，无权限（只有工作台、关于） |
+| `itops` | `itops123` | `it_ops`（内置），菜单与权限设置、页面设计与发布、预设库与数据源权限；普通管理员不可触碰页面设置 |
 
 联调真实后端：
-1. 启动后端依赖（MySQL 8 + Redis，`backend/` 下 `mvn spring-boot:run -Dspring-boot.run.profiles=dev`，Flyway 自动建表并写入上述三个种子账号）。
+1. 启动后端依赖（MySQL 8 + Redis，`backend/` 下 `mvn spring-boot:run -Dspring-boot.run.profiles=dev`，Flyway 自动建表并写入上述四个种子账号）。
 2. 新建 `frontend/.env.development.local` 写入 `VITE_AUTH_MODE=api`（该文件已被 gitignore；保持 `VITE_API_BASE_URL` 默认 `/api/v1` 以便 Cookie 同源携带）。
 3. `npm run dev`，登录页提交真实账号密码并由后端校验。
 

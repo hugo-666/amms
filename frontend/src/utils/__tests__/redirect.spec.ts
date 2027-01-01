@@ -3,7 +3,7 @@ import { isSafeRedirect } from '../redirect'
 
 describe('isSafeRedirect', () => {
   it('accepts in-app absolute paths', () => {
-    expect(isSafeRedirect('/system/account')).toBe(true)
+    expect(isSafeRedirect('/system/user')).toBe(true)
     expect(isSafeRedirect('/workbench?tab=1')).toBe(true)
   })
 

@@ -29,20 +29,20 @@ describe('v-permission / v-role directives', () => {
   })
 
   it('keeps the element when the permission matches', () => {
-    usePermissionStore().apply([], ['system:account:list'])
-    mountWith(vPermission, 'system:account:list')
+    usePermissionStore().apply([], ['system:user:list'])
+    mountWith(vPermission, 'system:user:list')
     expect(host.querySelector('.target')).not.toBeNull()
   })
 
   it('removes the element when the permission is missing', () => {
     usePermissionStore().apply([], ['system:role:list'])
-    mountWith(vPermission, 'system:account:list')
+    mountWith(vPermission, 'system:user:list')
     expect(host.querySelector('.target')).toBeNull()
   })
 
   it('accepts any-of lists and wildcard grants', () => {
     usePermissionStore().apply([], ['system:*'])
-    mountWith(vPermission, ['system:account:list', 'system:role:list'])
+    mountWith(vPermission, ['system:user:list', 'system:role:list'])
     expect(host.querySelector('.target')).not.toBeNull()
   })
 

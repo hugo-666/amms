@@ -55,5 +55,6 @@ docker compose up -d --build
 
 - 前端接口统一走 `frontend/src/utils/request.ts`，基地址 `/api/v1`，后端统一响应 `{ code, message, data, traceId }`。
 - 数据库变更只通过 Flyway 迁移脚本（`backend/src/main/resources/db/migration`），不手改线上库。
-- 页面插件（搜索、基础表格、树形表格、流程、表单、树形图）位于 `frontend/src/plugins/`，注册表与默认配置供后续页面设置复用，所有卡片均可折叠；在线预览 `/project/plughub`（插件枢纽，默认进入表格组合器，可勾选全部功能、列排序/筛选/编辑/固定，生成可复制到页面管理的表格展示规则 JSON，页面复用同一个 `TablePlugin` 渲染，不生成新的表格代码）。
+- 页面插件（搜索、基础表格、树形表格、流程、表单、树形图）位于 `frontend/src/plugins/`，注册表与默认配置供页面设置复用，所有卡片均可折叠；在线预览 `/project/plughub`（插件枢纽，默认进入表格组合器，可勾选全部功能、列排序/筛选/编辑/固定，生成可复制到页面管理的表格展示规则 JSON，页面复用同一个 `TablePlugin` 渲染，不生成新的表格代码）。
+- 页面配置（P0+P1）：Flyway `V4__page_schema.sql` 建立 `sys_menu` / `sys_page` / `widget_preset` / `sys_page_version` / `sys_data_query`，内置菜单与权限码全部入库并改由后端下发；IT 运维账号 `itops / itops123`（内置角色 `it_ops`）在 `/system/menu` 维护菜单与权限、在 `/system/page` 选常用预设/配置展示规则/保存草稿/发布/回滚，业务页面通过 `/p/:pageCode` 由 `PageRenderer.vue` 渲染已发布布局；普通管理员不可进入页面设置。
 - 详细规范见根目录 `AGENTS.md` 与 `docs/00-architecture.md`。

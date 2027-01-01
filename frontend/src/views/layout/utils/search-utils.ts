@@ -33,7 +33,7 @@ export function buildSearchEntries(nodes: MenuNode[] = MENU_NODES): SearchEntry[
 
 export const SEARCH_ENTRIES: SearchEntry[] = buildSearchEntries()
 
-// First letters of each whitespace-separated word, e.g. "zhgl account" -> "za".
+// First letters of each whitespace-separated word, e.g. "yhgl user" -> "yu".
 const initialsOf = (text: string): string =>
   text
     .toLowerCase()

@@ -57,7 +57,7 @@ modules/
   - 访问令牌：`Authorization: Bearer <token>`（HS256 JWT，默认 30 分钟，载荷 sub=userId、username、tenantId、roles）。令牌无效/过期/未携带访问受保护接口时返回 HTTP 401 + `{"code":401,"message":"Unauthorized",...}` JSON；已认证无权限返回 403 + `{"code":403,"message":"Forbidden",...}`（`RestAccessDeniedHandler` 或方法级 `@PreAuthorize` 抛出的 `AccessDeniedException` 统一处理）。
   - 认证业务错误码（HTTP 400）：`40002` 用户名或密码错误、`40003` 账号停用、`40004` 租户不存在或停用；HTTP 401：`40101` 刷新令牌无效、`40102` 会话失效（用户/租户被停用或删除）。参数校验失败返回 HTTP 400 + `code: 400`。
   - 前端 `request.ts` 收到 401 先调 `/auth/refresh`（并发单飞，Cookie 同源自动携带，开发期走 Vite `/api` 代理、生产走 Nginx 同源代理），刷新成功重试一次，失败清空会话并回登录页（带 `redirect`）；`403` 页面由前端路由守卫按 `meta.permissions` 判定。
-- 默认种子账号（Flyway `V2__auth.sql`，与前端开发期 mock 一致，**生产部署后必须修改**）：`admin / 123456`（角色 `admin`，16 个权限码）、`vben / vben123`（`engineer`，`system:account:list`、`system:role:list`）、`observer / observer123`（`observer`，无权限）。
+- 默认种子账号（Flyway `V2__auth.sql` + `V4__page_schema.sql`，与前端开发期 mock 一致，**生产部署后必须修改**）：`admin / 123456`（角色 `admin`，16 个权限码，无页面设计权）、`vben / vben123`（`engineer`，`system:user:list`、`system:role:list`）、`observer / observer123`（`observer`，无权限）、`itops / itops123`（内置角色 `it_ops`，独占菜单维护、页面设计/发布、预设库与数据源权限）。
 - 角色管理（已实现，`modules/sys` + `@EnableMethodSecurity` + `@PreAuthorize`）：
   - `GET /api/v1/system/roles`（`system:role:list`）→ `[{ id, code, name, builtin, userCount, permissionCodes }]`，按租户隔离。
   - `GET /api/v1/system/roles/permissions`（`system:role:list`）→ 权限码目录 `[{ id, code, name }]`。
@@ -65,6 +65,11 @@ modules/
   - `PUT /api/v1/system/roles/{id}`（`system:role:update`）入参 `{ name, permissionCodes }`，角色码不可修改；`DELETE /api/v1/system/roles/{id}`（`system:role:delete`）。
   - 保护规则：内置角色（`admin`，`builtin = 1`）不可修改/删除（400 `41004`）；仍被用户绑定的角色不可删除（409 `41003`）；不存在 404 `41001`；未知权限码 400 `41005`。
   - 权限生效：`JwtAuthenticationFilter` 每请求按 `sys_user_role` / `sys_role_permission` 实时查库，把 `ROLE_<角色码>` 与权限码写入 `SecurityContext` authorities；角色权限变更对已签发令牌的下一次请求立即生效（无需重新登录）。
+- 页面配置与菜单权限（已实现 P0+P1，`modules/page`）：
+  - `GET /api/v1/system/menus` 按权限过滤下发可见菜单树；`GET /api/v1/system/menus/all`、`POST`、`PUT /{id}`、`DELETE /{id}` 由 `system:menu:list/create/update/delete` 控制（仅 `it_ops`）；新建业务菜单自动生成 `/p/<code>` 路由与 `placeholder` 页面。
+  - `GET /api/v1/system/pages`、`GET /{id}`、`GET /{id}/versions`、`PUT /{id}/draft`（`system:page:design`）、`POST /{id}/publish`、`POST /{id}/rollback/{version}`（`system:page:publish`）：草稿与已发布布局分离，发布/回滚逐版留痕。
+  - `GET /api/v1/widget/presets` 与 CRUD：常用插件预设库（`widget:preset:manage`），页面选用时 copy-on-use。
+  - `GET /api/v1/pages/{code}`：按页面权限校验后只返回已发布布局，供 `/p/:pageCode` → `PageRenderer.vue` 渲染；`TableDisplayRules` 传给唯一的 `TablePlugin`，不生成第二套表格组件。
 
 ### 鉴权选型
 
@@ -75,7 +80,7 @@ modules/
 
 - Flyway 脚本位置：`backend/src/main/resources/db/migration`，命名 `V<序号>__<说明>.sql`，已执行脚本不可修改，只能追加新版本。
 - 初始库名 `amms`，字符集 `utf8mb4`，排序规则 `utf8mb4_unicode_ci`。
-- 已有迁移：`V1__baseline.sql`（基线占位）、`V2__auth.sql`（`sys_tenant`、`sys_user`、`sys_role`、`sys_permission`、`sys_user_role`、`sys_role_permission` 及种子数据；`sys_permission` 为跨租户共享的权限码字典）、`V3__system_role.sql`（`sys_role.builtin` 内置角色标记 + `system:role:create/update/delete` 权限码，默认授予 admin）。
+- 已有迁移：`V1__baseline.sql`（基线占位）、`V2__auth.sql`（`sys_tenant`、`sys_user`、`sys_role`、`sys_permission`、`sys_user_role`、`sys_role_permission` 及种子数据；`sys_permission` 为跨租户共享的权限码字典）、`V3__system_role.sql`（`sys_role.builtin` 内置角色标记 + `system:role:create/update/delete` 权限码，默认授予 admin）、`V4__page_schema.sql`（`system:account:list` 改为 `system:user:list`；新增 `it_ops` 角色与页面设计权限码；`sys_menu`、`sys_page`、`widget_preset`、`sys_page_version`、`sys_data_query` 及内置菜单/静态页面/表格预设种子）。
 - 业务表统一字段：`id`（主键）、`tenant_id`（租户）、`created_by`、`created_at`、`updated_by`、`updated_at`、`deleted`（逻辑删除）。
 - `docs/` 下可放只读的表结构快照（`02-db-schema.sql`）与接口补充说明（`03-api-contract.md`），权威来源始终是 Flyway 脚本。
 
@@ -88,9 +93,10 @@ modules/
 | `utils/request.ts` | fetch 封装：基地址、鉴权头、401 单飞刷新重试、超时取消、错误类型 `ApiError` |
 | `utils/redirect.ts` | 登录后回跳地址校验（只允许站内路径） |
 | `config/` | 偏好设置模型（`preferences.ts`）与权限码目录（`permissions.ts`） |
-| `stores/` | Pinia：preferences、user（会话/令牌）、permission（角色/权限码）、role（角色管理 CRUD + 当前用户角色）、modules |
+| `stores/` | Pinia：preferences、user（会话/令牌）、permission（角色/权限码）、role（角色管理 CRUD + 当前用户角色）、menu（后端下发导航）、modules |
 | `services/auth/` | 认证适配：默认 `api/auth`；仅 `DEV && VITE_AUTH_MODE=mock` 时懒加载本地占位登录 |
-| `services/roles/` | 角色管理适配：默认 `api/roles`；仅 `DEV && VITE_AUTH_MODE=mock` 时懒加载 `mock-roles.ts`（3 个 mock 角色 + localStorage CRUD） |
+| `services/roles/` | 角色管理适配：默认 `api/roles`；仅 `DEV && VITE_AUTH_MODE=mock` 时懒加载 `mock-roles.ts`（4 个 mock 角色 + localStorage CRUD） |
+| `services/page-config/` | 菜单/页面/预设适配：默认 `api/{menus,pages,presets}`；仅 `DEV && VITE_AUTH_MODE=mock` 时懒加载 `mock-page-config.ts` 并持久化到 `amms-mock-page-config` |
 | `directives/` | `v-permission` / `v-role` 按钮级权限指令 |
 | `locales/` | 三语静态包（en-US / zh-CN / zh-TW）与格式化工具 |
 | `modules/` | 功能模块注册与门禁（不启用不加载） |
@@ -101,6 +107,8 @@ modules/
 | `views/layout/` | 主布局（侧边栏、顶栏、标签栏、通知、偏好抽屉）及其工具函数 |
 | `views/error/` | 403 无权访问页 |
 | `views/system/role/` | 角色管理页（列表、权限分配弹窗、内置/绑定角色保护，按权限码显示操作按钮） |
+| `views/system/menu/`、`views/system/page/` | IT 运维专属：菜单与权限设置、页面设置（预设选用/草稿/发布/版本回滚） |
+| `views/dynamic-page/` + `plugins/PageRenderer.vue` | `/p/:pageCode` 动态页面容器，按已发布 `PageLayout.items` 渲染可复用插件 |
 | `views/project/plughub/` | 插件枢纽：5 个页面插件的在线预览与配置项展示（`/project/plughub`） |
 | `views/<module>/` | 业务页面，按模块分目录 |
 

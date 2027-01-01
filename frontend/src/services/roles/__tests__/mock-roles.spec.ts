@@ -15,26 +15,31 @@ describe('mock roles', () => {
     localStorage.clear()
   })
 
-  it('seeds the three built-in sample roles', async () => {
+  it('seeds the built-in sample roles including it_ops', async () => {
     const roles = await mockListRoles()
 
-    expect(roles.map((role) => role.code)).toEqual(['admin', 'engineer', 'observer'])
+    expect(roles.map((role) => role.code)).toEqual(['admin', 'engineer', 'observer', 'it_ops'])
     const admin = roles.find((role) => role.code === 'admin')!
     expect(admin.builtin).toBe(true)
-    expect(admin.permissionCodes).toEqual(MOCK_PERMISSIONS.map((permission) => permission.code))
+    expect(admin.permissionCodes).toEqual(MOCK_PERMISSIONS.map((p) => p.code).slice(0, 16))
+    expect(admin.permissionCodes).not.toContain('system:page:design')
     expect(roles.find((role) => role.code === 'engineer')!.permissionCodes).toEqual([
-      'system:account:list',
+      'system:user:list',
       'system:role:list',
     ])
     expect(roles.find((role) => role.code === 'observer')!.permissionCodes).toEqual([])
-    expect(await mockListPermissions()).toHaveLength(16)
+    expect(roles.find((role) => role.code === 'it_ops')!.permissionCodes).toContain('system:page:design')
+    expect(await mockListPermissions()).toHaveLength(23)
   })
 
   it('binds each mock account to its role and permission codes', () => {
-    expect(MOCK_ACCOUNT_ROLES).toEqual({ admin: 'admin', vben: 'engineer', observer: 'observer' })
+    expect(MOCK_ACCOUNT_ROLES).toEqual({
+      admin: 'admin', vben: 'engineer', observer: 'observer', itops: 'it_ops',
+    })
     expect(getMockRolePermissionCodes('admin')).toHaveLength(16)
-    expect(getMockRolePermissionCodes('engineer')).toEqual(['system:account:list', 'system:role:list'])
+    expect(getMockRolePermissionCodes('engineer')).toEqual(['system:user:list', 'system:role:list'])
     expect(getMockRolePermissionCodes('observer')).toEqual([])
+    expect(getMockRolePermissionCodes('it_ops')).toContain('system:page:publish')
     expect(getMockRolePermissionCodes('ghost')).toEqual([])
   })
 
@@ -54,7 +59,7 @@ describe('mock roles', () => {
     expect((await mockListRoles()).map((role) => role.code)).toContain('qa-auditor')
 
     await mockDeleteRole(created.id)
-    expect((await mockListRoles()).map((role) => role.code)).toEqual(['admin', 'engineer', 'observer'])
+    expect((await mockListRoles()).map((role) => role.code)).toEqual(['admin', 'engineer', 'observer', 'it_ops'])
   })
 
   it('enforces the same protection rules as the backend', async () => {

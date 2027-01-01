@@ -12,7 +12,7 @@ describe('Permission store', () => {
     expect(store.loaded).toBe(false)
     expect(store.roles).toEqual([])
     expect(store.permissions).toEqual([])
-    expect(store.hasPermission('system:account:list')).toBe(false)
+    expect(store.hasPermission('system:user:list')).toBe(false)
   })
 
   it('treats empty requirements as unrestricted', () => {
@@ -25,17 +25,17 @@ describe('Permission store', () => {
 
   it('matches exact codes and single-string requirements', () => {
     const store = usePermissionStore()
-    store.apply(['engineer'], ['system:account:list'])
-    expect(store.hasPermission('system:account:list')).toBe(true)
+    store.apply(['engineer'], ['system:user:list'])
+    expect(store.hasPermission('system:user:list')).toBe(true)
     expect(store.hasPermission('system:role:list')).toBe(false)
-    expect(store.hasPermission(['system:role:list', 'system:account:list'])).toBe(true)
+    expect(store.hasPermission(['system:role:list', 'system:user:list'])).toBe(true)
     expect(store.hasPermission('system:*')).toBe(false)
   })
 
   it('supports the global and prefix wildcards', () => {
     const store = usePermissionStore()
     store.apply([], ['system:*'])
-    expect(store.hasPermission('system:account:list')).toBe(true)
+    expect(store.hasPermission('system:user:list')).toBe(true)
     expect(store.hasPermission('system:log:operation:list')).toBe(true)
     expect(store.hasPermission('market:moduhub:list')).toBe(false)
 
@@ -45,12 +45,12 @@ describe('Permission store', () => {
 
   it('requires both roles and permissions when both are declared', () => {
     const store = usePermissionStore()
-    store.apply(['admin'], ['system:account:list'])
+    store.apply(['admin'], ['system:user:list'])
     expect(store.canAccess({ roles: ['admin'] })).toBe(true)
     expect(store.canAccess({ roles: ['observer'] })).toBe(false)
-    expect(store.canAccess({ roles: ['admin'], permissions: ['system:account:list'] })).toBe(true)
+    expect(store.canAccess({ roles: ['admin'], permissions: ['system:user:list'] })).toBe(true)
     expect(store.canAccess({ roles: ['admin'], permissions: ['system:role:list'] })).toBe(false)
-    expect(store.canAccess({ permissions: ['system:account:list'] })).toBe(true)
+    expect(store.canAccess({ permissions: ['system:user:list'] })).toBe(true)
   })
 
   it('reset clears roles, permissions and the loaded flag', () => {
@@ -60,6 +60,6 @@ describe('Permission store', () => {
     expect(store.loaded).toBe(false)
     expect(store.roles).toEqual([])
     expect(store.permissions).toEqual([])
-    expect(store.hasPermission('system:account:list')).toBe(false)
+    expect(store.hasPermission('system:user:list')).toBe(false)
   })
 })

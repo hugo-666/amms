@@ -31,11 +31,11 @@ const ENGINEER_ROLE: RoleItem = {
   name: 'Engineer',
   builtin: false,
   userCount: 1,
-  permissionCodes: ['system:account:list', 'system:role:list'],
+  permissionCodes: ['system:user:list', 'system:role:list'],
 }
 
 const CATALOG: PermissionItem[] = [
-  { id: 1, code: 'system:account:list', name: 'System account list' },
+  { id: 1, code: 'system:user:list', name: 'System user list' },
   { id: 2, code: 'system:role:list', name: 'System role list' },
   { id: 3, code: 'system:role:create', name: 'System role create' },
   { id: 4, code: 'system:role:update', name: 'System role update' },

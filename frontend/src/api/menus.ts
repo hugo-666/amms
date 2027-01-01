@@ -1,7 +1,12 @@
 import { http } from '@/utils/request'
-import type { MenuItemDto } from '@/types/menu'
+import type { MenuCreatePayload, MenuNode, MenuUpdatePayload } from '@/types/page-config'
 
 export const menusApi = {
-  /** Fetch the current user's menu tree (backend-driven navigation). */
-  tree: () => http.get<MenuItemDto[]>('/menus'),
+  /** Visible menu tree for the current user. */
+  tree: () => http.get<MenuNode[]>('/menus'),
+  /** Full management tree (IT operations). */
+  all: () => http.get<MenuNode[]>('/menus/all'),
+  create: (payload: MenuCreatePayload) => http.post<MenuNode>('/menus', payload),
+  update: (id: number, payload: MenuUpdatePayload) => http.put<MenuNode>(`/menus/${id}`, payload),
+  remove: (id: number) => http.delete<void>(`/menus/${id}`),
 }

@@ -17,6 +17,7 @@ const ACCOUNTS: Record<string, MockAccount> = {
   admin: { password: '123456' },
   vben: { password: 'vben123' },
   observer: { password: 'observer123' },
+  itops: { password: 'itops123' },
 }
 
 const STORAGE_KEY = 'amms-mock-user'

@@ -19,7 +19,7 @@ describe('module catalog', () => {
   })
 
   it('page modules declare their routes', () => {
-    expect(moduleForPath('/system/account')).toBe('systemManagement')
+    expect(moduleForPath('/system/user')).toBe('systemManagement')
     expect(moduleForPath('/system/role')).toBe('systemManagement')
     expect(moduleForPath('/project/plughub')).toBe('marketplace')
     expect(moduleForPath('/about')).toBe('aboutPage')

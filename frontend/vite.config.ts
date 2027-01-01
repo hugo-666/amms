@@ -81,6 +81,7 @@ export default defineConfig({
       'element-plus/es/components/result/style/css',
       'element-plus/es/components/select/style/css',
       'element-plus/es/components/scrollbar/style/css',
+      'element-plus/es/components/skeleton/style/css',
       'element-plus/es/components/sub-menu/style/css',
       'element-plus/es/components/rate/style/css',
       'element-plus/es/components/switch/style/css',

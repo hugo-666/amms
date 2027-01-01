@@ -102,14 +102,14 @@ class RoleManagementIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(0))
                 .andExpect(jsonPath("$.data.length()").value(16))
-                .andExpect(jsonPath("$.data[0].code").value("system:account:list"));
+                .andExpect(jsonPath("$.data[0].code").value("system:user:list"));
     }
 
     @Test
     void createsUpdatesAndDeletesRole() throws Exception {
         String adminToken = token("admin", "123456");
         String code = "qa" + UUID.randomUUID().toString().replace("-", "").substring(0, 8);
-        List<String> initialPermissions = List.of("system:role:list", "system:account:list");
+        List<String> initialPermissions = List.of("system:role:list", "system:user:list");
         Long createdId = null;
         try {
             MvcResult createResult = mockMvc.perform(post("/api/v1/system/roles")
@@ -245,7 +245,7 @@ class RoleManagementIntegrationTest {
             mockMvc.perform(put("/api/v1/system/roles/" + engineerId)
                             .header("Authorization", "Bearer " + adminToken)
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content(json(Map.of("name", engineerName, "permissionCodes", List.of("system:account:list")))))
+                            .content(json(Map.of("name", engineerName, "permissionCodes", List.of("system:user:list")))))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.data.permissionCodes.length()").value(1));
 
@@ -259,7 +259,7 @@ class RoleManagementIntegrationTest {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(json(Map.of(
                                     "name", engineerName,
-                                    "permissionCodes", List.of("system:account:list", "system:role:list")))))
+                                    "permissionCodes", List.of("system:user:list", "system:role:list")))))
                     .andExpect(status().isOk());
         }
 

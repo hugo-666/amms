@@ -1,7 +1,7 @@
 {
   "workbench": "工作台",
   "system": "系统管理",
-  "account": "账号管理",
+  "user": "用户管理",
   "role": "角色管理",
   "menu": "菜单管理",
   "department": "部门管理",
@@ -16,5 +16,6 @@
   "market": "配置市场",
   "moduhub": "模块中心",
   "plughub": "插件枢纽",
-  "about": "关于"
+  "about": "关于",
+  "dynamicPage": "页面"
 }

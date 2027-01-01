@@ -1,7 +1,7 @@
 {
   "workbench": "Workbench",
   "system": "System",
-  "account": "Accounts",
+  "user": "User Management",
   "role": "Roles",
   "menu": "Menus",
   "department": "Departments",
@@ -16,5 +16,6 @@
   "market": "Marketplace",
   "moduhub": "Module Hub",
   "plughub": "Plugin Hub",
-  "about": "About"
+  "about": "About",
+  "dynamicPage": "Page"
 }

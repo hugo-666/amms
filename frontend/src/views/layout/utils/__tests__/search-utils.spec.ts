@@ -33,8 +33,8 @@ describe('search-utils', () => {
   })
 
   it('matches by pinyin initials (first-letter matching)', () => {
-    const result = matchEntries(SEARCH_ENTRIES, 'zhgl')
-    expect(result.map((e) => e.path)).toEqual(['/system/account'])
+    const result = matchEntries(SEARCH_ENTRIES, 'yhgl')
+    expect(result.map((e) => e.path)).toEqual(['/system/user'])
   })
 
   it('matches by multi-word initials', () => {

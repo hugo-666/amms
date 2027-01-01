@@ -42,21 +42,21 @@ describe('Router auth and permission guard', () => {
   })
 
   it('redirects anonymous visitors to login and keeps the target', async () => {
-    await router.push('/system/account')
+    await router.push('/system/user')
     expect(router.currentRoute.value.path).toBe('/login')
-    expect(router.currentRoute.value.query.redirect).toBe('/system/account')
+    expect(router.currentRoute.value.query.redirect).toBe('/system/user')
   })
 
   it('loads the profile on a page reload and allows a permitted route', async () => {
-    startSession(['system:account:list'])
-    await router.push('/system/account')
-    expect(router.currentRoute.value.path).toBe('/system/account')
+    startSession(['system:user:list'])
+    await router.push('/system/user')
+    expect(router.currentRoute.value.path).toBe('/system/user')
     expect(authServiceMock.me).toHaveBeenCalledTimes(1)
   })
 
   it('rejects a route when the session lacks the permission', async () => {
     startSession([])
-    await router.push('/system/account')
+    await router.push('/system/user')
     expect(router.currentRoute.value.path).toBe('/403')
   })
 
@@ -76,9 +76,9 @@ describe('Router auth and permission guard', () => {
   })
 
   it('honours a safe redirect query after login', async () => {
-    startSession(['system:account:list'])
-    await router.push('/login?redirect=/system/account')
-    expect(router.currentRoute.value.path).toBe('/system/account')
+    startSession(['system:user:list'])
+    await router.push('/login?redirect=/system/user')
+    expect(router.currentRoute.value.path).toBe('/system/user')
   })
 
   it('clears the session when the profile cannot be loaded', async () => {

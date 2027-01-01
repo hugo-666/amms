@@ -78,7 +78,7 @@ describe('Route module gating', () => {
     const ungated = router
       .getRoutes()
       .filter((route) => route.meta.title && !route.meta.public && route.path !== '/workbench')
-      .filter((route) => route.name !== 'Forbidden')
+      .filter((route) => route.name !== 'Forbidden' && route.name !== 'DynamicPage')
       .filter((route) => !route.meta.module)
       .map((route) => route.path)
     expect(ungated).toEqual([])
@@ -126,14 +126,14 @@ describe('Menu permission filtering', () => {
     const visible = filterMenuNodes(
       MENU_NODES,
       () => true,
-      (node) => !node.permissions || node.permissions.includes('system:account:list')
+      (node) => !node.permissions || node.permissions.includes('system:user:list')
     )
     const keys = visible.map((node) => node.key)
     expect(keys).toContain('workbench')
     expect(keys).toContain('system')
     expect(keys).not.toContain('market')
     const system = visible.find((node) => node.key === 'system')
-    expect(system?.children?.map((node) => node.key)).toEqual(['account'])
+    expect(system?.children?.map((node) => node.key)).toEqual(['user'])
   })
 
   it('hides every permission-gated group when nothing is granted', () => {

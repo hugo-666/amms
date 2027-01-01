@@ -4,6 +4,7 @@ import { usePermissionStore } from '@/stores/permission'
 import { usePreferencesStore } from '@/stores/preferences'
 import { useModulesStore } from '@/stores/modules'
 import { useRoleStore } from '@/stores/role'
+import { useMenuStore } from '@/stores/menu'
 import { MODULE_KEYS } from '@/modules'
 import { PERMISSIONS } from '@/config/permissions'
 import { isSafeRedirect } from '@/utils/redirect'
@@ -44,21 +45,27 @@ const router = createRouter({
           component: () => import('@/views/error/Forbidden.vue'),
           meta: { title: 'error.forbiddenTitle' },
         },
-        { path: 'system/account', name: 'SystemAccount', component: Placeholder, meta: { title: 'menu.account', parent: 'menu.system', module: MODULE_KEYS.systemManagement, permissions: [PERMISSIONS.systemAccountList] } },
+        { path: 'system/user', name: 'SystemUser', component: Placeholder, meta: { title: 'menu.user', parent: 'menu.system', module: MODULE_KEYS.systemManagement, permissions: [PERMISSIONS.systemUserList] } },
         { path: 'system/role', name: 'SystemRole', component: () => import('@/views/system/role/index.vue'), meta: { title: 'menu.role', parent: 'menu.system', module: MODULE_KEYS.systemManagement, permissions: [PERMISSIONS.systemRoleList] } },
-        { path: 'system/menu', name: 'SystemMenu', component: Placeholder, meta: { title: 'menu.menu', parent: 'menu.system', module: MODULE_KEYS.systemManagement, permissions: [PERMISSIONS.systemMenuList] } },
+        { path: 'system/menu', name: 'SystemMenu', component: () => import('@/views/system/menu/index.vue'), meta: { title: 'menu.menu', parent: 'menu.system', module: MODULE_KEYS.systemManagement, permissions: [PERMISSIONS.systemMenuUpdate] } },
         { path: 'system/department', name: 'SystemDepartment', component: Placeholder, meta: { title: 'menu.department', parent: 'menu.system', module: MODULE_KEYS.systemManagement, permissions: [PERMISSIONS.systemDepartmentList] } },
         { path: 'system/company', name: 'SystemCompany', component: Placeholder, meta: { title: 'menu.company', parent: 'menu.system', module: MODULE_KEYS.systemManagement, permissions: [PERMISSIONS.systemCompanyList] } },
         { path: 'system/dictionary', name: 'SystemDictionary', component: Placeholder, meta: { title: 'menu.dictionary', parent: 'menu.system', module: MODULE_KEYS.systemManagement, permissions: [PERMISSIONS.systemDictionaryList] } },
         { path: 'system/workflow', name: 'SystemWorkflow', component: Placeholder, meta: { title: 'menu.workflow', parent: 'menu.system', module: MODULE_KEYS.systemManagement, permissions: [PERMISSIONS.systemWorkflowList] } },
         { path: 'system/job', name: 'SystemJob', component: Placeholder, meta: { title: 'menu.job', parent: 'menu.system', module: MODULE_KEYS.systemManagement, permissions: [PERMISSIONS.systemJobList] } },
-        { path: 'system/page', name: 'SystemPage', component: Placeholder, meta: { title: 'menu.page', parent: 'menu.system', module: MODULE_KEYS.systemManagement, permissions: [PERMISSIONS.systemPageList] } },
+        { path: 'system/page', name: 'SystemPage', component: () => import('@/views/system/page/index.vue'), meta: { title: 'menu.page', parent: 'menu.system', module: MODULE_KEYS.systemManagement, permissions: [PERMISSIONS.systemPageDesign] } },
         { path: 'system/log', redirect: '/system/log/login' },
         { path: 'system/log/login', name: 'SystemLoginLog', component: Placeholder, meta: { title: 'menu.loginLog', parent: 'menu.log', module: MODULE_KEYS.systemManagement, permissions: [PERMISSIONS.systemLoginLogList] } },
         { path: 'system/log/operation', name: 'SystemOperationLog', component: Placeholder, meta: { title: 'menu.operationLog', parent: 'menu.log', module: MODULE_KEYS.systemManagement, permissions: [PERMISSIONS.systemOperationLogList] } },
         { path: 'project/moduhub', name: 'ProjectModuhub', component: Placeholder, meta: { title: 'menu.moduhub', parent: 'menu.market', module: MODULE_KEYS.marketplace, permissions: [PERMISSIONS.marketModuhubList] } },
         { path: 'project/plughub', name: 'ProjectPlughub', component: () => import('@/views/project/plughub/index.vue'), meta: { title: 'menu.plughub', parent: 'menu.market', module: MODULE_KEYS.marketplace, permissions: [PERMISSIONS.marketPlughubList] } },
         { path: 'about', name: 'About', component: Placeholder, meta: { title: 'menu.about', module: MODULE_KEYS.aboutPage } },
+        {
+          path: 'p/:pageCode',
+          name: 'DynamicPage',
+          component: () => import('@/views/dynamic-page/index.vue'),
+          meta: { title: 'menu.dynamicPage' },
+        },
       ],
     },
     {
@@ -102,12 +109,18 @@ router.beforeEach(async (to) => {
     setSettingsScope(targetScope)
     prefsStore.reload()
     useRoleStore().reset()
+    useMenuStore().reset()
     void modulesStore.refreshPolicy(targetScope)
     if (getSettingsRepository().hydrate) {
       void userSettings.hydrate().then(() => {
         usePreferencesStore().reload()
       })
     }
+  }
+
+  // Navigation menu comes from the backend; load asynchronously so routing stays responsive.
+  if (!useMenuStore().loaded) {
+    void useMenuStore().load()
   }
 
   // Disabled modules are never loaded: block navigation before the lazy chunk is requested.

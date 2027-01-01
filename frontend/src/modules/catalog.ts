@@ -56,7 +56,7 @@ export const MODULES: ModuleDescriptor[] = [
     description: 'pref.modules.systemManagement.description',
     defaultEnabled: true,
     routes: [
-      '/system/account',
+      '/system/user',
       '/system/role',
       '/system/menu',
       '/system/department',

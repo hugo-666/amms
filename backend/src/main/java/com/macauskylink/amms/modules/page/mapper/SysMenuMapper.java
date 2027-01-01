@@ -1,0 +1,30 @@
+package com.macauskylink.amms.modules.page.mapper;
+
+import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.macauskylink.amms.modules.page.entity.SysMenu;
+import java.util.List;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
+
+@Mapper
+public interface SysMenuMapper extends BaseMapper<SysMenu> {
+
+    @Select("SELECT * FROM sys_menu WHERE tenant_id = #{tenantId} AND code = #{code} LIMIT 1")
+    SysMenu selectAnyByCode(@Param("tenantId") Long tenantId, @Param("code") String code);
+
+    @Select("SELECT COUNT(*) FROM sys_menu WHERE tenant_id = #{tenantId} AND parent_id = #{parentId} AND deleted = 0")
+    long countChildren(@Param("tenantId") Long tenantId, @Param("parentId") Long parentId);
+
+    @Update("UPDATE sys_menu SET deleted = 0, name = #{name}, path = #{path}, permission = #{permission}, "
+            + "icon = #{icon}, i18n_key = #{i18nKey}, module = #{module}, keywords = #{keywords}, "
+            + "sort = #{sort}, visible = #{visible}, builtin = 0, page_id = #{pageId}, "
+            + "updated_by = #{operator}, updated_at = CURRENT_TIMESTAMP WHERE id = #{id}")
+    int restore(@Param("id") Long id, @Param("name") String name, @Param("path") String path,
+            @Param("permission") String permission, @Param("icon") String icon,
+            @Param("i18nKey") String i18nKey, @Param("module") String module,
+            @Param("keywords") String keywords, @Param("sort") Integer sort,
+            @Param("visible") Integer visible, @Param("pageId") Long pageId,
+            @Param("operator") String operator);
+}

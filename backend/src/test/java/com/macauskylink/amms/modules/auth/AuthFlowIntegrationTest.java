@@ -148,7 +148,7 @@ class AuthFlowIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.roles[0]").value("engineer"))
                 .andExpect(jsonPath("$.data.permissions", hasSize(2)))
-                .andExpect(jsonPath("$.data.permissions", hasItem("system:account:list")))
+                .andExpect(jsonPath("$.data.permissions", hasItem("system:user:list")))
                 .andExpect(jsonPath("$.data.permissions", hasItem("system:role:list")));
 
         MvcResult observerLogin = login("macau-skylink", "observer", "observer123");

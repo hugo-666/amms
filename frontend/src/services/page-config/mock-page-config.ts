@@ -1,0 +1,354 @@
+// Development-only page configuration mock. Loaded lazily only when
+// `DEV && VITE_AUTH_MODE === 'mock'`; production builds never include this module.
+// Seed mirrors backend Flyway V4__page_schema.sql and persists to localStorage.
+import { ApiError } from '@/utils/request'
+import type {
+  MenuCreatePayload,
+  MenuNode,
+  MenuUpdatePayload,
+  PageItem,
+  PageVersionItem,
+  PresetCreatePayload,
+  PresetItem,
+  PresetUpdatePayload,
+} from '@/types/page-config'
+
+const STORAGE_KEY = 'amms-mock-page-config'
+const CODE_PATTERN = /^[a-z][a-z0-9_-]{1,31}$/
+
+type SeedMenu = [number, number | null, string, string, string, string, string, string | null, string | null, string, number]
+
+const SEED_MENUS: SeedMenu[] = [
+  [1, null, 'workbench', 'Workbench', 'workbench', 'LayoutDashboard', '/workbench', null, null, 'gzt workbench dashboard home', 1],
+  [2, null, 'system', 'System', 'system', 'Settings', '', 'systemManagement', null, '', 2],
+  [3, 2, 'user', 'User Management', 'user', 'User', '/system/user', null, 'system:user:list', 'yhgl user management', 1],
+  [4, 2, 'role', 'Roles', 'role', 'Shield', '/system/role', null, 'system:role:list', 'jsgl role permission', 2],
+  [5, 2, 'menu', 'Menus', 'menu', 'ListTree', '/system/menu', null, 'system:menu:update', 'cdgl menu navigation', 3],
+  [6, 2, 'department', 'Departments', 'department', 'Network', '/system/department', null, 'system:department:list', 'bmgl department org', 4],
+  [7, 2, 'company', 'Company Settings', 'company', 'Building2', '/system/company', null, 'system:company:list', 'gspz company tenant', 5],
+  [8, 2, 'dictionary', 'Dictionaries', 'dictionary', 'BookOpen', '/system/dictionary', null, 'system:dictionary:list', 'zdgl dictionary dict', 6],
+  [9, 2, 'workflow', 'Workflows', 'workflow', 'Workflow', '/system/workflow', null, 'system:workflow:list', 'lcgl workflow process', 7],
+  [10, 2, 'job', 'Scheduled Tasks', 'job', 'Timer', '/system/job', null, 'system:job:list', 'dsrw scheduler job task', 8],
+  [11, 2, 'page', 'Page Management', 'page', 'LayoutGrid', '/system/page', null, 'system:page:design', 'ymgl page', 9],
+  [12, 2, 'log', 'System Logs', 'log', 'ScrollText', '', null, null, 'xtrz log audit', 10],
+  [13, 12, 'loginLog', 'Login Logs', 'loginLog', 'LogIn', '/system/log/login', null, 'system:log:login:list', 'dlrz login log', 1],
+  [14, 12, 'operationLog', 'Operation Logs', 'operationLog', 'ClipboardList', '/system/log/operation', null, 'system:log:operation:list', 'czrz operation log audit', 2],
+  [15, null, 'market', 'Marketplace', 'market', 'ShoppingCart', '', 'marketplace', null, '', 3],
+  [16, 15, 'moduhub', 'Module Hub', 'moduhub', 'Package', '/project/moduhub', null, 'market:moduhub:list', 'mkzx moduhub module', 1],
+  [17, 15, 'plughub', 'Plugin Hub', 'plughub', 'Plug', '/project/plughub', null, 'market:plughub:list', 'cjsn plughub plugin', 2],
+  [18, null, 'about', 'About', 'about', 'Info', '/about', 'aboutPage', null, 'gy about info', 4],
+]
+
+const TABLE_PRESETS: Array<[string, string]> = [
+  ['Standard Table', '{"showToolbar":true,"showIndex":true,"showSelection":false,"sortable":false,"filterable":false,"editable":false,"fixable":false,"useSearch":false,"importable":false,"exportable":true,"showClearFilter":false,"refreshable":true,"fullscreenable":true,"showColumnSettings":true,"bordered":true,"striped":true,"segmented":true,"paginate":true,"showTotal":true,"showPageSize":true,"pageSize":10,"columns":[]}'],
+  ['Editable Data Table', '{"showToolbar":true,"showIndex":true,"showSelection":true,"sortable":true,"filterable":true,"editable":true,"fixable":true,"useSearch":false,"importable":true,"exportable":true,"showClearFilter":true,"refreshable":true,"fullscreenable":true,"showColumnSettings":true,"bordered":true,"striped":true,"segmented":true,"paginate":true,"showTotal":true,"showPageSize":true,"pageSize":10,"columns":[]}'],
+  ['Compact Readonly Table', '{"showToolbar":false,"showIndex":false,"showSelection":false,"sortable":false,"filterable":false,"editable":false,"fixable":false,"useSearch":false,"importable":false,"exportable":false,"showClearFilter":false,"refreshable":false,"fullscreenable":false,"showColumnSettings":false,"bordered":true,"striped":false,"segmented":false,"paginate":false,"showTotal":false,"showPageSize":false,"pageSize":10,"columns":[]}'],
+]
+
+interface MockState {
+  menus: MenuNode[]
+  pages: PageItem[]
+  presets: PresetItem[]
+  versions: PageVersionItem[]
+  seq: number
+}
+
+function seed(): MockState {
+  const menus: MenuNode[] = SEED_MENUS.map(
+    ([id, parentId, code, name, i18nKey, icon, path, module, permission, keywords, sort]) => ({
+      id, parentId, code, name, i18nKey, icon, path, module, permission,
+      keywords, sort, visible: 1, builtin: true, pageId: path ? id : null,
+      children: null,
+    }),
+  )
+  const pages: PageItem[] = menus
+    .filter((menu) => menu.path)
+    .map((menu) => ({
+      id: menu.id,
+      code: menu.code,
+      name: menu.name,
+      renderMode: 'static',
+      layoutJson: null,
+      version: 1,
+      status: 'published',
+      publishedLayoutJson: null,
+      publishedVersion: 1,
+      permission: menu.permission,
+      menuId: menu.id,
+      builtin: true,
+    }))
+  const presets: PresetItem[] = TABLE_PRESETS.map(([name, configJson], index) => ({
+    id: index + 1,
+    pluginKey: 'table',
+    name,
+    configJson,
+    queryId: null,
+    builtin: true,
+    sort: index + 1,
+  }))
+  return { menus, pages, presets, versions: [], seq: 100 }
+}
+
+const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
+
+function fail(message: string, code: number, status: number): never {
+  throw new ApiError(message, { code, status })
+}
+
+function load(): MockState {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (raw) {
+      const parsed = JSON.parse(raw) as MockState
+      if (Array.isArray(parsed.menus) && Array.isArray(parsed.pages) && Array.isArray(parsed.presets)) {
+        return parsed
+      }
+    }
+  } catch {
+    // Corrupted storage: reseed below.
+  }
+  const state = seed()
+  save(state)
+  return state
+}
+
+function save(state: MockState): void {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+}
+
+function buildTree(menus: MenuNode[]): MenuNode[] {
+  const byParent = new Map<number, MenuNode[]>()
+  for (const menu of menus) {
+    const key = menu.parentId ?? 0
+    byParent.set(key, [...(byParent.get(key) ?? []), { ...menu, children: null }])
+  }
+  const attach = (parentId: number): MenuNode[] => {
+    const nodes = byParent.get(parentId) ?? []
+    return nodes
+      .sort((a, b) => a.sort - b.sort || a.id - b.id)
+      .map((node) => {
+        const children = attach(node.id)
+        return children.length ? { ...node, children } : node
+      })
+  }
+  return attach(0)
+}
+
+function nextId(state: MockState): number {
+  state.seq += 1
+  return state.seq
+}
+
+export async function mockMenuTree(): Promise<MenuNode[]> {
+  return clone(buildTree(load().menus.filter((menu) => menu.visible === 1)))
+}
+
+export async function mockMenuAll(): Promise<MenuNode[]> {
+  return clone(buildTree(load().menus))
+}
+
+export async function mockMenuCreate(payload: MenuCreatePayload): Promise<MenuNode> {
+  const state = load()
+  const code = payload.code?.trim() ?? ''
+  const name = payload.name?.trim() ?? ''
+  if (!CODE_PATTERN.test(code) || !name) fail('Invalid menu code or name', 42010, 400)
+  if (state.menus.some((menu) => menu.code === code)) fail('Menu code already exists', 42002, 409)
+  if (payload.parentId != null && !state.menus.some((menu) => menu.id === payload.parentId)) {
+    fail('Parent menu not found', 42001, 404)
+  }
+  const id = nextId(state)
+  const path = `/p/${code}`
+  const page: PageItem = {
+    id, code, name, renderMode: 'placeholder', layoutJson: null,
+    version: 0, status: 'draft', publishedLayoutJson: null, publishedVersion: 0,
+    permission: payload.permission || null, menuId: id, builtin: false,
+  }
+  state.pages.push(page)
+  const menu: MenuNode = {
+    id, parentId: payload.parentId ?? null, code, name,
+    i18nKey: payload.i18nKey || null, icon: payload.icon || null, path,
+    module: null, permission: payload.permission || null, keywords: payload.keywords || null,
+    sort: payload.sort ?? 0, visible: payload.visible ?? 1, builtin: false, pageId: id, children: null,
+  }
+  state.menus.push(menu)
+  save(state)
+  return clone(menu)
+}
+
+export async function mockMenuUpdate(id: number, payload: MenuUpdatePayload): Promise<MenuNode> {
+  const state = load()
+  const menu = state.menus.find((item) => item.id === id)
+  if (!menu) fail('Menu not found', 42001, 404)
+  const name = payload.name?.trim() ?? ''
+  if (!name) fail('Invalid menu name', 400, 400)
+  if (!menu.builtin) {
+    menu.path = payload.path || menu.path
+    menu.module = payload.module || null
+    if (payload.parentId != null && payload.parentId !== id) {
+      menu.parentId = payload.parentId
+    }
+  } else if (payload.path && payload.path !== menu.path) {
+    fail('Built-in menu path cannot be changed', 42003, 409)
+  }
+  menu.name = name
+  menu.permission = payload.permission || null
+  menu.icon = payload.icon || null
+  menu.i18nKey = payload.i18nKey || null
+  menu.keywords = payload.keywords || null
+  if (payload.sort != null) menu.sort = payload.sort
+  if (payload.visible != null) menu.visible = payload.visible
+  const page = state.pages.find((item) => item.id === menu.pageId)
+  if (page) {
+    page.name = menu.name
+    page.permission = menu.permission
+  }
+  save(state)
+  return clone(menu)
+}
+
+export async function mockMenuDelete(id: number): Promise<void> {
+  const state = load()
+  const menu = state.menus.find((item) => item.id === id)
+  if (!menu) fail('Menu not found', 42001, 404)
+  if (menu.builtin) fail('Built-in menu cannot be deleted', 42003, 409)
+  if (state.menus.some((item) => item.parentId === id)) fail('Menu still has child nodes', 42011, 409)
+  state.pages = state.pages.filter((page) => page.id !== menu.pageId)
+  state.menus = state.menus.filter((item) => item.id !== id)
+  save(state)
+}
+
+export async function mockPageList(): Promise<PageItem[]> {
+  return clone(load().pages)
+}
+
+export async function mockPageGet(id: number): Promise<PageItem> {
+  const page = load().pages.find((item) => item.id === id)
+  if (!page) fail('Page not found', 42004, 404)
+  return clone(page)
+}
+
+function parseLayout(json: string): void {
+  try {
+    const parsed = JSON.parse(json) as unknown
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      fail('Layout must be a JSON object', 42010, 400)
+    }
+  } catch (error) {
+    if (error instanceof ApiError) throw error
+    fail('Invalid layout JSON', 42010, 400)
+  }
+}
+
+export async function mockPageSaveDraft(id: number, layoutJson: string, changeNote?: string): Promise<PageItem> {
+  const state = load()
+  const page = state.pages.find((item) => item.id === id)
+  if (!page) fail('Page not found', 42004, 404)
+  if (page.builtin) fail('Built-in static page cannot be edited', 42006, 409)
+  parseLayout(layoutJson)
+  page.layoutJson = layoutJson
+  page.version += 1
+  page.renderMode = 'schema'
+  void changeNote
+  save(state)
+  return clone(page)
+}
+
+export async function mockPagePublish(id: number, changeNote?: string): Promise<PageItem> {
+  const state = load()
+  const page = state.pages.find((item) => item.id === id)
+  if (!page) fail('Page not found', 42004, 404)
+  if (page.builtin) fail('Built-in static page cannot be edited', 42006, 409)
+  if (!page.layoutJson) fail('No draft layout to publish', 42010, 400)
+  parseLayout(page.layoutJson)
+  page.version = Math.max(1, page.version)
+  page.status = 'published'
+  page.publishedLayoutJson = page.layoutJson
+  page.publishedVersion = page.version
+  state.versions.unshift({
+    id: nextId(state), pageId: id, version: page.version,
+    layoutJson: page.layoutJson, status: 'published',
+    operator: 'itops', changeNote: changeNote || null, createdAt: new Date().toISOString(),
+  })
+  save(state)
+  return clone(page)
+}
+
+export async function mockPageRollback(id: number, version: number): Promise<PageItem> {
+  const state = load()
+  const page = state.pages.find((item) => item.id === id)
+  if (!page) fail('Page not found', 42004, 404)
+  if (page.builtin) fail('Built-in static page cannot be edited', 42006, 409)
+  const target = state.versions.find((item) => item.pageId === id && item.version === version)
+  if (!target) fail('Page version not found', 42004, 404)
+  page.version += 1
+  page.layoutJson = target.layoutJson
+  page.publishedLayoutJson = target.layoutJson
+  page.publishedVersion = page.version
+  page.status = 'published'
+  state.versions.unshift({
+    id: nextId(state), pageId: id, version: page.version,
+    layoutJson: target.layoutJson, status: 'rolled_back',
+    operator: 'itops', changeNote: `Rollback to version ${version}`,
+    createdAt: new Date().toISOString(),
+  })
+  save(state)
+  return clone(page)
+}
+
+export async function mockPageVersions(id: number): Promise<PageVersionItem[]> {
+  return clone(load().versions.filter((item) => item.pageId === id).sort((a, b) => b.version - a.version))
+}
+
+export async function mockPageRuntime(code: string): Promise<PageItem> {
+  const state = load()
+  const page = state.pages.find((item) => item.code === code)
+  if (!page || page.status !== 'published' || !page.publishedLayoutJson) {
+    fail('Published page not found: ' + code, 42007, 404)
+  }
+  return clone({ ...page, layoutJson: page.publishedLayoutJson })
+}
+
+export async function mockPresetList(pluginKey?: string): Promise<PresetItem[]> {
+  const presets = load().presets.filter((item) => !pluginKey || item.pluginKey === pluginKey)
+  return clone(presets.sort((a, b) => a.sort - b.sort || a.id - b.id))
+}
+
+export async function mockPresetCreate(payload: PresetCreatePayload): Promise<PresetItem> {
+  const state = load()
+  const key = payload.pluginKey?.trim() ?? ''
+  const name = payload.name?.trim() ?? ''
+  if (!key || !name) fail('Invalid plugin key or preset name', 42010, 400)
+  parseLayout(payload.configJson)
+  if (state.presets.some((item) => item.pluginKey === key && item.name === name)) {
+    fail('Preset name already exists', 42012, 409)
+  }
+  const preset: PresetItem = {
+    id: nextId(state), pluginKey: key, name, configJson: payload.configJson,
+    queryId: null, builtin: false, sort: payload.sort ?? 0,
+  }
+  state.presets.push(preset)
+  save(state)
+  return clone(preset)
+}
+
+export async function mockPresetUpdate(id: number, payload: PresetUpdatePayload): Promise<PresetItem> {
+  const state = load()
+  const preset = state.presets.find((item) => item.id === id)
+  if (!preset) fail('Preset not found', 42008, 404)
+  if (preset.builtin) fail('Built-in preset cannot be modified', 42009, 409)
+  parseLayout(payload.configJson)
+  preset.name = payload.name.trim()
+  preset.configJson = payload.configJson
+  if (payload.sort != null) preset.sort = payload.sort
+  save(state)
+  return clone(preset)
+}
+
+export async function mockPresetDelete(id: number): Promise<void> {
+  const state = load()
+  const preset = state.presets.find((item) => item.id === id)
+  if (!preset) fail('Preset not found', 42008, 404)
+  if (preset.builtin) fail('Built-in preset cannot be deleted', 42009, 409)
+  state.presets = state.presets.filter((item) => item.id !== id)
+  save(state)
+}

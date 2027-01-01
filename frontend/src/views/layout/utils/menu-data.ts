@@ -42,15 +42,15 @@ export const MENU_NODES: MenuNode[] = [
     icon: 'Settings',
     module: MODULE_KEYS.systemManagement,
     children: [
-      { key: 'account', title: 'Accounts', i18nKey: 'account', icon: 'User', path: '/system/account', permissions: [PERMISSIONS.systemAccountList], keywords: 'zhgl account user' },
+      { key: 'user', title: 'User Management', i18nKey: 'user', icon: 'User', path: '/system/user', permissions: [PERMISSIONS.systemUserList], keywords: 'yhgl user management' },
       { key: 'role', title: 'Roles', i18nKey: 'role', icon: 'Shield', path: '/system/role', permissions: [PERMISSIONS.systemRoleList], keywords: 'jsgl role permission' },
-      { key: 'menu', title: 'Menus', i18nKey: 'menu', icon: 'ListTree', path: '/system/menu', permissions: [PERMISSIONS.systemMenuList], keywords: 'cdgl menu navigation' },
+      { key: 'menu', title: 'Menus', i18nKey: 'menu', icon: 'ListTree', path: '/system/menu', permissions: [PERMISSIONS.systemMenuUpdate], keywords: 'cdgl menu navigation' },
       { key: 'department', title: 'Departments', i18nKey: 'department', icon: 'Network', path: '/system/department', permissions: [PERMISSIONS.systemDepartmentList], keywords: 'bmgl department org' },
       { key: 'company', title: 'Company Settings', i18nKey: 'company', icon: 'Building2', path: '/system/company', permissions: [PERMISSIONS.systemCompanyList], keywords: 'gspz company tenant' },
       { key: 'dictionary', title: 'Dictionaries', i18nKey: 'dictionary', icon: 'BookOpen', path: '/system/dictionary', permissions: [PERMISSIONS.systemDictionaryList], keywords: 'zdgl dictionary dict' },
       { key: 'workflow', title: 'Workflows', i18nKey: 'workflow', icon: 'Workflow', path: '/system/workflow', permissions: [PERMISSIONS.systemWorkflowList], keywords: 'lcgl workflow process' },
       { key: 'job', title: 'Scheduled Tasks', i18nKey: 'job', icon: 'Timer', path: '/system/job', permissions: [PERMISSIONS.systemJobList], keywords: 'dsrw scheduler job task' },
-      { key: 'page', title: 'Page Management', i18nKey: 'page', icon: 'LayoutGrid', path: '/system/page', permissions: [PERMISSIONS.systemPageList], keywords: 'ymgl page' },
+      { key: 'page', title: 'Page Management', i18nKey: 'page', icon: 'LayoutGrid', path: '/system/page', permissions: [PERMISSIONS.systemPageDesign], keywords: 'ymgl page' },
       {
         key: 'log',
         title: 'System Logs',

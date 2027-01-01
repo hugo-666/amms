@@ -54,7 +54,7 @@ describe('User Store', () => {
     expect(localStorage.getItem('amms-username')).toBe('admin')
     expect(permissionStore.loaded).toBe(true)
     expect(permissionStore.roles).toEqual(['admin'])
-    expect(permissionStore.hasPermission('system:account:list')).toBe(true)
+    expect(permissionStore.hasPermission('system:user:list')).toBe(true)
   })
 
   it('propagates login failure and keeps the session empty', async () => {
