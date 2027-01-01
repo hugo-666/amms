@@ -9,7 +9,10 @@
       <el-table :data="flatMenus" size="small" row-key="id" border>
         <el-table-column prop="name" :label="t('plugin.menuSettings.name')" min-width="200">
           <template #default="{ row }">
-            <span :style="{ paddingLeft: `${row.depth * 18}px` }">{{ row.name }}</span>
+            <span :style="{ paddingLeft: `${row.depth * 18}px` }">{{ displayName(row) }}</span>
+            <el-tag size="small" :type="TYPE_TAG[row.menuType ?? 'C']" effect="plain" class="name-tag">
+              {{ t(TYPE_LABEL[row.menuType ?? 'C']) }}
+            </el-tag>
             <el-tag v-if="row.builtin" size="small" type="info" effect="plain" class="name-tag">
               {{ t('plugin.pageSettings.builtin') }}
             </el-tag>
@@ -103,12 +106,34 @@ interface FlatMenu extends MenuNode {
   depth: number
 }
 
-const { t } = useI18n()
+/** Node type labels/tags mirror the permission page so the resource tree reads consistently. */
+const TYPE_LABEL: Record<'M' | 'C' | 'F', string> = {
+  M: 'permission.typeDirectory',
+  C: 'permission.typeMenu',
+  F: 'permission.typeButton',
+}
+const TYPE_TAG: Record<'M' | 'C' | 'F', 'info' | 'success' | 'warning'> = {
+  M: 'info',
+  C: 'success',
+  F: 'warning',
+}
+
+const { t, te } = useI18n()
 const menus = ref<MenuNode[]>([])
 const permissions = ref<PermissionItem[]>([])
 const dialogOpen = ref(false)
 const editingId = ref<number | null>(null)
 const builtinEditing = ref(false)
+
+/** Button rows show their localized action name (新增/编辑/...); other rows keep the stored name. */
+function displayName(row: FlatMenu): string {
+  if (row.menuType === 'F') {
+    const action = (row.permission ?? row.code).split(':').pop() ?? ''
+    const key = `common.action.${action}`
+    if (te(key)) return t(key) as string
+  }
+  return row.name
+}
 
 const form = reactive({
   code: '',
