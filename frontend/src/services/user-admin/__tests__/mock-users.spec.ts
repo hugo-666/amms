@@ -29,7 +29,19 @@ describe('mock user admin', () => {
     const page = await mockUserPage({})
     expect(page.total).toBe(4)
     expect(page.records.map((user) => user.username)).toEqual(['itops', 'observer', 'vben', 'admin'])
-    expect(page.records[0]).toMatchObject({ departmentName: 'IT Operations', gender: 'male', status: 1 })
+    expect(page.records[0]).toMatchObject({
+      departmentName: 'IT Operations',
+      gender: 'male',
+      status: 1,
+      nickname: '运维管理员',
+      englishName: 'IT Operations',
+      employeeNo: 'S0004',
+      userType: 'administrator',
+      email: 'itops@macauskylink.com',
+      phone: '+853 2888 0004',
+      accountExpired: 0,
+      accountLocked: 0,
+    })
     expect(page.records[0]).not.toHaveProperty('password')
     expect(page.records[0]).not.toHaveProperty('passwordHash')
   })
@@ -59,7 +71,15 @@ describe('mock user admin', () => {
   it('creates, updates and deletes users with protection rules', async () => {
     const basePayload = {
       username: 'qa_user',
-      nickname: 'QA User',
+      nickname: '测试用户',
+      englishName: 'QA User',
+      employeeNo: 'S9001',
+      userType: 'auditor' as const,
+      email: 'qa.user@macauskylink.com',
+      phone: '+853 2888 9001',
+      accountValidUntil: '2027-12-31',
+      accountExpired: 0,
+      accountLocked: 1,
       password: 'qa123456',
       gender: 'female' as const,
       status: 1,
@@ -70,6 +90,15 @@ describe('mock user admin', () => {
     const created = await mockCreateUser(basePayload)
     expect(created).toMatchObject({
       username: 'qa_user',
+      nickname: '测试用户',
+      englishName: 'QA User',
+      employeeNo: 'S9001',
+      userType: 'auditor',
+      email: 'qa.user@macauskylink.com',
+      phone: '+853 2888 9001',
+      accountValidUntil: '2027-12-31',
+      accountExpired: 0,
+      accountLocked: 1,
       departmentName: 'Production Planning & Control',
       roleCodes: ['engineer'],
       status: 1,
@@ -85,9 +114,20 @@ describe('mock user admin', () => {
     await expect(
       mockCreateUser({ ...basePayload, username: 'qa_bad_dept', departmentId: 999 })
     ).rejects.toMatchObject({ code: 41009 })
+    await expect(
+      mockCreateUser({ ...basePayload, username: 'qa_bad_email', email: 'not-an-email' })
+    ).rejects.toMatchObject({ status: 400 })
 
     const updated = await mockUpdateUser(created.id, {
       nickname: 'QA Lead',
+      englishName: 'QA Lead EN',
+      employeeNo: 'S9002',
+      userType: 'administrator',
+      email: 'qa.lead@macauskylink.com',
+      phone: '+853 2888 9002',
+      accountValidUntil: '2028-06-30',
+      accountExpired: 1,
+      accountLocked: 0,
       gender: 'male',
       status: 0,
       departmentId: 7,
@@ -96,10 +136,18 @@ describe('mock user admin', () => {
     })
     expect(updated).toMatchObject({
       nickname: 'QA Lead',
+      englishName: 'QA Lead EN',
+      employeeNo: 'S9002',
+      userType: 'administrator',
+      email: 'qa.lead@macauskylink.com',
+      accountValidUntil: '2028-06-30',
+      accountExpired: 1,
+      accountLocked: 0,
       status: 0,
       gender: 'male',
       departmentName: 'Line Maintenance',
       remark: null,
+      updatedBy: 'system',
     })
     expect(updated.roleCodes).toEqual(['engineer', 'observer'])
     // Disabled users cannot sign in

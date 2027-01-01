@@ -1,30 +1,68 @@
 <template>
   <div class="user-page">
-    <aside class="dept-card">
-      <el-input v-model="deptKeyword" class="dept-search" :placeholder="t('user.departmentSearch')" clearable>
-        <template #suffix>
-          <Search :size="15" class="dept-search-icon" />
-        </template>
-      </el-input>
-      <el-tree
-        ref="deptTreeRef"
-        class="dept-tree"
-        :data="departments"
-        :props="treeProps"
-        node-key="id"
-        default-expand-all
-        highlight-current
-        :expand-on-click-node="false"
-        :filter-node-method="filterDepartment"
-        @node-click="onDepartmentClick"
+    <aside
+      v-show="!deptCollapsed"
+      ref="deptCardRef"
+      class="dept-card"
+      :style="{ width: `${deptWidth}px` }"
+    >
+      <div class="dept-head">
+        <span class="dept-title">{{ t('user.orgStructure') }}</span>
+      </div>
+      <div class="dept-body">
+        <el-input
+          v-model="deptKeyword"
+          class="dept-search"
+          :placeholder="t('user.departmentSearch')"
+          :prefix-icon="Search"
+          clearable
+        />
+        <el-tree
+          ref="deptTreeRef"
+          class="dept-tree"
+          :data="departments"
+          :props="treeProps"
+          node-key="id"
+          default-expand-all
+          highlight-current
+          :expand-on-click-node="false"
+          :filter-node-method="filterDepartment"
+          @node-click="onDepartmentClick"
+        />
+      </div>
+      <button
+        type="button"
+        class="dept-collapse"
+        :title="t('user.collapse')"
+        :aria-label="t('user.collapse')"
+        @click="deptCollapsed = true"
+      >
+        <ChevronLeft :size="14" />
+      </button>
+      <div
+        class="dept-resizer"
+        role="separator"
+        aria-orientation="vertical"
+        :aria-label="t('user.resizeDepartment')"
+        @mousedown="startDeptResize"
       />
     </aside>
+    <button
+      v-show="deptCollapsed"
+      type="button"
+      class="dept-expand"
+      :title="t('user.expand')"
+      :aria-label="t('user.expand')"
+      @click="deptCollapsed = false"
+    >
+      <ChevronRight :size="14" />
+    </button>
 
     <section class="user-main">
       <div v-show="searchVisible" class="search-card">
         <div class="search-grid" :class="{ 'is-collapsed': !searchExpanded }">
           <div class="search-item">
-            <span class="search-label">{{ t('user.username') }}</span>
+            <span class="search-label">{{ t('user.account') }}</span>
             <el-input
               v-model="form.username"
               :placeholder="t('user.placeholder')"
@@ -96,8 +134,10 @@
             </el-button>
             <el-button
               circle
+              :type="searchToggleType"
               :title="t('user.searchToggle')"
               :icon="Search"
+              :aria-pressed="searchVisible"
               @click="searchVisible = !searchVisible"
             />
             <el-button circle :title="t('user.refresh')" :icon="RefreshCw" @click="loadUsers" />
@@ -132,11 +172,20 @@
           :height="maximized ? 'calc(100vh - 236px)' : undefined"
         >
           <el-table-column
-            v-if="columnVisibility.username"
+            v-if="columnVisibility.account"
             prop="username"
+            :label="t('user.account')"
+            min-width="120"
+            show-overflow-tooltip
+          />
+          <el-table-column
+            v-if="columnVisibility.username"
             :label="t('user.username')"
             min-width="130"
-          />
+            show-overflow-tooltip
+          >
+            <template #default="{ row }">{{ localizedName(row) }}</template>
+          </el-table-column>
           <el-table-column
             v-if="columnVisibility.userId"
             prop="id"
@@ -221,58 +270,74 @@
       </div>
     </section>
 
-    <el-dialog
-      v-model="dialogVisible"
+    <el-drawer
+      v-model="drawerVisible"
       :title="editingId === null ? t('user.createTitle') : t('user.editTitle')"
-      width="560px"
+      size="600px"
       :close-on-click-modal="false"
       destroy-on-close
+      class="user-drawer"
     >
-      <el-form label-position="top" @submit.prevent>
-        <el-form-item :label="t('user.username')" required>
-          <el-input
-            v-model="dialogForm.username"
-            :disabled="editingId !== null"
-            :placeholder="t('user.usernamePlaceholder')"
-            maxlength="32"
-          />
-          <div class="field-hint">{{ t('user.usernameHint') }}</div>
-        </el-form-item>
-        <el-form-item :label="t('user.nickname')" required>
-          <el-input v-model="dialogForm.nickname" :placeholder="t('user.nicknamePlaceholder')" maxlength="64" />
-        </el-form-item>
-        <el-form-item :label="t('user.password')" :required="editingId === null">
-          <el-input
-            v-model="dialogForm.password"
-            type="password"
-            show-password
-            autocomplete="new-password"
-            maxlength="64"
-            :placeholder="editingId === null ? t('user.passwordCreatePlaceholder') : t('user.passwordEditPlaceholder')"
-          />
-        </el-form-item>
-        <el-form-item :label="t('user.department')">
-          <el-tree-select
-            v-model="dialogForm.departmentId"
-            class="dialog-full"
-            :data="departments"
-            :props="treeProps"
-            node-key="id"
-            check-strictly
-            clearable
-            default-expand-all
-            :render-after-expand="false"
-            :placeholder="t('user.departmentPlaceholder')"
-          />
-        </el-form-item>
-        <div class="dialog-row">
-          <el-form-item :label="t('user.gender')">
-            <el-select
-              v-model="dialogForm.gender"
+      <el-form label-position="top" class="user-form" @submit.prevent>
+        <div class="form-grid">
+          <el-form-item :label="t('user.account')" required>
+            <el-input
+              v-model="dialogForm.username"
+              :disabled="editingId !== null"
+              :placeholder="t('user.usernamePlaceholder')"
+              maxlength="32"
+            />
+            <div class="field-hint">{{ t('user.usernameHint') }}</div>
+          </el-form-item>
+          <el-form-item :label="t('user.username')" required>
+            <el-input v-model="dialogForm.nickname" :placeholder="t('user.nicknamePlaceholder')" maxlength="64" />
+          </el-form-item>
+          <el-form-item :label="t('user.englishName')">
+            <el-input
+              v-model="dialogForm.englishName"
+              :placeholder="t('user.englishNamePlaceholder')"
+              maxlength="64"
+            />
+          </el-form-item>
+          <el-form-item :label="t('user.employeeNo')">
+            <el-input
+              v-model="dialogForm.employeeNo"
+              :placeholder="t('user.employeeNoPlaceholder')"
+              maxlength="32"
+            />
+          </el-form-item>
+          <el-form-item :label="t('user.userType')">
+            <el-select v-model="dialogForm.userType" class="dialog-full">
+              <el-option
+                v-for="option in USER_TYPE_OPTIONS"
+                :key="option"
+                :label="userTypeLabel(option)"
+                :value="option"
+              />
+            </el-select>
+          </el-form-item>
+          <el-form-item :label="t('user.department')">
+            <el-tree-select
+              v-model="dialogForm.departmentId"
               class="dialog-full"
+              :data="departments"
+              :props="treeProps"
+              node-key="id"
+              check-strictly
               clearable
-              :placeholder="t('user.selectPlaceholder')"
-            >
+              default-expand-all
+              :render-after-expand="false"
+              :placeholder="t('user.departmentPlaceholder')"
+            />
+          </el-form-item>
+          <el-form-item :label="t('user.email')">
+            <el-input v-model="dialogForm.email" :placeholder="t('user.emailPlaceholder')" maxlength="128" />
+          </el-form-item>
+          <el-form-item :label="t('user.phone')">
+            <el-input v-model="dialogForm.phone" :placeholder="t('user.phonePlaceholder')" maxlength="32" />
+          </el-form-item>
+          <el-form-item :label="t('user.gender')">
+            <el-select v-model="dialogForm.gender" class="dialog-full" clearable :placeholder="t('user.selectPlaceholder')">
               <el-option v-for="option in GENDER_OPTIONS" :key="option" :label="genderLabel(option)" :value="option" />
             </el-select>
           </el-form-item>
@@ -280,6 +345,37 @@
             <el-radio-group v-model="dialogForm.status">
               <el-radio :value="1">{{ t('user.statusEnabled') }}</el-radio>
               <el-radio :value="0">{{ t('user.statusDisabled') }}</el-radio>
+            </el-radio-group>
+          </el-form-item>
+          <el-form-item :label="t('user.accountValidUntil')">
+            <el-date-picker
+              v-model="dialogForm.accountValidUntil"
+              class="dialog-full"
+              type="date"
+              value-format="YYYY-MM-DD"
+              :placeholder="t('user.accountValidUntilPlaceholder')"
+            />
+          </el-form-item>
+          <el-form-item :label="t('user.password')" :required="editingId === null">
+            <el-input
+              v-model="dialogForm.password"
+              type="password"
+              show-password
+              autocomplete="new-password"
+              maxlength="64"
+              :placeholder="editingId === null ? t('user.passwordCreatePlaceholder') : t('user.passwordEditPlaceholder')"
+            />
+          </el-form-item>
+          <el-form-item :label="t('user.accountExpired')">
+            <el-radio-group v-model="dialogForm.accountExpired">
+              <el-radio :value="0">{{ t('user.no') }}</el-radio>
+              <el-radio :value="1">{{ t('user.yes') }}</el-radio>
+            </el-radio-group>
+          </el-form-item>
+          <el-form-item :label="t('user.accountLocked')">
+            <el-radio-group v-model="dialogForm.accountLocked">
+              <el-radio :value="0">{{ t('user.no') }}</el-radio>
+              <el-radio :value="1">{{ t('user.yes') }}</el-radio>
             </el-radio-group>
           </el-form-item>
         </div>
@@ -295,6 +391,14 @@
             <el-option v-for="role in roleOptions" :key="role.code" :label="role.name" :value="role.code" />
           </el-select>
         </el-form-item>
+        <div class="form-grid">
+          <el-form-item :label="t('user.maintainer')">
+            <el-input :model-value="dialogMaintainer" disabled />
+          </el-form-item>
+          <el-form-item :label="t('user.maintainTime')">
+            <el-input :model-value="dialogMaintainTime" disabled />
+          </el-form-item>
+        </div>
         <el-form-item :label="t('user.remark')">
           <el-input
             v-model="dialogForm.remark"
@@ -306,32 +410,49 @@
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="dialogVisible = false">{{ t('user.cancel') }}</el-button>
+        <el-button @click="drawerVisible = false">{{ t('user.cancel') }}</el-button>
         <el-button type="primary" :loading="saving" @click="submitDialog">{{ t('user.save') }}</el-button>
       </template>
-    </el-dialog>
+    </el-drawer>
   </div>
 </template>
 
 <script setup lang="ts">
-import { onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
-import { ChevronDown, ChevronUp, Maximize2, Minimize2, Plus, RefreshCw, Search, Settings } from 'lucide-vue-next'
+import {
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
+  Maximize2,
+  Minimize2,
+  Plus,
+  RefreshCw,
+  Search,
+  Settings,
+} from 'lucide-vue-next'
 import { PERMISSIONS } from '@/config/permissions'
 import { systemUsersService } from '@/services/user-admin'
 import { rolesService } from '@/services/roles'
 import { usePermissionStore } from '@/stores/permission'
 import { useUserStore } from '@/stores/user'
 import type { RoleItem } from '@/types/role'
-import type { DepartmentNode, SystemUserItem, SystemUserQuery, UserGender } from '@/types/system-user'
+import type { DepartmentNode, SystemUserItem, SystemUserQuery, UserGender, UserType } from '@/types/system-user'
 
-type ColumnKey = 'username' | 'userId' | 'gender' | 'status' | 'remark' | 'createdAt'
+type ColumnKey = 'account' | 'username' | 'userId' | 'gender' | 'status' | 'remark' | 'createdAt'
 
+const DEPT_WIDTH_KEY = 'amms-user-dept-width'
+const DEPT_MIN_WIDTH = 180
+const DEPT_MAX_WIDTH = 420
 const PAGE_SIZES = [10, 20, 50, 100]
 const GENDER_OPTIONS: UserGender[] = ['male', 'female', 'unknown']
+const USER_TYPE_OPTIONS: UserType[] = ['general', 'auditor', 'administrator']
 const USERNAME_PATTERN = /^[a-z][a-z0-9_.-]{1,31}$/
+const EMAIL_PATTERN = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/
 const TOGGLE_COLUMNS: Array<{ key: ColumnKey; label: string }> = [
+  { key: 'account', label: 'user.account' },
   { key: 'username', label: 'user.username' },
   { key: 'userId', label: 'user.userId' },
   { key: 'gender', label: 'user.gender' },
@@ -341,7 +462,7 @@ const TOGGLE_COLUMNS: Array<{ key: ColumnKey; label: string }> = [
 ]
 const treeProps = { label: 'name', children: 'children' }
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const permissionStore = usePermissionStore()
 const userStore = useUserStore()
 
@@ -358,10 +479,20 @@ const deptTreeRef = ref<{
   filter: (value: string) => void
   setCurrentKey: (key: number | null) => void
 } | null>(null)
+const deptCardRef = ref<HTMLElement | null>(null)
+const deptWidth = ref(loadStoredDeptWidth() ?? 220)
+const deptCollapsed = ref(false)
+const hasStoredDeptWidth = loadStoredDeptWidth() !== null
+let deptResizeStartX = 0
+let deptResizeStartWidth = 0
+let measureCanvas: HTMLCanvasElement | null = null
 
 const searchVisible = ref(true)
 const searchExpanded = ref(true)
 const maximized = ref(false)
+const searchToggleType = computed<'primary' | undefined>(() =>
+  searchVisible.value ? 'primary' : undefined
+)
 
 const query = reactive({
   page: 1,
@@ -385,6 +516,7 @@ const form = reactive({
 })
 
 const columnVisibility = reactive<Record<ColumnKey, boolean>>({
+  account: true,
   username: true,
   userId: true,
   gender: true,
@@ -393,11 +525,21 @@ const columnVisibility = reactive<Record<ColumnKey, boolean>>({
   createdAt: true,
 })
 
-const dialogVisible = ref(false)
+const drawerVisible = ref(false)
 const editingId = ref<number | null>(null)
+const maintainer = ref('')
+const maintainTime = ref('')
 const dialogForm = reactive({
   username: '',
   nickname: '',
+  englishName: '',
+  employeeNo: '',
+  userType: 'general' as UserType,
+  email: '',
+  phone: '',
+  accountValidUntil: null as string | null,
+  accountExpired: 0,
+  accountLocked: 0,
   password: '',
   gender: '' as '' | UserGender,
   status: 1,
@@ -405,6 +547,9 @@ const dialogForm = reactive({
   remark: '',
   roleCodes: [] as string[],
 })
+
+const dialogMaintainer = computed(() => maintainer.value || userStore.currentUser?.nickname || userStore.username || '—')
+const dialogMaintainTime = computed(() => maintainTime.value || '—')
 
 watch(deptKeyword, (value) => {
   deptTreeRef.value?.filter(value.trim())
@@ -415,6 +560,20 @@ const genderLabel = (gender?: string | null): string => {
   if (gender === 'female') return t('user.genderFemale')
   if (gender === 'unknown') return t('user.genderUnknown')
   return '—'
+}
+
+const userTypeLabel = (type?: string | null): string => {
+  if (type === 'auditor') return t('user.userTypeAuditor')
+  if (type === 'administrator') return t('user.userTypeAdministrator')
+  return t('user.userTypeGeneral')
+}
+
+/** Display name matching the active UI language: Chinese name for zh, English name for en. */
+const localizedName = (row: SystemUserItem): string => {
+  if (String(locale.value).toLowerCase().startsWith('en')) {
+    return row.englishName || row.nickname || '—'
+  }
+  return row.nickname || row.englishName || '—'
 }
 
 const formatDateTime = (value?: string | null): string => {
@@ -434,6 +593,95 @@ const isProtectedUser = (row: SystemUserItem): boolean =>
   row.username === 'admin' ||
   row.username === userStore.currentUser?.username ||
   row.username === userStore.username
+
+function loadStoredDeptWidth(): number | null {
+  try {
+    const raw = localStorage.getItem(DEPT_WIDTH_KEY)
+    if (!raw) return null
+    const parsed = Number(raw)
+    if (!Number.isFinite(parsed)) return null
+    return Math.min(DEPT_MAX_WIDTH, Math.max(DEPT_MIN_WIDTH, Math.round(parsed)))
+  } catch {
+    return null
+  }
+}
+
+function measureTextWidth(text: string, font: string): number {
+  if (!measureCanvas) measureCanvas = document.createElement('canvas')
+  const ctx = measureCanvas.getContext('2d')
+  if (!ctx) return text.length * 8
+  ctx.font = font
+  return ctx.measureText(text).width
+}
+
+/** Default panel width that fits the longest department label without truncation. */
+function computeDeptWidth(nodes: DepartmentNode[]): number {
+  const font = '13px "Helvetica Neue", Helvetica, "PingFang SC", "Microsoft YaHei", Arial, sans-serif'
+  let max = 0
+  const walk = (list: DepartmentNode[], depth: number): void => {
+    for (const node of list) {
+      // depth indent + expand caret + label, then card paddings / scrollbar allowance.
+      const content = depth * 18 + 26 + measureTextWidth(node.name, font)
+      max = Math.max(max, content)
+      if (node.children?.length) walk(node.children, depth + 1)
+    }
+  }
+  walk(nodes, 0)
+  return Math.round(Math.min(DEPT_MAX_WIDTH, Math.max(DEPT_MIN_WIDTH, max + 44)))
+}
+
+/** Measure rendered labels (scrollWidth includes the ellipsized remainder) so nothing is clipped. */
+function measureDeptWidthFromDom(): number | null {
+  const card = deptCardRef.value
+  if (!card) return null
+  const cardRect = card.getBoundingClientRect()
+  if (cardRect.width <= 0) return null
+  const labels = card.querySelectorAll<HTMLElement>('.dept-tree .el-tree-node__label')
+  if (!labels.length) return null
+  let required = 0
+  labels.forEach((label) => {
+    const rect = label.getBoundingClientRect()
+    if (rect.width <= 0) return
+    const left = rect.left - cardRect.left
+    required = Math.max(required, left + label.scrollWidth)
+  })
+  if (required <= 0) return null
+  // .dept-body right padding (12) + card border (1) + room for the tree scrollbar (14)
+  return Math.round(Math.min(DEPT_MAX_WIDTH, Math.max(DEPT_MIN_WIDTH, required + 27)))
+}
+
+async function applyDefaultDeptWidth(): Promise<void> {
+  deptWidth.value = computeDeptWidth(departments.value)
+  await nextTick()
+  await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+  const measured = measureDeptWidthFromDom()
+  if (measured != null) deptWidth.value = measured
+}
+
+function onDeptResizeMove(event: MouseEvent): void {
+  const next = deptResizeStartWidth + event.clientX - deptResizeStartX
+  deptWidth.value = Math.round(Math.min(DEPT_MAX_WIDTH, Math.max(DEPT_MIN_WIDTH, next)))
+}
+
+function stopDeptResize(): void {
+  document.removeEventListener('mousemove', onDeptResizeMove)
+  document.removeEventListener('mouseup', stopDeptResize)
+  document.body.classList.remove('is-resizing-dept')
+  try {
+    localStorage.setItem(DEPT_WIDTH_KEY, String(deptWidth.value))
+  } catch {
+    // Storage may be unavailable (private mode); resizing still works for this session.
+  }
+}
+
+function startDeptResize(event: MouseEvent): void {
+  event.preventDefault()
+  deptResizeStartX = event.clientX
+  deptResizeStartWidth = deptWidth.value
+  document.addEventListener('mousemove', onDeptResizeMove)
+  document.addEventListener('mouseup', stopDeptResize)
+  document.body.classList.add('is-resizing-dept')
+}
 
 function buildQuery(): SystemUserQuery {
   const result: SystemUserQuery = { page: query.page, pageSize: query.pageSize }
@@ -467,6 +715,9 @@ async function loadUsers(): Promise<void> {
 async function loadDepartments(): Promise<void> {
   try {
     departments.value = await systemUsersService.departments()
+    if (!hasStoredDeptWidth && departments.value.length) {
+      await applyDefaultDeptWidth()
+    }
   } catch {
     departments.value = []
   }
@@ -538,32 +789,53 @@ const openCreate = (): void => {
   editingId.value = null
   dialogForm.username = ''
   dialogForm.nickname = ''
+  dialogForm.englishName = ''
+  dialogForm.employeeNo = ''
+  dialogForm.userType = 'general'
+  dialogForm.email = ''
+  dialogForm.phone = ''
+  dialogForm.accountValidUntil = null
+  dialogForm.accountExpired = 0
+  dialogForm.accountLocked = 0
   dialogForm.password = ''
   dialogForm.gender = ''
   dialogForm.status = 1
   dialogForm.departmentId = activeDeptId.value
   dialogForm.remark = ''
   dialogForm.roleCodes = []
-  dialogVisible.value = true
+  maintainer.value = userStore.username || '—'
+  maintainTime.value = ''
+  drawerVisible.value = true
 }
 
 const openEdit = (row: SystemUserItem): void => {
   editingId.value = row.id
   dialogForm.username = row.username
   dialogForm.nickname = row.nickname
+  dialogForm.englishName = row.englishName ?? ''
+  dialogForm.employeeNo = row.employeeNo ?? ''
+  dialogForm.userType = row.userType ?? 'general'
+  dialogForm.email = row.email ?? ''
+  dialogForm.phone = row.phone ?? ''
+  dialogForm.accountValidUntil = row.accountValidUntil ?? null
+  dialogForm.accountExpired = row.accountExpired ?? 0
+  dialogForm.accountLocked = row.accountLocked ?? 0
   dialogForm.password = ''
   dialogForm.gender = row.gender ?? ''
   dialogForm.status = row.status
   dialogForm.departmentId = row.departmentId
   dialogForm.remark = row.remark ?? ''
   dialogForm.roleCodes = [...row.roleCodes]
-  dialogVisible.value = true
+  maintainer.value = row.updatedBy || '—'
+  maintainTime.value = formatDateTime(row.updatedAt)
+  drawerVisible.value = true
 }
 
 const submitDialog = async (): Promise<void> => {
   const username = dialogForm.username.trim()
   const nickname = dialogForm.nickname.trim()
   const password = dialogForm.password.trim()
+  const email = dialogForm.email.trim()
   if (editingId.value === null) {
     if (!USERNAME_PATTERN.test(username)) {
       ElMessage.warning(t('user.invalidUsername'))
@@ -587,8 +859,20 @@ const submitDialog = async (): Promise<void> => {
       return
     }
   }
+  if (email && !EMAIL_PATTERN.test(email)) {
+    ElMessage.warning(t('user.invalidEmail'))
+    return
+  }
   const shared = {
     nickname,
+    englishName: dialogForm.englishName.trim() || null,
+    employeeNo: dialogForm.employeeNo.trim() || null,
+    userType: dialogForm.userType,
+    email: email || null,
+    phone: dialogForm.phone.trim() || null,
+    accountValidUntil: dialogForm.accountValidUntil || null,
+    accountExpired: dialogForm.accountExpired,
+    accountLocked: dialogForm.accountLocked,
     gender: dialogForm.gender || null,
     status: dialogForm.status,
     departmentId: dialogForm.departmentId ?? null,
@@ -605,7 +889,7 @@ const submitDialog = async (): Promise<void> => {
       await systemUsersService.update(editingId.value, { password: password || null, ...shared })
       ElMessage.success(t('user.updateSuccess'))
     }
-    dialogVisible.value = false
+    drawerVisible.value = false
     await loadUsers()
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : t('user.saveFailed'))
@@ -631,6 +915,10 @@ onMounted(() => {
   if (permissionStore.hasPermission(PERMISSIONS.systemRoleList)) void loadRoles()
   void loadUsers()
 })
+
+onBeforeUnmount(() => {
+  stopDeptResize()
+})
 </script>
 
 <style scoped lang="scss">
@@ -642,27 +930,59 @@ onMounted(() => {
 }
 
 .dept-card {
-  flex: 0 0 220px;
-  width: 220px;
+  position: relative;
+  flex: 0 0 auto;
+  min-width: 180px;
+  max-width: 420px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 12px;
+  min-height: 0;
   background: var(--amms-pref-panel);
   border: 1px solid var(--amms-border);
   border-radius: var(--amms-radius);
 }
 
-.dept-search {
-  width: 100%;
+.dept-head {
+  flex: 0 0 auto;
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid var(--amms-border);
 }
 
-.dept-search-icon {
-  color: var(--amms-text-muted);
+.dept-title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--amms-text-main);
+}
+
+.dept-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  overflow: hidden;
+}
+
+.dept-search {
+  width: 100%;
+
+  :deep(.el-input__wrapper) {
+    padding: 3px 12px;
+    background: var(--amms-inset);
+    border-radius: 8px;
+    box-shadow: none;
+  }
+
+  :deep(.el-input__prefix) {
+    color: var(--amms-text-muted);
+  }
 }
 
 .dept-tree {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   background: transparent;
   color: var(--amms-text-main);
@@ -675,6 +995,10 @@ onMounted(() => {
     color: var(--amms-text-main);
   }
 
+  :deep(.el-tree-node__expand-icon) {
+    color: var(--amms-text-muted);
+  }
+
   :deep(.el-tree-node:focus > .el-tree-node__content) {
     background: transparent;
   }
@@ -684,6 +1008,71 @@ onMounted(() => {
     color: var(--amms-primary);
     font-weight: 500;
   }
+}
+
+.dept-collapse,
+.dept-expand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 48px;
+  padding: 0;
+  color: var(--amms-primary);
+  background: var(--amms-pref-panel);
+  border: 1px solid var(--amms-border);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+
+  &:hover {
+    background: var(--amms-inset);
+    border-color: var(--amms-primary);
+  }
+}
+
+.dept-collapse {
+  position: absolute;
+  top: 50%;
+  right: -10px;
+  z-index: 4;
+  transform: translateY(-50%);
+}
+
+.dept-expand {
+  flex: 0 0 18px;
+  align-self: center;
+  margin-left: -6px;
+}
+
+.dept-resizer {
+  position: absolute;
+  top: 0;
+  right: -4px;
+  bottom: 0;
+  z-index: 3;
+  width: 8px;
+  cursor: col-resize;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 3px;
+    width: 2px;
+    background: transparent;
+    transition: background-color 0.15s ease;
+  }
+
+  &:hover::after {
+    background: var(--amms-primary);
+  }
+}
+
+:global(body.is-resizing-dept) {
+  cursor: col-resize;
+  user-select: none;
 }
 
 .user-main {
@@ -866,9 +1255,15 @@ onMounted(() => {
   width: 100%;
 }
 
-.dialog-row {
+.user-form {
+  :deep(.el-form-item) {
+    margin-bottom: 16px;
+  }
+}
+
+.form-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  gap: 0 16px;
 }
 </style>

@@ -170,6 +170,14 @@ class UserManagementIntegrationTest {
         createPayload.put("departmentId", 6);
         createPayload.put("remark", "QA remark");
         createPayload.put("roleCodes", List.of("engineer"));
+        createPayload.put("englishName", "QA User EN");
+        createPayload.put("employeeNo", "S9001");
+        createPayload.put("userType", "auditor");
+        createPayload.put("email", "qa.user@macauskylink.com");
+        createPayload.put("phone", "+853 2888 9001");
+        createPayload.put("accountValidUntil", "2027-12-31");
+        createPayload.put("accountExpired", 0);
+        createPayload.put("accountLocked", 1);
 
         JsonNode created = data(mockMvc.perform(post("/api/v1/system/users")
                         .header("Authorization", "Bearer " + adminToken)
@@ -185,6 +193,16 @@ class UserManagementIntegrationTest {
         assertThat(created.path("departmentName").asText()).isEqualTo("Production Planning & Control");
         assertThat(created.path("roleCodes").toString()).contains("engineer");
         assertThat(created.path("createdAt").isNull()).isFalse();
+        assertThat(created.path("englishName").asText()).isEqualTo("QA User EN");
+        assertThat(created.path("employeeNo").asText()).isEqualTo("S9001");
+        assertThat(created.path("userType").asText()).isEqualTo("auditor");
+        assertThat(created.path("email").asText()).isEqualTo("qa.user@macauskylink.com");
+        assertThat(created.path("phone").asText()).isEqualTo("+853 2888 9001");
+        assertThat(created.path("accountValidUntil").asText()).isEqualTo("2027-12-31");
+        assertThat(created.path("accountExpired").asInt()).isZero();
+        assertThat(created.path("accountLocked").asInt()).isEqualTo(1);
+        assertThat(created.path("updatedBy").asText()).isEqualTo("admin");
+        assertThat(created.path("updatedAt").isNull()).isFalse();
 
         // 新用户可以用初始密码登录（engineer 角色）
         String newUserToken = token(username, "qa123456");
@@ -200,6 +218,22 @@ class UserManagementIntegrationTest {
                         .content(json(createPayload)))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value(SysErrorCodes.USER_USERNAME_EXISTS));
+
+        // 非法用户类型 / 邮箱格式 → 400
+        Map<String, Object> badType = createPayload("qa_badtype_" + userId, "Bad Type", "qa123456");
+        badType.put("userType", "superuser");
+        mockMvc.perform(post("/api/v1/system/users")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json(badType)))
+                .andExpect(status().isBadRequest());
+        Map<String, Object> badEmail = createPayload("qa_bademail_" + userId, "Bad Email", "qa123456");
+        badEmail.put("email", "not-an-email");
+        mockMvc.perform(post("/api/v1/system/users")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json(badEmail)))
+                .andExpect(status().isBadRequest());
 
         // 非法角色码 / 不存在的部门 → 400
         Map<String, Object> badRole = createPayload("qa_badrole_" + userId, "Bad Role", "qa123456");
@@ -222,6 +256,14 @@ class UserManagementIntegrationTest {
         // 更新：改昵称、性别、部门、状态、角色；密码留空不改
         Map<String, Object> updatePayload = new HashMap<>();
         updatePayload.put("nickname", "QA Lead");
+        updatePayload.put("englishName", "QA Lead EN");
+        updatePayload.put("employeeNo", "S9002");
+        updatePayload.put("userType", "administrator");
+        updatePayload.put("email", "qa.lead@macauskylink.com");
+        updatePayload.put("phone", "+853 2888 9002");
+        updatePayload.put("accountValidUntil", "2028-06-30");
+        updatePayload.put("accountExpired", 1);
+        updatePayload.put("accountLocked", 0);
         updatePayload.put("gender", "male");
         updatePayload.put("status", 0);
         updatePayload.put("departmentId", 7);
@@ -238,6 +280,15 @@ class UserManagementIntegrationTest {
         assertThat(updated.path("status").asInt()).isZero();
         assertThat(updated.path("departmentName").asText()).isEqualTo("Line Maintenance");
         assertThat(updated.path("roleCodes").size()).isEqualTo(2);
+        assertThat(updated.path("englishName").asText()).isEqualTo("QA Lead EN");
+        assertThat(updated.path("employeeNo").asText()).isEqualTo("S9002");
+        assertThat(updated.path("userType").asText()).isEqualTo("administrator");
+        assertThat(updated.path("email").asText()).isEqualTo("qa.lead@macauskylink.com");
+        assertThat(updated.path("phone").asText()).isEqualTo("+853 2888 9002");
+        assertThat(updated.path("accountValidUntil").asText()).isEqualTo("2028-06-30");
+        assertThat(updated.path("accountExpired").asInt()).isEqualTo(1);
+        assertThat(updated.path("accountLocked").asInt()).isZero();
+        assertThat(updated.path("updatedBy").asText()).isEqualTo("admin");
 
         // 停用后不能登录
         mockMvc.perform(post("/api/v1/auth/login")

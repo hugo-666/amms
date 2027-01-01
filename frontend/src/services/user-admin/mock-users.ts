@@ -1,6 +1,6 @@
 // Development-only user management mock. Loaded lazily only when
 // `import.meta.env.DEV && VITE_AUTH_MODE === 'mock'`; production builds never include this module.
-// Seed mirrors Flyway V6__system_user.sql (4 accounts + department tree) and persists to localStorage.
+// Seed mirrors Flyway V6__system_user.sql + V9__system_user_profile.sql and persists to localStorage.
 import { ApiError } from '@/utils/request'
 import { mockListRoles } from '@/services/roles/mock-roles'
 import {
@@ -16,6 +16,7 @@ import type {
   SystemUserQuery,
   SystemUserUpdatePayload,
   UserGender,
+  UserType,
 } from '@/types/system-user'
 
 export { mockDepartmentTree }
@@ -23,6 +24,8 @@ export { mockDepartmentTree }
 const STORAGE_KEY = 'amms-mock-users'
 const USERNAME_PATTERN = /^[a-z][a-z0-9_.-]{1,31}$/
 const GENDERS: UserGender[] = ['male', 'female', 'unknown']
+const USER_TYPES: UserType[] = ['general', 'auditor', 'administrator']
+const EMAIL_PATTERN = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/
 const PROTECTED_ADMIN = 'admin'
 
 interface StoredUser {
@@ -31,36 +34,62 @@ interface StoredUser {
   /** Mock-only plaintext credential (never returned by list/create/update) */
   password: string
   nickname: string
+  englishName: string | null
+  employeeNo: string | null
+  userType: UserType
+  email: string | null
+  phone: string | null
+  accountValidUntil: string | null
+  accountExpired: number
+  accountLocked: number
   gender: UserGender | null
   status: number
   departmentId: number | null
   remark: string | null
   roleCodes: string[]
+  updatedBy: string | null
+  updatedAt: string | null
   createdAt: string
 }
 
 const SEED_USERS: StoredUser[] = [
   {
-    id: 1, username: 'admin', password: '123456', nickname: 'Administrator',
+    id: 1, username: 'admin', password: '123456', nickname: '系统管理员', englishName: 'Administrator',
+    employeeNo: 'S0001', userType: 'administrator', email: 'admin@macauskylink.com', phone: '+853 2888 0001',
+    accountValidUntil: null, accountExpired: 0, accountLocked: 0,
     gender: 'male', status: 1, departmentId: 1, remark: 'Default administrator',
-    roleCodes: ['admin'], createdAt: '2026-12-20T08:00:00',
+    roleCodes: ['admin'], updatedBy: 'system', updatedAt: '2026-12-20T08:00:00', createdAt: '2026-12-20T08:00:00',
   },
   {
-    id: 2, username: 'vben', password: 'vben123', nickname: 'Engineer',
+    id: 2, username: 'vben', password: 'vben123', nickname: '审核员', englishName: 'Auditor',
+    employeeNo: 'S0002', userType: 'auditor', email: 'auditor@macauskylink.com', phone: '+853 2888 0002',
+    accountValidUntil: null, accountExpired: 0, accountLocked: 0,
     gender: 'male', status: 1, departmentId: 6, remark: 'Example engineer account',
-    roleCodes: ['engineer'], createdAt: '2026-12-20T08:05:00',
+    roleCodes: ['engineer'], updatedBy: 'system', updatedAt: '2026-12-20T08:05:00', createdAt: '2026-12-20T08:05:00',
   },
   {
-    id: 3, username: 'observer', password: 'observer123', nickname: 'Observer',
+    id: 3, username: 'observer', password: 'observer123', nickname: '观察员', englishName: 'Observer',
+    employeeNo: 'S0003', userType: 'general', email: 'observer@macauskylink.com', phone: '+853 2888 0003',
+    accountValidUntil: null, accountExpired: 0, accountLocked: 0,
     gender: 'female', status: 1, departmentId: 9, remark: 'Read-only observer account',
-    roleCodes: ['observer'], createdAt: '2026-12-20T08:10:00',
+    roleCodes: ['observer'], updatedBy: 'system', updatedAt: '2026-12-20T08:10:00', createdAt: '2026-12-20T08:10:00',
   },
   {
-    id: 4, username: 'itops', password: 'itops123', nickname: 'IT Operations',
+    id: 4, username: 'itops', password: 'itops123', nickname: '运维管理员', englishName: 'IT Operations',
+    employeeNo: 'S0004', userType: 'administrator', email: 'itops@macauskylink.com', phone: '+853 2888 0004',
+    accountValidUntil: null, accountExpired: 0, accountLocked: 0,
     gender: 'male', status: 1, departmentId: 12, remark: 'IT operations account',
-    roleCodes: ['it_ops'], createdAt: '2026-12-20T08:15:00',
+    roleCodes: ['it_ops'], updatedBy: 'system', updatedAt: '2026-12-20T08:15:00', createdAt: '2026-12-20T08:15:00',
   },
 ]
+
+/** Nicknames used by pre-V9 seed rows; migrated to the bilingual seed on first load. */
+const LEGACY_SEED_NICKNAMES: Record<string, string> = {
+  admin: 'Administrator',
+  vben: 'Engineer',
+  observer: 'Observer',
+  itops: 'IT Operations',
+}
 
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
 
@@ -68,12 +97,73 @@ function fail(message: string, code: number, status: number): never {
   throw new ApiError(message, { code, status })
 }
 
+function save(users: StoredUser[]): void {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(users))
+}
+
+/** Backfill profile fields introduced in V9 for users stored by older builds. */
+function migrate(users: StoredUser[]): StoredUser[] {
+  let changed = false
+  const migrated = users.map((user) => {
+    const source = user as Partial<StoredUser> & StoredUser
+    const seed = SEED_USERS.find((item) => item.username === user.username)
+    const next: StoredUser = { ...source }
+    if (source.englishName === undefined) {
+      next.englishName = seed ? seed.englishName : user.nickname
+      changed = true
+    }
+    if (seed && user.nickname === LEGACY_SEED_NICKNAMES[user.username] && seed.nickname !== user.nickname) {
+      next.nickname = seed.nickname
+      changed = true
+    }
+    if (source.employeeNo === undefined) {
+      next.employeeNo = seed ? seed.employeeNo : null
+      changed = true
+    }
+    if (source.userType === undefined) {
+      next.userType = seed ? seed.userType : 'general'
+      changed = true
+    }
+    if (source.email === undefined) {
+      next.email = seed ? seed.email : null
+      changed = true
+    }
+    if (source.phone === undefined) {
+      next.phone = seed ? seed.phone : null
+      changed = true
+    }
+    if (source.accountValidUntil === undefined) {
+      next.accountValidUntil = seed ? seed.accountValidUntil : null
+      changed = true
+    }
+    if (source.accountExpired === undefined) {
+      next.accountExpired = 0
+      changed = true
+    }
+    if (source.accountLocked === undefined) {
+      next.accountLocked = 0
+      changed = true
+    }
+    if (source.updatedBy === undefined) {
+      next.updatedBy = seed ? seed.updatedBy : 'system'
+      changed = true
+    }
+    if (source.updatedAt === undefined) {
+      next.updatedAt = user.createdAt
+      changed = true
+    }
+    return next
+  })
+  if (changed) save(migrated)
+  return migrated
+}
+
 function load(): StoredUser[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (raw) {
       const parsed = JSON.parse(raw) as unknown
-      if (Array.isArray(parsed) && parsed.length) return parsed as StoredUser[]
+      if (Array.isArray(parsed) && parsed.length) return migrate(parsed as StoredUser[])
     }
   } catch {
     // Corrupted storage: fall through and reseed.
@@ -81,10 +171,6 @@ function load(): StoredUser[] {
   const seeded = clone(SEED_USERS)
   save(seeded)
   return seeded
-}
-
-function save(users: StoredUser[]): void {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(users))
 }
 
 const departmentName = mockDepartmentName
@@ -96,12 +182,22 @@ function toItem(user: StoredUser): SystemUserItem {
     id: user.id,
     username: user.username,
     nickname: user.nickname,
+    englishName: user.englishName,
+    employeeNo: user.employeeNo,
+    userType: user.userType,
+    email: user.email,
+    phone: user.phone,
+    accountValidUntil: user.accountValidUntil,
+    accountExpired: user.accountExpired,
+    accountLocked: user.accountLocked,
     gender: user.gender,
     status: user.status,
     departmentId: user.departmentId,
     departmentName: departmentName(user.departmentId),
     remark: user.remark,
     roleCodes: [...user.roleCodes],
+    updatedBy: user.updatedBy,
+    updatedAt: user.updatedAt,
     createdAt: user.createdAt,
   }
 }
@@ -122,6 +218,24 @@ function normalizeStatus(value: number | null | undefined, fallback: number): nu
   const status = value == null ? fallback : value
   if (status !== 0 && status !== 1) fail('Invalid status', 400, 400)
   return status
+}
+
+function normalizeUserType(value: string | undefined, fallback: UserType): UserType {
+  if (!value) return fallback
+  if (!USER_TYPES.includes(value as UserType)) fail('Invalid userType', 400, 400)
+  return value as UserType
+}
+
+function normalizeEmail(value: string | null | undefined): string | null {
+  const trimmed = value?.trim() || null
+  if (trimmed && !EMAIL_PATTERN.test(trimmed)) fail('Invalid email', 400, 400)
+  return trimmed
+}
+
+function normalizeFlag(value: number | undefined, fallback: number): number {
+  const flag = value == null ? fallback : value
+  if (flag !== 0 && flag !== 1) fail('Invalid flag', 400, 400)
+  return flag
 }
 
 function assertDepartment(id: number | null): void {
@@ -187,17 +301,28 @@ export async function mockCreateUser(payload: SystemUserCreatePayload): Promise<
   assertDepartment(payload.departmentId)
   const roleCodes = [...new Set(payload.roleCodes ?? [])]
   await assertRoles(roleCodes)
+  const now = nowLocalIso()
   const created: StoredUser = {
     id: users.reduce((max, user) => Math.max(max, user.id), 0) + 1,
     username,
     password: payload.password,
     nickname,
+    englishName: payload.englishName?.trim() || null,
+    employeeNo: payload.employeeNo?.trim() || null,
+    userType: normalizeUserType(payload.userType, 'general'),
+    email: normalizeEmail(payload.email),
+    phone: payload.phone?.trim() || null,
+    accountValidUntil: payload.accountValidUntil || null,
+    accountExpired: normalizeFlag(payload.accountExpired, 0),
+    accountLocked: normalizeFlag(payload.accountLocked, 0),
     gender,
     status,
     departmentId: payload.departmentId,
     remark: payload.remark?.trim() || null,
     roleCodes,
-    createdAt: nowLocalIso(),
+    updatedBy: currentMockUsername() ?? 'system',
+    updatedAt: now,
+    createdAt: now,
   }
   save([...users, created])
   return toItem(created)
@@ -230,11 +355,21 @@ export async function mockUpdateUser(id: number, payload: SystemUserUpdatePayloa
     ...target,
     nickname,
     password: password ?? target.password,
+    englishName: payload.englishName?.trim() || null,
+    employeeNo: payload.employeeNo?.trim() || null,
+    userType: normalizeUserType(payload.userType, target.userType),
+    email: normalizeEmail(payload.email),
+    phone: payload.phone?.trim() || null,
+    accountValidUntil: payload.accountValidUntil || null,
+    accountExpired: normalizeFlag(payload.accountExpired, target.accountExpired),
+    accountLocked: normalizeFlag(payload.accountLocked, target.accountLocked),
     gender,
     status,
     departmentId: payload.departmentId,
     remark: payload.remark?.trim() || null,
     roleCodes,
+    updatedBy: currentMockUsername() ?? 'system',
+    updatedAt: nowLocalIso(),
   }
   save(users.map((user) => (user.id === id ? updated : user)))
   return toItem(updated)

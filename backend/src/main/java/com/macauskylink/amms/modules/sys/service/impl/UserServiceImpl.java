@@ -50,6 +50,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class UserServiceImpl implements UserService {
 
     private static final Set<String> GENDERS = Set.of("male", "female", "unknown");
+    private static final Set<String> USER_TYPES = Set.of("general", "auditor", "administrator");
+    private static final String DEFAULT_USER_TYPE = "general";
     private static final int STATUS_ENABLED = 1;
     private static final int STATUS_DISABLED = 0;
     private static final String PROTECTED_ADMIN = "admin";
@@ -149,6 +151,13 @@ public class UserServiceImpl implements UserService {
         validateDepartment(tenantId, request.departmentId());
         List<Long> roleIds = resolveRoleIds(tenantId, request.roleCodes());
         String remark = trimToNull(request.remark());
+        String englishName = trimToNull(request.englishName());
+        String employeeNo = trimToNull(request.employeeNo());
+        String userType = normalizeUserType(request.userType(), DEFAULT_USER_TYPE);
+        String email = normalizeEmail(request.email());
+        String phone = trimToNull(request.phone());
+        Integer accountExpired = normalizeFlag(request.accountExpired(), 0, "accountExpired");
+        Integer accountLocked = normalizeFlag(request.accountLocked(), 0, "accountLocked");
         String passwordHash = passwordEncoder.encode(request.password());
 
         SysUser existing = userMapper.selectAnyByUsername(tenantId, username);
@@ -158,8 +167,9 @@ public class UserServiceImpl implements UserService {
                 throw BusinessException.conflict(SysErrorCodes.USER_USERNAME_EXISTS, "Username already exists");
             }
             // 唯一索引覆盖已逻辑删除的行：同用户名被删除后直接恢复复用
-            userMapper.restore(existing.getId(), passwordHash, nickname, gender, status,
-                    request.departmentId(), remark, principal.username());
+            userMapper.restore(existing.getId(), passwordHash, nickname, englishName, employeeNo,
+                    userType, email, phone, request.accountValidUntil(), accountExpired, accountLocked,
+                    gender, status, request.departmentId(), remark, principal.username());
             userMapper.deleteUserRoles(existing.getId());
             userId = existing.getId();
         } else {
@@ -168,6 +178,14 @@ public class UserServiceImpl implements UserService {
             user.setUsername(username);
             user.setPasswordHash(passwordHash);
             user.setNickname(nickname);
+            user.setEnglishName(englishName);
+            user.setEmployeeNo(employeeNo);
+            user.setUserType(userType);
+            user.setEmail(email);
+            user.setPhone(phone);
+            user.setAccountValidUntil(request.accountValidUntil());
+            user.setAccountExpired(accountExpired);
+            user.setAccountLocked(accountLocked);
             user.setGender(gender);
             user.setStatus(status);
             user.setDepartmentId(request.departmentId());
@@ -210,10 +228,23 @@ public class UserServiceImpl implements UserService {
             roleIds = resolveRoleIds(tenantId, request.roleCodes());
         }
 
+        String userType = request.userType() == null
+                ? user.getUserType()
+                : normalizeUserType(request.userType(), DEFAULT_USER_TYPE);
+        Integer accountExpired = normalizeFlag(request.accountExpired(), user.getAccountExpired(), "accountExpired");
+        Integer accountLocked = normalizeFlag(request.accountLocked(), user.getAccountLocked(), "accountLocked");
         LambdaUpdateWrapper<SysUser> update = Wrappers.<SysUser>lambdaUpdate()
                 .eq(SysUser::getId, user.getId())
                 .eq(SysUser::getTenantId, tenantId)
                 .set(SysUser::getNickname, request.nickname().trim())
+                .set(SysUser::getEnglishName, trimToNull(request.englishName()))
+                .set(SysUser::getEmployeeNo, trimToNull(request.employeeNo()))
+                .set(SysUser::getUserType, userType)
+                .set(SysUser::getEmail, normalizeEmail(request.email()))
+                .set(SysUser::getPhone, trimToNull(request.phone()))
+                .set(SysUser::getAccountValidUntil, request.accountValidUntil())
+                .set(SysUser::getAccountExpired, accountExpired)
+                .set(SysUser::getAccountLocked, accountLocked)
                 .set(SysUser::getGender, normalizeGender(request.gender()))
                 .set(SysUser::getStatus, status)
                 .set(SysUser::getDepartmentId, request.departmentId())
@@ -267,12 +298,22 @@ public class UserServiceImpl implements UserService {
                         user.getId(),
                         user.getUsername(),
                         user.getNickname(),
+                        user.getEnglishName(),
+                        user.getEmployeeNo(),
+                        user.getUserType(),
+                        user.getEmail(),
+                        user.getPhone(),
+                        user.getAccountValidUntil(),
+                        user.getAccountExpired(),
+                        user.getAccountLocked(),
                         user.getGender(),
                         user.getStatus(),
                         user.getDepartmentId(),
                         user.getDepartmentId() == null ? null : departmentNames.get(user.getDepartmentId()),
                         user.getRemark(),
                         rolesByUser.getOrDefault(user.getId(), List.of()),
+                        user.getUpdatedBy(),
+                        user.getUpdatedAt(),
                         user.getCreatedAt()))
                 .toList();
     }
@@ -398,6 +439,38 @@ public class UserServiceImpl implements UserService {
             throw new BusinessException(400, "Invalid gender");
         }
         return trimmed;
+    }
+
+    private String normalizeUserType(String value, String fallback) {
+        String trimmed = trimToNull(value);
+        if (trimmed == null) {
+            return fallback;
+        }
+        if (!USER_TYPES.contains(trimmed)) {
+            throw new BusinessException(400, "Invalid userType");
+        }
+        return trimmed;
+    }
+
+    private String normalizeEmail(String value) {
+        String trimmed = trimToNull(value);
+        if (trimmed == null) {
+            return null;
+        }
+        if (!trimmed.matches("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")) {
+            throw new BusinessException(400, "Invalid email");
+        }
+        return trimmed;
+    }
+
+    private Integer normalizeFlag(Integer value, Integer fallback, String field) {
+        if (value == null) {
+            return fallback == null ? 0 : fallback;
+        }
+        if (value != 0 && value != 1) {
+            throw new BusinessException(400, "Invalid " + field);
+        }
+        return value;
     }
 
     private LocalDate parseDate(String value, String field) {

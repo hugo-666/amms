@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableLogic;
 import com.baomidou.mybatisplus.annotation.TableName;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import lombok.Getter;
 import lombok.Setter;
@@ -20,6 +21,22 @@ public class SysUser {
     /** BCrypt 哈希，绝不返回给前端 */
     private String passwordHash;
     private String nickname;
+    /** 英文名（英文界面显示） */
+    private String englishName;
+    /** 员工号 */
+    private String employeeNo;
+    /** general | auditor | administrator */
+    private String userType;
+    /** 邮箱 */
+    private String email;
+    /** 手机号 */
+    private String phone;
+    /** 账号有效期 */
+    private LocalDate accountValidUntil;
+    /** 账户过期：1 是 0 否 */
+    private Integer accountExpired;
+    /** 账号锁定：1 是 0 否 */
+    private Integer accountLocked;
     /** 所属部门 ID（sys_department.id） */
     private Long departmentId;
     /** male | female | unknown */

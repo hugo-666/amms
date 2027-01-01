@@ -2,11 +2,25 @@
 // the development mock and the page component.
 
 export type UserGender = 'male' | 'female' | 'unknown'
+export type UserType = 'general' | 'auditor' | 'administrator'
 
 export interface SystemUserItem {
   id: number
   username: string
+  /** Chinese display name */
   nickname: string
+  /** English display name */
+  englishName: string | null
+  employeeNo: string | null
+  userType: UserType
+  email: string | null
+  phone: string | null
+  /** yyyy-MM-dd */
+  accountValidUntil: string | null
+  /** 1 expired, 0 normal */
+  accountExpired: number
+  /** 1 locked, 0 normal */
+  accountLocked: number
   gender: UserGender | null
   /** 1 enabled, 0 disabled */
   status: number
@@ -14,6 +28,8 @@ export interface SystemUserItem {
   departmentName: string | null
   remark: string | null
   roleCodes: string[]
+  updatedBy: string | null
+  updatedAt: string | null
   /** ISO local date-time string from the backend (e.g. 2027-01-01T10:00:00) */
   createdAt: string
 }
@@ -41,10 +57,16 @@ export interface SystemUserQuery {
   departmentId?: number
 }
 
-export interface SystemUserCreatePayload {
-  username: string
+export interface SystemUserProfileFields {
   nickname: string
-  password: string
+  englishName?: string | null
+  employeeNo?: string | null
+  userType?: UserType
+  email?: string | null
+  phone?: string | null
+  accountValidUntil?: string | null
+  accountExpired?: number
+  accountLocked?: number
   gender: UserGender | null
   status: number
   departmentId: number | null
@@ -52,15 +74,14 @@ export interface SystemUserCreatePayload {
   roleCodes: string[]
 }
 
-export interface SystemUserUpdatePayload {
-  nickname: string
+export interface SystemUserCreatePayload extends SystemUserProfileFields {
+  username: string
+  password: string
+}
+
+export interface SystemUserUpdatePayload extends SystemUserProfileFields {
   /** Omitted / null keeps the current password */
   password?: string | null
-  gender: UserGender | null
-  status: number
-  departmentId: number | null
-  remark: string | null
-  roleCodes: string[]
 }
 
 export interface DepartmentNode {

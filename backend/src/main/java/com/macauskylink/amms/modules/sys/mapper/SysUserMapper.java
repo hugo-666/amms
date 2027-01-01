@@ -18,10 +18,18 @@ public interface SysUserMapper extends BaseMapper<SysUser> {
 
     /** 恢复已逻辑删除的同用户名用户（重置密码与档案字段，供重建复用） */
     @Update("UPDATE sys_user SET deleted = 0, password_hash = #{passwordHash}, nickname = #{nickname}, "
+            + "english_name = #{englishName}, employee_no = #{employeeNo}, user_type = #{userType}, "
+            + "email = #{email}, phone = #{phone}, account_valid_until = #{accountValidUntil}, "
+            + "account_expired = #{accountExpired}, account_locked = #{accountLocked}, "
             + "gender = #{gender}, status = #{status}, department_id = #{departmentId}, remark = #{remark}, "
             + "updated_by = #{operator}, updated_at = CURRENT_TIMESTAMP WHERE id = #{id}")
     int restore(@Param("id") Long id, @Param("passwordHash") String passwordHash,
-            @Param("nickname") String nickname, @Param("gender") String gender,
+            @Param("nickname") String nickname, @Param("englishName") String englishName,
+            @Param("employeeNo") String employeeNo, @Param("userType") String userType,
+            @Param("email") String email, @Param("phone") String phone,
+            @Param("accountValidUntil") java.time.LocalDate accountValidUntil,
+            @Param("accountExpired") Integer accountExpired, @Param("accountLocked") Integer accountLocked,
+            @Param("gender") String gender,
             @Param("status") Integer status, @Param("departmentId") Long departmentId,
             @Param("remark") String remark, @Param("operator") String operator);
 
