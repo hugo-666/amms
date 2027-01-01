@@ -120,6 +120,36 @@ describe('mock page configuration', () => {
     expect(JSON.stringify(reconciled)).toContain('btn-system-user-create')
   })
 
+  it('normalizes stale caches whose button nodes carry visible=1 and keeps them out of nav', async () => {
+    // Simulate a cache poisoned by an earlier release: builtin F rows saved with visible=1
+    // used to leak "System menu list/create/delete" into the sidebar navigation.
+    await mockMenuAll()
+    const state = JSON.parse(localStorage.getItem('amms-mock-page-config')!) as {
+      menus: Array<{ code: string; visible: number }>
+    }
+    state.menus.forEach((menu) => {
+      if (menu.code.startsWith('btn-') || menu.code === 'reserved') menu.visible = 1
+    })
+    localStorage.setItem('amms-mock-page-config', JSON.stringify(state))
+
+    const tree = await mockMenuTree()
+    expect(JSON.stringify(tree)).not.toContain('btn-')
+    expect(tree.find((node) => node.code === 'menu')?.children).toBeUndefined()
+    expect(tree.find((node) => node.code === 'user')?.children).toBeUndefined()
+    // The canonical visibility is written back so the poisoned state does not persist.
+    const normalized = JSON.parse(localStorage.getItem('amms-mock-page-config')!) as {
+      menus: Array<{ code: string; visible: number }>
+    }
+    expect(
+      normalized.menus
+        .filter((menu) => menu.code.startsWith('btn-') || menu.code === 'reserved')
+        .every((menu) => menu.visible === 0),
+    ).toBe(true)
+    // Authorization resources stay intact for the permission tree.
+    const all = await mockMenuAll()
+    expect(JSON.stringify(all)).toContain('btn-system-user-create')
+  })
+
   it('creates a linked placeholder page and runs draft/publish/rollback lifecycle', async () => {
     const menu = await mockMenuCreate({
       code: 'qa_work_order', name: 'Work Orders', parentId: null, sort: 99,

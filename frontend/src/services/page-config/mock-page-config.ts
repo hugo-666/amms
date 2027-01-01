@@ -210,6 +210,16 @@ function load(): MockState {
           if (menu.path && !parsed.pages.some((page) => page.code === code)) parsed.pages.push(seedPage(menu))
           changed = true
         }
+        // Re-apply canonical visibility to built-in button rows: caches written by
+        // earlier releases may carry visible=1 for F nodes and leak them into nav.
+        for (const menu of parsed.menus) {
+          if (!menu.builtin) continue
+          const isButton = menu.menuType === 'F' || menu.code.startsWith('btn-')
+          if ((isButton || menu.code === 'reserved') && menu.visible !== 0) {
+            menu.visible = 0
+            changed = true
+          }
+        }
         if (changed) save(parsed)
         return parsed
       }
@@ -250,7 +260,9 @@ function nextId(state: MockState): number {
 }
 
 export async function mockMenuTree(): Promise<MenuNode[]> {
-  return clone(buildTree(load().menus.filter((menu) => menu.visible === 1)))
+  return clone(
+    buildTree(load().menus.filter((menu) => menu.visible === 1 && menu.menuType !== 'F')),
+  )
 }
 
 export async function mockMenuAll(): Promise<MenuNode[]> {

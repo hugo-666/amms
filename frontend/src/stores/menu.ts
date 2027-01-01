@@ -20,6 +20,18 @@ export function toNavNode(node: ApiMenuNode): MenuNode {
   }
 }
 
+/** Button (F) nodes are authorization resources only and must never reach the nav. */
+function stripButtonNodes(nodes: ApiMenuNode[]): ApiMenuNode[] {
+  const stripped = nodes
+    .filter((node) => node.menuType !== 'F')
+    .map((node) =>
+      node.children?.length ? { ...node, children: stripButtonNodes(node.children) } : node,
+    )
+  // Directories that lose their last child (e.g. the hidden "reserved" dir) would
+  // render as dead nav entries: drop childless nodes without a route path.
+  return stripped.filter((node) => node.path || node.children?.length)
+}
+
 export const useMenuStore = defineStore('menu', () => {
   const nodes = ref<MenuNode[]>([])
   const loaded = ref(false)
@@ -27,7 +39,7 @@ export const useMenuStore = defineStore('menu', () => {
   async function load(): Promise<void> {
     try {
       const tree = await pageConfigService.menuTree()
-      nodes.value = tree.map(toNavNode)
+      nodes.value = stripButtonNodes(tree).map(toNavNode)
     } catch {
       nodes.value = []
     } finally {
