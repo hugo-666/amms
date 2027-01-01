@@ -3,32 +3,20 @@
     <div class="search-card">
       <div class="search-grid">
         <div class="search-item">
-          <span class="search-label">{{ t('permission.code') }}</span>
+          <span class="search-label">{{ t('permission.keyword') }}</span>
           <el-input
-            v-model="filters.code"
-            :placeholder="t('permission.codePlaceholder')"
+            v-model="filters.keyword"
+            :placeholder="t('permission.keywordPlaceholder')"
             clearable
             @keyup.enter="applySearch"
           />
         </div>
         <div class="search-item">
-          <span class="search-label">{{ t('permission.name') }}</span>
-          <el-input
-            v-model="filters.name"
-            :placeholder="t('permission.namePlaceholder')"
-            clearable
-            @keyup.enter="applySearch"
-          />
-        </div>
-        <div class="search-item">
-          <span class="search-label">{{ t('permission.module') }}</span>
-          <el-select v-model="filters.module" :placeholder="t('permission.modulePlaceholder')" clearable>
-            <el-option
-              v-for="option in MODULE_OPTIONS"
-              :key="option.value"
-              :label="t(option.label)"
-              :value="option.value"
-            />
+          <span class="search-label">{{ t('permission.type') }}</span>
+          <el-select v-model="filters.type" :placeholder="t('permission.typeAll')" clearable>
+            <el-option :label="t('permission.typeDirectory')" value="M" />
+            <el-option :label="t('permission.typeMenu')" value="C" />
+            <el-option :label="t('permission.typeButton')" value="F" />
           </el-select>
         </div>
         <div class="search-actions">
@@ -49,61 +37,50 @@
             :icon="maximized ? Minimize2 : Maximize2"
             @click="maximized = !maximized"
           />
-          <el-popover placement="bottom-end" :width="170" trigger="click">
-            <template #reference>
-              <el-button circle :title="t('permission.columnSettings')" :icon="Settings" />
-            </template>
-            <div class="column-options">
-              <el-checkbox
-                v-for="column in TOGGLE_COLUMNS"
-                :key="column.key"
-                v-model="columnVisibility[column.key]"
-              >
-                {{ t(column.label) }}
-              </el-checkbox>
-            </div>
-          </el-popover>
         </div>
       </div>
 
       <el-table
         v-loading="loading"
-        :data="filteredPermissions"
+        :data="filteredTree"
         class="permission-table"
+        row-key="id"
+        default-expand-all
+        :tree-props="{ children: 'children' }"
         :height="maximized ? 'calc(100vh - 246px)' : undefined"
       >
-        <el-table-column
-          v-if="columnVisibility.permissionId"
-          prop="id"
-          :label="t('permission.permissionId')"
-          width="90"
-          align="center"
-        />
-        <el-table-column v-if="columnVisibility.code" :label="t('permission.code')" min-width="250">
+        <el-table-column :label="t('permission.name')" min-width="300">
           <template #default="{ row }">
-            <span class="code-cell">
-              <code class="perm-code">{{ row.code }}</code>
-              <el-button link type="primary" class="copy-btn" :title="t('permission.copy')" @click="copyCode(row.code)">
-                <Copy :size="14" />
-              </el-button>
+            <span class="node-cell">
+              <span class="node-label">{{ nodeLabel(row) }}</span>
+              <el-tag size="small" :type="TYPE_TAG[row.menuType]" class="node-type-tag">
+                {{ t(TYPE_LABEL[row.menuType]) }}
+              </el-tag>
             </span>
           </template>
         </el-table-column>
-        <el-table-column
-          v-if="columnVisibility.name"
-          prop="name"
-          :label="t('permission.name')"
-          min-width="200"
-          show-overflow-tooltip
-        />
-        <el-table-column v-if="columnVisibility.module" :label="t('permission.module')" width="130" align="center">
-          <template #default="{ row }">{{ moduleLabel(row.code) }}</template>
-        </el-table-column>
-        <el-table-column v-if="columnVisibility.roles" :label="t('permission.roles')" min-width="260">
+        <el-table-column :label="t('permission.code')" min-width="240">
           <template #default="{ row }">
-            <div v-if="rolesFor(row.code).length" class="role-tags">
+            <span v-if="row.permission" class="code-cell">
+              <code class="perm-code">{{ row.permission }}</code>
+              <el-button
+                link
+                type="primary"
+                class="copy-btn"
+                :title="t('permission.copy')"
+                @click="copyCode(row.permission)"
+              >
+                <Copy :size="14" />
+              </el-button>
+            </span>
+            <span v-else class="code-none">—</span>
+          </template>
+        </el-table-column>
+        <el-table-column :label="t('permission.roles')" min-width="260">
+          <template #default="{ row }">
+            <div v-if="row.permission && rolesFor(row.permission).length" class="role-tags">
               <el-tag
-                v-for="role in rolesFor(row.code)"
+                v-for="role in rolesFor(row.permission)"
                 :key="role.id"
                 size="small"
                 effect="plain"
@@ -112,13 +89,14 @@
                 {{ role.name }}
               </el-tag>
             </div>
-            <span v-else class="roles-none">{{ t('permission.rolesNone') }}</span>
+            <span v-else-if="row.permission" class="roles-none">{{ t('permission.rolesNone') }}</span>
+            <span v-else class="code-none">—</span>
           </template>
         </el-table-column>
       </el-table>
 
       <div class="table-foot">
-        <span class="foot-total">{{ t('permission.total', { total: filteredPermissions.length }) }}</span>
+        <span class="foot-total">{{ t('permission.permTotal', { total: filteredCodeCount }) }}</span>
       </div>
     </div>
   </div>
@@ -128,61 +106,30 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
-import { Copy, Maximize2, Minimize2, RefreshCw, Settings } from 'lucide-vue-next'
+import { Copy, Maximize2, Minimize2, RefreshCw } from 'lucide-vue-next'
 import { permissionAdminService } from '@/services/permission-admin'
-import type { PermissionItem, RoleItem } from '@/types/role'
+import type { PermissionTreeNode, RoleItem } from '@/types/role'
 
-type ColumnKey = 'permissionId' | 'code' | 'name' | 'module' | 'roles'
-
-const TOGGLE_COLUMNS: Array<{ key: ColumnKey; label: string }> = [
-  { key: 'permissionId', label: 'permission.permissionId' },
-  { key: 'code', label: 'permission.code' },
-  { key: 'name', label: 'permission.name' },
-  { key: 'module', label: 'permission.module' },
-  { key: 'roles', label: 'permission.roles' },
-]
-const MODULE_OPTIONS = [
-  { value: 'system', label: 'permission.moduleSystem' },
-  { value: 'market', label: 'permission.moduleMarket' },
-  { value: 'maintenance', label: 'permission.moduleMaintenance' },
-  { value: 'mro', label: 'permission.moduleMro' },
-  { value: 'widget', label: 'permission.moduleWidget' },
-  { value: 'other', label: 'permission.moduleOther' },
-] as const
-const MODULE_LABEL_KEYS: Record<string, string> = {
-  system: 'permission.moduleSystem',
-  market: 'permission.moduleMarket',
-  maintenance: 'permission.moduleMaintenance',
-  mro: 'permission.moduleMro',
-  widget: 'permission.moduleWidget',
+const TYPE_LABEL: Record<PermissionTreeNode['menuType'], string> = {
+  M: 'permission.typeDirectory',
+  C: 'permission.typeMenu',
+  F: 'permission.typeButton',
+}
+const TYPE_TAG: Record<PermissionTreeNode['menuType'], 'info' | 'success' | 'warning'> = {
+  M: 'info',
+  C: 'success',
+  F: 'warning',
 }
 
-const { t } = useI18n()
+const { t, te } = useI18n()
 
-const permissions = ref<PermissionItem[]>([])
+const tree = ref<PermissionTreeNode[]>([])
 const roles = ref<RoleItem[]>([])
 const loading = ref(false)
 const maximized = ref(false)
 
-const filters = reactive({ code: '', name: '', module: '' })
-const applied = reactive({ code: '', name: '', module: '' })
-
-const columnVisibility = reactive<Record<ColumnKey, boolean>>({
-  permissionId: true,
-  code: true,
-  name: true,
-  module: true,
-  roles: true,
-})
-
-const prefixOf = (code: string): string => code.split(':')[0] ?? ''
-
-const moduleKeyOf = (code: string): string => {
-  const prefix = prefixOf(code)
-  return prefix in MODULE_LABEL_KEYS ? prefix : 'other'
-}
-
-const moduleLabel = (code: string): string => t(MODULE_LABEL_KEYS[prefixOf(code)] ?? 'permission.moduleOther')
+const filters = reactive({ keyword: '', type: '' })
+const applied = reactive({ keyword: '', type: '' })
 
 const roleUsage = computed<Map<string, RoleItem[]>>(() => {
   const map = new Map<string, RoleItem[]>()
@@ -196,44 +143,87 @@ const roleUsage = computed<Map<string, RoleItem[]>>(() => {
 
 const rolesFor = (code: string): RoleItem[] => roleUsage.value.get(code) ?? []
 
-const filteredPermissions = computed<PermissionItem[]>(() => {
-  const code = applied.code.trim().toLowerCase()
-  const name = applied.name.trim().toLowerCase()
-  return permissions.value
-    .filter((item) => {
-      if (code && !item.code.toLowerCase().includes(code)) return false
-      if (name && !item.name.toLowerCase().includes(name)) return false
-      if (applied.module && moduleKeyOf(item.code) !== applied.module) return false
-      return true
-    })
-    .sort((a, b) => a.id - b.id)
+function actionLabel(node: PermissionTreeNode): string {
+  const action = (node.permission ?? node.code).split(':').pop() ?? ''
+  const key = `common.action.${action}`
+  if (te(key)) return t(key) as string
+  return node.name
+}
+
+function nodeLabel(node: PermissionTreeNode): string {
+  if (node.menuType === 'F') return actionLabel(node)
+  if (node.i18nKey && te(`menu.${node.i18nKey}`)) return t(`menu.${node.i18nKey}`) as string
+  return node.name
+}
+
+function matches(node: PermissionTreeNode, keyword: string, type: string): boolean {
+  if (type && node.menuType !== type) return false
+  if (!keyword) return true
+  return (
+    node.code.toLowerCase().includes(keyword) ||
+    (node.permission ?? '').toLowerCase().includes(keyword) ||
+    node.name.toLowerCase().includes(keyword) ||
+    nodeLabel(node).toLowerCase().includes(keyword)
+  )
+}
+
+/**
+ * Filtered copy of the resource tree. A node matching both keyword and type
+ * keeps its whole subtree; otherwise only matching descendants are kept so
+ * matched leaf nodes stay visible under their ancestors.
+ */
+function filterTree(nodes: PermissionTreeNode[], keyword: string, type: string): PermissionTreeNode[] {
+  const out: PermissionTreeNode[] = []
+  for (const node of nodes) {
+    const selfMatch = matches(node, keyword, type)
+    const children = node.children?.length ? filterTree(node.children, keyword, type) : []
+    if (selfMatch) out.push({ ...node, children: node.children?.length ? node.children : undefined })
+    else if (children.length) out.push({ ...node, children })
+  }
+  return out
+}
+
+const filteredTree = computed<PermissionTreeNode[]>(() => {
+  const keyword = applied.keyword.trim().toLowerCase()
+  const type = applied.type
+  if (!keyword && !type) return tree.value
+  return filterTree(tree.value, keyword, type)
+})
+
+const filteredCodeCount = computed<number>(() => {
+  let count = 0
+  const walk = (nodes: PermissionTreeNode[]): void => {
+    for (const node of nodes) {
+      if (node.permission) count += 1
+      if (node.children?.length) walk(node.children)
+    }
+  }
+  walk(filteredTree.value)
+  return count
 })
 
 const applySearch = (): void => {
-  applied.code = filters.code
-  applied.name = filters.name
-  applied.module = filters.module
+  applied.keyword = filters.keyword
+  applied.type = filters.type
 }
 
 const resetSearch = (): void => {
-  filters.code = ''
-  filters.name = ''
-  filters.module = ''
-  applied.code = ''
-  applied.name = ''
-  applied.module = ''
+  filters.keyword = ''
+  filters.type = ''
+  applied.keyword = ''
+  applied.type = ''
 }
 
 async function loadData(): Promise<void> {
   loading.value = true
-  const [permissionResult, roleResult] = await Promise.allSettled([
-    permissionAdminService.listPermissions(),
+  const [treeResult, roleResult] = await Promise.allSettled([
+    permissionAdminService.permissionTree(),
     permissionAdminService.listRoles(),
   ])
-  if (permissionResult.status === 'fulfilled') {
-    permissions.value = permissionResult.value
+  if (treeResult.status === 'fulfilled') {
+    tree.value = treeResult.value
   } else {
-    const reason = permissionResult.reason
+    const reason = treeResult.reason
     ElMessage.error(reason instanceof Error ? reason.message : t('permission.loadFailed'))
   }
   // Role list is optional usage info: sessions without system:role:list just see no role tags.
@@ -298,7 +288,7 @@ onMounted(() => {
 
 .search-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px 24px;
   align-items: center;
 }
@@ -399,6 +389,21 @@ onMounted(() => {
   }
 }
 
+.node-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.node-label {
+  color: var(--amms-text-main);
+}
+
+.node-type-tag {
+  flex: 0 0 auto;
+}
+
 .code-cell {
   display: inline-flex;
   align-items: center;
@@ -420,6 +425,10 @@ onMounted(() => {
   height: auto;
 }
 
+.code-none {
+  color: var(--amms-text-muted);
+}
+
 .role-tags {
   display: flex;
   flex-wrap: wrap;
@@ -429,17 +438,6 @@ onMounted(() => {
 .roles-none {
   font-size: 12.5px;
   color: var(--amms-text-muted);
-}
-
-.column-options {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-
-  :deep(.el-checkbox) {
-    height: 28px;
-    margin-right: 0;
-  }
 }
 
 .table-foot {
