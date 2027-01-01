@@ -1,5 +1,10 @@
 <template>
-  <PluginCard class="tree-plugin" :class="{ 'is-collapsed': collapsed }" no-padding>
+  <PluginCard
+    class="tree-plugin"
+    :class="{ 'is-collapsed': collapsed }"
+    :collapsible="false"
+    no-padding
+  >
     <template v-if="!collapsed && title" #title>
       <span class="tree-title">{{ title }}</span>
     </template>

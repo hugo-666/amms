@@ -52,7 +52,6 @@
         <TableBuilder
           v-else-if="activeKey === 'table'"
           :rows="allRows"
-          :search-fields="searchFields"
           :base-columns="builderBaseColumns"
         />
 

@@ -1,24 +1,43 @@
 <template>
-  <section class="plugin-card" :class="{ 'is-fullscreen': fullscreen, 'is-flush': flush }">
-    <header v-if="title || $slots.title || $slots.actions" class="plugin-card-header">
+  <section
+    class="plugin-card"
+    :class="{ 'is-fullscreen': fullscreen, 'is-flush': flush, 'is-collapsed': isCollapsed }"
+  >
+    <header class="plugin-card-header">
       <div class="plugin-card-title">
         <slot name="title">{{ title }}</slot>
       </div>
       <div class="plugin-card-actions">
         <slot name="actions" />
+        <button
+          v-if="collapsible"
+          type="button"
+          class="card-collapse-btn"
+          :title="isCollapsed ? t('plugin.card.expand') : t('plugin.card.collapse')"
+          :aria-label="isCollapsed ? t('plugin.card.expand') : t('plugin.card.collapse')"
+          @click="toggle"
+        >
+          <el-icon><ChevronDown v-if="isCollapsed" /><ChevronUp v-else /></el-icon>
+        </button>
       </div>
     </header>
-    <div class="plugin-card-body" :class="{ 'no-padding': noPadding }">
+    <div v-show="!isCollapsed" class="plugin-card-body" :class="{ 'no-padding': noPadding }">
       <slot />
     </div>
-    <footer v-if="$slots.footer" class="plugin-card-footer">
+    <footer v-if="$slots.footer && !isCollapsed" class="plugin-card-footer">
       <slot name="footer" />
     </footer>
   </section>
 </template>
 
 <script setup lang="ts">
-withDefaults(
+import { useModel } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { ChevronDown, ChevronUp } from 'lucide-vue-next'
+
+const { t } = useI18n()
+
+const props = withDefaults(
   defineProps<{
     title?: string
     /** remove body padding (tables / trees render edge-to-edge) */
@@ -26,9 +45,15 @@ withDefaults(
     /** remove card border/shadow when embedded inside another surface */
     flush?: boolean
     fullscreen?: boolean
+    collapsible?: boolean
+    collapsed?: boolean
   }>(),
-  { title: '', noPadding: false, flush: false, fullscreen: false },
+  { title: '', noPadding: false, flush: false, fullscreen: false, collapsible: true, collapsed: undefined },
 )
+
+const emit = defineEmits<{ 'update:collapsed': [value: boolean] }>()
+const isCollapsed = useModel(props, 'collapsed', { emit, defaultValue: false })
+const toggle = () => { isCollapsed.value = !isCollapsed.value }
 </script>
 
 <style scoped lang="scss">
@@ -55,6 +80,12 @@ withDefaults(
     border: 0;
     box-shadow: none;
     background: var(--amms-bg);
+  }
+
+  &.is-collapsed {
+    .plugin-card-header {
+      border-bottom: 0;
+    }
   }
 }
 
@@ -86,6 +117,26 @@ withDefaults(
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
+}
+
+.card-collapse-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--amms-border);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--amms-text-secondary);
+  cursor: pointer;
+  transition: color 0.18s ease, border-color 0.18s ease;
+
+  &:hover {
+    color: var(--amms-primary);
+    border-color: var(--amms-primary);
+  }
 }
 
 .plugin-card-body {

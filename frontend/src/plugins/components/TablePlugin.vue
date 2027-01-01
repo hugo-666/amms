@@ -5,7 +5,6 @@
       'is-segmented': segmented,
       'is-bordered': bordered,
       'is-striped': striped,
-      'is-no-header': !(title || (showToolbar && hasToolbarActions)),
       'is-no-footer': !(showTotal || showPageSize || paginate),
     }"
     :fullscreen="fullscreen"
@@ -809,7 +808,6 @@ defineExpose({
     flex-direction: column;
   }
 
-  &.is-no-header :deep(.plugin-card-header),
   &.is-no-footer :deep(.plugin-card-footer) {
     display: none;
   }

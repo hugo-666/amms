@@ -30,7 +30,7 @@ amms-root/
 - 接口调用：统一通过 `frontend/src/api/` 下的函数与 `frontend/src/utils/request.ts`，不在页面里直接写 `fetch`。
 - 认证与权限：登录/刷新/当前用户统一走 `frontend/src/services/auth`（不直接调用 `authApi`）；`stores/user` 管会话（token + `/auth/me`），`stores/permission` 管 roles/permissions。新增受控页面必须同时在路由 `meta.permissions` 与 `menu-data.ts` 同路径节点 `permissions` 写权限码（取自 `frontend/src/config/permissions.ts` 的 `PERMISSIONS`，有单测校验两边一致）；按钮级用 `v-permission` / `v-role`。前端权限只是体验层，后端接口必须做同等校验。
 - 本地 mock：仅允许 `import.meta.env.DEV && VITE_AUTH_MODE === 'mock'` 时加载 `services/auth/mock-auth.ts` 与 `services/roles/mock-roles.ts`，禁止把测试账号写进业务代码或生产包。
-- 表格插件约定：所有功能均为 opt-in prop（默认 `false`），必须由页面配置显式开启才渲染；搜索字段属于 `search` 插件实例，`table` 仅用 `useSearch` + `searchTarget` 决定是否调用搜索卡片；组合代码统一为 `PluginInstance[]`，由 `utils/table-builder.ts` 生成与解析。
+- 表格插件约定：`TablePlugin` 是唯一可复用的完整表格组件，所有功能均为 opt-in prop（默认 `false`）；表格插件内部不含搜索卡片，`useSearch` 仅控制蓝色搜索按钮是否显示并发出 `searchToggle` 事件，搜索卡片由页面中的 `search` 插件单独定义；`TableBuilder` 只生成表格展示规则 JSON（`TableDisplayRules`），页面管理将该规则传给同一个 `TablePlugin` / `<PluginRenderer plugin-key="table" />` 渲染，不得生成新的表格代码；所有插件卡片与组合器卡片均支持折叠。
 - 页面插件：可复用页面布局组件统一放 `frontend/src/plugins/`（`components/` + `registry.ts` + `PluginRenderer.vue`）。新增插件必须在 `registry.ts` 注册元数据/默认 props/配置 schema；名称、描述、设置项标签均为 i18n key 并补齐三语 `plugin.json`；动态图标在 `src/icons/index.ts` 注册；样式只用 AMMS 设计令牌以适配深浅色。
 - 布局：`src/views/layout/` 放主布局与部件，`src/config/` 放纯配置逻辑，`src/composables/` 放组合式函数，`src/views/layout/utils/` 放布局纯工具函数（附带单元测试）。
 

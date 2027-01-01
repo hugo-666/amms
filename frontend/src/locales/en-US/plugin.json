@@ -1,5 +1,9 @@
 {
   "unknown": "Unsupported plugin: {key}",
+  "card": {
+    "collapse": "Collapse",
+    "expand": "Expand"
+  },
   "names": {
     "search": "Search",
     "table": "Table",
@@ -277,7 +281,7 @@
   },
   "builder": {
     "featureTitle": "Table features (select all you need)",
-    "featureDesc": "Nothing is shown unless selected. The search button only calls the search card defined below.",
+    "featureDesc": "Nothing is shown unless selected. The search button only emits a call event; the search card is defined by the page's Search plugin.",
     "selectAll": "Select all",
     "clearAll": "Clear all",
     "resetDefault": "Reset preset",
@@ -329,23 +333,19 @@
       "select": "Select",
       "date": "Date"
     },
-    "searchTitle": "Search card definition (Search plugin)",
-    "searchDesc": "Fields are defined by the Search plugin; the table only decides whether to call it via \"Call search\".",
-    "searchCollapsible": "Collapsible",
-    "searchMaxVisible": "Visible fields when collapsed",
     "previewTitle": "Live preview",
+    "previewDesc": "Previews the same TablePlugin; pages only apply display rules to customize it.",
+    "searchCallHint": "The search button only emits a call event; the search card is defined by the page's Search plugin.",
     "loadingToggle": "Toggle loading",
-    "codeTitle": "Combination code (paste into page settings)",
-    "codeDesc": "Generated PluginInstance[] layout; search and table are two linked plugin instances.",
-    "jsonTab": "Layout JSON",
-    "vueTab": "Vue snippet",
+    "codeTitle": "Table display rules (paste into page settings)",
+    "codeDesc": "Pages only store these rules and pass them to the shared TablePlugin / PluginRenderer; no new table code is generated.",
     "copy": "Copy code",
-    "copied": "Code copied to clipboard",
+    "copied": "Display rules copied",
     "copyFailed": "Copy failed, please select manually",
     "loadCode": "Load from code",
-    "loadCodeTitle": "Load layout JSON",
-    "loadCodePlaceholder": "Paste a previously copied PluginInstance[] JSON here",
-    "loadCodeDone": "Layout loaded",
-    "loadCodeFailed": "Invalid layout JSON"
+    "loadCodeTitle": "Load display rules",
+    "loadCodePlaceholder": "Paste a previously copied table display rules JSON here",
+    "loadCodeDone": "Display rules loaded",
+    "loadCodeFailed": "Invalid display rules JSON"
   }
 }

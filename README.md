@@ -55,5 +55,5 @@ docker compose up -d --build
 
 - 前端接口统一走 `frontend/src/utils/request.ts`，基地址 `/api/v1`，后端统一响应 `{ code, message, data, traceId }`。
 - 数据库变更只通过 Flyway 迁移脚本（`backend/src/main/resources/db/migration`），不手改线上库。
-- 页面插件（搜索、基础表格、树形表格、流程、表单、树形图）位于 `frontend/src/plugins/`，注册表与默认配置供后续页面设置复用；在线预览 `/project/plughub`（插件枢纽，默认进入表格组合器，可勾选全部功能、列排序/筛选/编辑/固定与搜索卡片字段，生成可复制到页面管理的 `PluginInstance[]` 组合代码）。
+- 页面插件（搜索、基础表格、树形表格、流程、表单、树形图）位于 `frontend/src/plugins/`，注册表与默认配置供后续页面设置复用，所有卡片均可折叠；在线预览 `/project/plughub`（插件枢纽，默认进入表格组合器，可勾选全部功能、列排序/筛选/编辑/固定，生成可复制到页面管理的表格展示规则 JSON，页面复用同一个 `TablePlugin` 渲染，不生成新的表格代码）。
 - 详细规范见根目录 `AGENTS.md` 与 `docs/00-architecture.md`。

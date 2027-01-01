@@ -1,6 +1,7 @@
 // Reusable page-layout plugins (search, table, flow, form, tree).
 export { default as PluginRenderer } from './PluginRenderer.vue'
 export { default as PluginCard } from './components/PluginCard.vue'
+export { default as BuilderCard } from './components/BuilderCard.vue'
 export { default as SearchPlugin } from './components/SearchPlugin.vue'
 export { default as TablePlugin } from './components/TablePlugin.vue'
 export { default as TableBuilder } from './components/TableBuilder.vue'
@@ -13,20 +14,19 @@ export {
   INDEX_COL,
   emptyFeatures,
   createBuilderState,
-  enabledSearchFields,
   toTableColumns,
-  buildTableLayout,
-  formatLayoutCode,
-  formatLayoutVue,
-  parseLayoutCode,
-  applyLayoutToBuilder,
+  buildTableRules,
+  formatRulesCode,
+  parseRulesCode,
+  applyRulesToBuilder,
 } from './utils/table-builder'
 export type {
   TableFeatureKey,
   TableFeatures,
   BuilderColumn,
   TableBuilderState,
-  BuildLayoutOptions,
+  TableDisplayRules,
+  BuildRulesOptions,
 } from './utils/table-builder'
 export {
   listPlugins,

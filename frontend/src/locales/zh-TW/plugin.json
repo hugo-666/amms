@@ -1,5 +1,9 @@
 {
   "unknown": "暫不支援的插件：{key}",
+  "card": {
+    "collapse": "收合",
+    "expand": "展開"
+  },
   "names": {
     "search": "搜尋",
     "table": "表格",
@@ -277,7 +281,7 @@
   },
   "builder": {
     "featureTitle": "表格功能選擇（全靠勾選，不選不顯示）",
-    "featureDesc": "這一排功能全部在上方選擇；搜尋按鈕只負責呼叫下方搜尋外掛定義的搜尋卡片。",
+    "featureDesc": "這一排功能全部在上方選擇；搜尋按鈕僅發出呼叫事件，搜尋卡片由頁面中的搜尋外掛單獨定義。",
     "selectAll": "全選",
     "clearAll": "清空",
     "resetDefault": "恢復預設",
@@ -329,23 +333,19 @@
       "select": "下拉選擇",
       "date": "日期"
     },
-    "searchTitle": "搜尋卡片定義（搜尋外掛）",
-    "searchDesc": "欄位在搜尋外掛中定義；表格側僅透過「呼叫搜尋」決定是否顯示藍色搜尋按鈕。",
-    "searchCollapsible": "可摺疊",
-    "searchMaxVisible": "收起時顯示欄位數",
     "previewTitle": "即時預覽",
+    "previewDesc": "預覽的是同一個表格外掛；頁面僅透過展示規則控制顯示效果。",
+    "searchCallHint": "搜尋按鈕僅發出呼叫事件，搜尋卡片由頁面中的搜尋外掛單獨定義。",
     "loadingToggle": "切換 loading",
-    "codeTitle": "組合代碼（複製到頁面管理）",
-    "codeDesc": "產生 PluginInstance[] 佈局，搜尋卡片與表格為兩個關聯外掛實例。",
-    "jsonTab": "組合 JSON",
-    "vueTab": "Vue 範本",
+    "codeTitle": "表格展示規則（複製到頁面管理）",
+    "codeDesc": "頁面只需儲存這份規則並傳給同一個 TablePlugin / PluginRenderer 渲染，無需產生新的表格代碼。",
     "copy": "複製代碼",
-    "copied": "組合代碼已複製",
+    "copied": "展示規則已複製",
     "copyFailed": "複製失敗，請手動選取複製",
     "loadCode": "從代碼載入",
-    "loadCodeTitle": "載入組合 JSON",
-    "loadCodePlaceholder": "貼上先前複製的 PluginInstance[] JSON",
-    "loadCodeDone": "已載入佈局",
-    "loadCodeFailed": "佈局 JSON 無效"
+    "loadCodeTitle": "載入展示規則",
+    "loadCodePlaceholder": "貼上先前複製的表格展示規則 JSON",
+    "loadCodeDone": "已載入展示規則",
+    "loadCodeFailed": "展示規則 JSON 無效"
   }
 }

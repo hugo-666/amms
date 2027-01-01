@@ -1,24 +1,21 @@
 <template>
   <div class="builder">
     <!-- 1. Top feature bar: every table capability is opt-in -->
-    <section class="builder-card">
-      <div class="builder-card-head">
-        <div>
-          <h3 class="builder-card-title">{{ t('plugin.builder.featureTitle') }}</h3>
-          <p class="builder-card-desc">{{ t('plugin.builder.featureDesc') }}</p>
-        </div>
-        <div class="builder-card-actions">
-          <button type="button" class="mini-btn" @click="setFeatures(true)">
-            {{ t('plugin.builder.selectAll') }}
-          </button>
-          <button type="button" class="mini-btn" @click="setFeatures(false)">
-            {{ t('plugin.builder.clearAll') }}
-          </button>
-          <button type="button" class="mini-btn primary" @click="resetPreset">
-            {{ t('plugin.builder.resetDefault') }}
-          </button>
-        </div>
-      </div>
+    <BuilderCard
+      :title="t('plugin.builder.featureTitle')"
+      :description="t('plugin.builder.featureDesc')"
+    >
+      <template #actions>
+        <button type="button" class="mini-btn" @click="setFeatures(true)">
+          {{ t('plugin.builder.selectAll') }}
+        </button>
+        <button type="button" class="mini-btn" @click="setFeatures(false)">
+          {{ t('plugin.builder.clearAll') }}
+        </button>
+        <button type="button" class="mini-btn primary" @click="resetPreset">
+          {{ t('plugin.builder.resetDefault') }}
+        </button>
+      </template>
       <div v-for="group in featureGroups" :key="group.label" class="feature-row">
         <span class="feature-group-label">{{ t(group.label) }}</span>
         <div class="feature-items">
@@ -31,19 +28,16 @@
           </el-checkbox>
         </div>
       </div>
-    </section>
+    </BuilderCard>
 
     <!-- 2. Column configuration: order / visible / sort / filter / edit / pin -->
-    <section class="builder-card">
-      <div class="builder-card-head">
-        <div>
-          <h3 class="builder-card-title">{{ t('plugin.builder.columnTitle') }}</h3>
-          <p class="builder-card-desc">{{ t('plugin.builder.columnDesc') }}</p>
-        </div>
-        <span class="builder-card-actions">
-          <span class="builder-count">{{ t('plugin.builder.columnCount', { count: state.columns.length }) }}</span>
-        </span>
-      </div>
+    <BuilderCard
+      :title="t('plugin.builder.columnTitle')"
+      :description="t('plugin.builder.columnDesc')"
+    >
+      <template #actions>
+        <span class="builder-count">{{ t('plugin.builder.columnCount', { count: state.columns.length }) }}</span>
+      </template>
       <div class="column-table">
         <div class="column-row column-head">
           <span class="col-cell center">
@@ -147,71 +141,32 @@
           </span>
         </div>
       </div>
-    </section>
+    </BuilderCard>
 
-    <!-- 3. Search plugin definition (table only declares useSearch) -->
-    <section class="builder-card">
-      <div class="builder-card-head">
-        <div>
-          <h3 class="builder-card-title">{{ t('plugin.builder.searchTitle') }}</h3>
-          <p class="builder-card-desc">{{ t('plugin.builder.searchDesc') }}</p>
-        </div>
-      </div>
-      <div class="search-options">
-        <el-checkbox-group v-model="state.searchSelected" class="search-field-picks">
-          <el-checkbox v-for="field in state.searchFields" :key="field.prop" :value="field.prop">
-            {{ field.label }}
-          </el-checkbox>
-        </el-checkbox-group>
-        <div class="search-extras">
-          <el-checkbox v-model="state.searchCollapsible">
-            {{ t('plugin.builder.searchCollapsible') }}
-          </el-checkbox>
-          <span class="extra-label">{{ t('plugin.builder.searchMaxVisible') }}</span>
-          <el-input-number
-            v-model="state.searchMaxVisible"
-            :min="1"
-            :max="12"
-            size="small"
-            controls-position="right"
-          />
-        </div>
-      </div>
-    </section>
-
-    <!-- 4. Live preview -->
-    <section class="builder-preview">
-      <div class="preview-head">
-        <span class="preview-title">{{ t('plugin.builder.previewTitle') }}</span>
-        <div class="preview-controls">
-          <button type="button" class="mini-btn" @click="toggleLoading">
-            {{ t('plugin.builder.loadingToggle') }}
-          </button>
-          <button type="button" class="mini-btn" @click="addSampleRow">
-            {{ t('plugin.hub.importSample') }}
-          </button>
-        </div>
-      </div>
-      <SearchPlugin
-        v-if="showSearchCard"
-        v-model="searchModel"
-        :fields="enabledSearchFields(state)"
-        @search="onSearch"
-        @reset="onSearchReset"
-      />
+    <!-- 3. Live preview: only the shared TablePlugin, no embedded search card -->
+    <BuilderCard
+      :title="t('plugin.builder.previewTitle')"
+      :description="t('plugin.builder.previewDesc')"
+    >
+      <template #actions>
+        <button type="button" class="mini-btn" @click="toggleLoading">
+          {{ t('plugin.builder.loadingToggle') }}
+        </button>
+        <button type="button" class="mini-btn" @click="addSampleRow">
+          {{ t('plugin.hub.importSample') }}
+        </button>
+      </template>
       <TablePlugin
         v-model:page="tablePage"
         v-model:page-size="state.pageSize"
         v-bind="state.features"
         :title="t('plugin.demo.table.title')"
         :columns="toTableColumns(state)"
-        :data="filteredRows"
+        :data="allRows"
         :loading="tableLoading"
-        :search-active="showSearchCard"
-        :search-target="searchTarget"
-        :column-order="tableLayoutProps.columnOrder"
-        :hidden-columns="tableLayoutProps.hiddenColumns"
-        @search-toggle="showSearchCard = !showSearchCard"
+        :column-order="rules.columnOrder"
+        :hidden-columns="rules.hiddenColumns"
+        @search-toggle="onSearchToggle"
         @refresh="onRefresh"
         @selection-change="onSelectionChange"
         @cell-edit="onCellEdit"
@@ -219,30 +174,23 @@
         @import="onImportRows"
         @export="onExportRows"
       />
-    </section>
+    </BuilderCard>
 
-    <!-- 5. Generated combination code -->
-    <section class="builder-card code-card">
-      <div class="builder-card-head">
-        <div>
-          <h3 class="builder-card-title">{{ t('plugin.builder.codeTitle') }}</h3>
-          <p class="builder-card-desc">{{ t('plugin.builder.codeDesc') }}</p>
-        </div>
-        <div class="builder-card-actions">
-          <el-radio-group v-model="codeTab" size="small">
-            <el-radio-button value="json">{{ t('plugin.builder.jsonTab') }}</el-radio-button>
-            <el-radio-button value="vue">{{ t('plugin.builder.vueTab') }}</el-radio-button>
-          </el-radio-group>
-          <button type="button" class="mini-btn" @click="openImportDialog">
-            {{ t('plugin.builder.loadCode') }}
-          </button>
-          <button type="button" class="mini-btn primary" @click="copyCode">
-            {{ t('plugin.builder.copy') }}
-          </button>
-        </div>
-      </div>
+    <!-- 4. Generated display rules (copied into page management) -->
+    <BuilderCard
+      :title="t('plugin.builder.codeTitle')"
+      :description="t('plugin.builder.codeDesc')"
+    >
+      <template #actions>
+        <button type="button" class="mini-btn" @click="openImportDialog">
+          {{ t('plugin.builder.loadCode') }}
+        </button>
+        <button type="button" class="mini-btn primary" @click="copyCode">
+          {{ t('plugin.builder.copy') }}
+        </button>
+      </template>
       <pre class="code-block"><code>{{ generatedCode }}</code></pre>
-    </section>
+    </BuilderCard>
 
     <el-dialog v-model="importOpen" :title="t('plugin.builder.loadCodeTitle')" width="640px">
       <el-input
@@ -272,27 +220,23 @@ import {
   ChevronUp,
   GripVertical,
 } from 'lucide-vue-next'
-import SearchPlugin from './SearchPlugin.vue'
+import BuilderCard from './BuilderCard.vue'
 import TablePlugin from './TablePlugin.vue'
 import type { BuilderColumn, TableBuilderState, TableFeatureKey } from '../utils/table-builder'
 import {
-  applyLayoutToBuilder,
-  buildTableLayout,
+  applyRulesToBuilder,
+  buildTableRules,
   createBuilderState,
-  enabledSearchFields,
-  formatLayoutCode,
-  formatLayoutVue,
-  parseLayoutCode,
+  formatRulesCode,
+  parseRulesCode,
   toTableColumns,
 } from '../utils/table-builder'
 import type { Row } from '../utils/table-utils'
-import type { SearchField } from '../types'
 
 const { t } = useI18n()
 
 const props = defineProps<{
   rows: Row[]
-  searchFields: SearchField[]
   baseColumns: BuilderColumn[]
 }>()
 
@@ -318,24 +262,10 @@ const featureGroups: Array<{ label: string; items: TableFeatureKey[] }> = [
 ]
 
 const state = reactive<TableBuilderState>(
-  createBuilderState(props.searchFields, props.baseColumns, 'default'),
+  createBuilderState(props.baseColumns, 'default'),
 )
 
 // Keep i18n labels/options in sync with language switches without losing user choices.
-watch(
-  () => props.searchFields,
-  (fields) => {
-    for (const field of fields) {
-      const existing = state.searchFields.find((item) => item.prop === field.prop)
-      if (existing) Object.assign(existing, field)
-      else state.searchFields.push({ ...field })
-    }
-    state.searchFields = state.searchFields.filter((field) =>
-      fields.some((item) => item.prop === field.prop),
-    )
-  },
-  { deep: true },
-)
 watch(
   () => props.baseColumns,
   (columns) => {
@@ -357,20 +287,12 @@ const setFeatures = (enabled: boolean) => {
   for (const group of featureGroups) {
     for (const key of group.items) state.features[key] = enabled
   }
-  if (!enabled) state.searchSelected = []
-  else state.searchSelected = state.searchFields.map((field) => field.prop)
-  showSearchCard.value = enabled && state.searchSelected.length > 0
 }
 const resetPreset = () => {
-  const fresh = createBuilderState(props.searchFields, props.baseColumns, 'default')
+  const fresh = createBuilderState(props.baseColumns, 'default')
   Object.assign(state.features, fresh.features)
   state.pageSize = fresh.pageSize
   state.columns = fresh.columns
-  state.searchFields = fresh.searchFields
-  state.searchSelected = fresh.searchSelected
-  state.searchCollapsible = fresh.searchCollapsible
-  state.searchMaxVisible = fresh.searchMaxVisible
-  showSearchCard.value = true
 }
 
 const allColumnsVisible = computed(() => state.columns.every((column) => column.visible))
@@ -403,56 +325,13 @@ const moveColumn = (index: number, delta: number) => {
 const allRows = ref<Row[]>([...props.rows])
 watch(() => props.rows, (rows) => { allRows.value = [...rows] })
 
-const searchModel = ref<Record<string, unknown>>({})
-const appliedFilters = ref<Record<string, unknown>>({})
-const showSearchCard = ref(true)
 const tablePage = ref(1)
 const tableLoading = ref(false)
 let refreshTimer: ReturnType<typeof setTimeout> | undefined
 
-watch(
-  () => state.features.useSearch,
-  (enabled) => { showSearchCard.value = enabled && state.searchSelected.length > 0 },
-)
-watch(
-  () => state.searchSelected,
-  (selected) => {
-    if (!selected.length) showSearchCard.value = false
-  },
-)
+const rules = computed(() => buildTableRules(state, { title: t('plugin.demo.table.title') }))
 
-const filteredRows = computed(() => {
-  const filters = appliedFilters.value
-  const category = String(filters.category ?? '')
-  const color = String(filters.color ?? '')
-  const productName = String(filters.productName ?? '').trim().toLowerCase()
-  return allRows.value.filter((row) => {
-    if (category && row.category !== category) return false
-    if (color && row.color !== color) return false
-    if (productName && !String(row.product).toLowerCase().includes(productName)) return false
-    return true
-  })
-})
-
-const layout = computed(() => buildTableLayout(state, { title: t('plugin.demo.table.title') }))
-const searchTarget = computed(() =>
-  layout.value.find((item) => item.key === 'search')?.id ?? '',
-)
-const tableLayoutProps = computed<Record<string, unknown>>(
-  () => (layout.value.find((item) => item.key === 'table')?.props ?? {}) as Record<string, unknown>,
-)
-
-const onSearch = (values: Record<string, unknown>) => {
-  appliedFilters.value = { ...values }
-  tablePage.value = 1
-  const count = Object.values(values).filter((value) => value !== '' && value !== null && value !== undefined).length
-  ElMessage.success(t('plugin.hub.searchTriggered', { count }))
-}
-const onSearchReset = () => {
-  appliedFilters.value = {}
-  tablePage.value = 1
-  ElMessage.info(t('plugin.hub.searchReset'))
-}
+const onSearchToggle = () => ElMessage.info(t('plugin.builder.searchCallHint'))
 const onRefresh = () => {
   tableLoading.value = true
   if (refreshTimer) clearTimeout(refreshTimer)
@@ -497,12 +376,7 @@ const addSampleRow = () => {
 }
 
 // ── Code output ────────────────────────────────────────────────────────────
-const codeTab = ref<'json' | 'vue'>('json')
-const generatedCode = computed(() =>
-  codeTab.value === 'json'
-    ? formatLayoutCode(layout.value)
-    : formatLayoutVue(layout.value),
-)
+const generatedCode = computed(() => formatRulesCode(rules.value))
 const copyCode = async () => {
   const text = generatedCode.value
   try {
@@ -527,31 +401,25 @@ const copyCode = async () => {
 const importOpen = ref(false)
 const importDraft = ref('')
 const openImportDialog = () => {
-  codeTab.value = 'json'
-  importDraft.value = formatLayoutCode(layout.value)
+  importDraft.value = formatRulesCode(rules.value)
   importOpen.value = true
 }
 const applyImportedCode = () => {
-  const parsed = parseLayoutCode(importDraft.value)
-  const next = parsed && applyLayoutToBuilder(parsed, props.searchFields, props.baseColumns)
-  if (!next) {
+  const parsed = parseRulesCode(importDraft.value)
+  if (!parsed) {
     ElMessage.error(t('plugin.builder.loadCodeFailed'))
     return
   }
+  const next = applyRulesToBuilder(parsed, props.baseColumns)
   Object.assign(state.features, next.features)
   state.pageSize = next.pageSize
   state.columns = next.columns
-  state.searchFields = next.searchFields
-  state.searchSelected = next.searchSelected
-  state.searchCollapsible = next.searchCollapsible
-  state.searchMaxVisible = next.searchMaxVisible
-  showSearchCard.value = next.features.useSearch && next.searchSelected.length > 0
   importOpen.value = false
   ElMessage.success(t('plugin.builder.loadCodeDone'))
 }
 
 defineExpose({
-  getLayout: () => layout.value,
+  getRules: () => rules.value,
   getCode: () => generatedCode.value,
 })
 </script>
@@ -562,49 +430,6 @@ defineExpose({
   flex-direction: column;
   gap: 14px;
   min-width: 0;
-}
-
-.builder-card,
-.builder-preview {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 16px 18px;
-  background: var(--amms-pref-panel);
-  border: 1px solid var(--amms-wb-card-border);
-  border-radius: var(--amms-radius);
-}
-
-.builder-card-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.builder-card-title {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--amms-text-main);
-}
-
-.builder-card-desc {
-  margin-top: 4px;
-  font-size: 12px;
-  color: var(--amms-text-secondary);
-}
-
-.builder-card-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.builder-count {
-  font-size: 12px;
-  color: var(--amms-text-muted);
 }
 
 .mini-btn {
@@ -633,6 +458,11 @@ defineExpose({
       color: #ffffff;
     }
   }
+}
+
+.builder-count {
+  font-size: 12px;
+  color: var(--amms-text-muted);
 }
 
 .feature-row {
@@ -742,51 +572,6 @@ defineExpose({
     opacity: 0.35;
     cursor: not-allowed;
   }
-}
-
-.search-options {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-
-.search-field-picks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 18px;
-}
-
-.search-extras {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.extra-label {
-  font-size: 12px;
-  color: var(--amms-text-secondary);
-}
-
-.preview-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.preview-title {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--amms-text-main);
-}
-
-.preview-controls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
 }
 
 .code-block {

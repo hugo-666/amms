@@ -1,5 +1,10 @@
 <template>
-  <PluginCard class="flow-plugin" :fullscreen="fullscreen">
+  <PluginCard
+    class="flow-plugin"
+    :fullscreen="fullscreen"
+    :collapsible="collapsible"
+    v-model:collapsed="collapsed"
+  >
     <template #title>
       <el-icon class="flow-title-icon"><Workflow /></el-icon>
       <span>{{ title || t('plugin.flow.title') }}</span>
@@ -17,16 +22,6 @@
         </el-button>
       </template>
       <button
-        v-if="collapsible"
-        type="button"
-        class="flow-tool-btn"
-        :title="collapsed ? t('plugin.flow.expand') : t('plugin.flow.collapse')"
-        :aria-label="collapsed ? t('plugin.flow.expand') : t('plugin.flow.collapse')"
-        @click="collapsed = !collapsed"
-      >
-        <el-icon><ChevronDown v-if="collapsed" /><ChevronUp v-else /></el-icon>
-      </button>
-      <button
         type="button"
         class="flow-tool-btn"
         :title="fullscreen ? t('plugin.flow.exitFullscreen') : t('plugin.flow.fullscreen')"
@@ -37,7 +32,7 @@
       </button>
     </template>
 
-    <div v-show="!collapsed" class="flow-body">
+    <div class="flow-body">
       <div class="flow-grid">
         <div class="flow-item">
           <span class="flow-label">{{ t('plugin.flow.processName') }}</span>
@@ -69,16 +64,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import {
-  Check,
-  ChevronDown,
-  ChevronUp,
-  Eye,
-  Maximize2,
-  Minimize2,
-  Send,
-  Workflow,
-} from 'lucide-vue-next'
+import { Check, Eye, Maximize2, Minimize2, Send, Workflow } from 'lucide-vue-next'
 import PluginCard from './PluginCard.vue'
 
 const { t } = useI18n()

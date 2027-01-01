@@ -1,5 +1,9 @@
 {
   "unknown": "暂不支持的插件：{key}",
+  "card": {
+    "collapse": "折叠",
+    "expand": "展开"
+  },
   "names": {
     "search": "搜索",
     "table": "表格",
@@ -277,7 +281,7 @@
   },
   "builder": {
     "featureTitle": "表格功能选择（全靠勾选，不选不显示）",
-    "featureDesc": "这一排功能全部在上方选择；搜索按钮只负责调用下方搜索插件定义的搜索卡片。",
+    "featureDesc": "这一排功能全部在上方选择；搜索按钮仅发出调用事件，搜索卡片由页面中的搜索插件单独定义。",
     "selectAll": "全选",
     "clearAll": "清空",
     "resetDefault": "恢复默认",
@@ -329,23 +333,19 @@
       "select": "下拉选择",
       "date": "日期"
     },
-    "searchTitle": "搜索卡片定义（搜索插件）",
-    "searchDesc": "字段在搜索插件中定义；表格侧仅通过「调用搜索」决定是否显示蓝色搜索按钮。",
-    "searchCollapsible": "可折叠",
-    "searchMaxVisible": "收起时显示字段数",
     "previewTitle": "实时预览",
+    "previewDesc": "预览的是同一个表格插件；页面仅通过展示规则控制显示效果。",
+    "searchCallHint": "搜索按钮仅发出调用事件，搜索卡片由页面中的搜索插件单独定义。",
     "loadingToggle": "切换 loading",
-    "codeTitle": "组合代码（复制到页面管理）",
-    "codeDesc": "生成 PluginInstance[] 布局，搜索卡片与表格为两个关联插件实例。",
-    "jsonTab": "组合 JSON",
-    "vueTab": "Vue 模板",
+    "codeTitle": "表格展示规则（复制到页面管理）",
+    "codeDesc": "页面只需保存这份规则并传给同一个 TablePlugin / PluginRenderer 渲染，无需生成新的表格代码。",
     "copy": "复制代码",
-    "copied": "组合代码已复制",
+    "copied": "展示规则已复制",
     "copyFailed": "复制失败，请手动选中复制",
     "loadCode": "从代码载入",
-    "loadCodeTitle": "载入组合 JSON",
-    "loadCodePlaceholder": "粘贴此前复制的 PluginInstance[] JSON",
-    "loadCodeDone": "已载入布局",
-    "loadCodeFailed": "布局 JSON 无效"
+    "loadCodeTitle": "载入展示规则",
+    "loadCodePlaceholder": "粘贴此前复制的表格展示规则 JSON",
+    "loadCodeDone": "已载入展示规则",
+    "loadCodeFailed": "展示规则 JSON 无效"
   }
 }

@@ -1,9 +1,9 @@
 // Pure helpers for the visual table composer ("表格组合器").
-// The composer produces a `PluginInstance[]` layout that page management can
-// persist and render through `<PluginRenderer />`. Search fields belong to the
-// `search` plugin; the `table` plugin only declares `useSearch` (whether to show
-// the circular search button that toggles the linked search card).
-import type { PluginInstance, SearchField, TableColumn } from '../types'
+// The table plugin is ONE reusable component. The composer only outputs display
+// rules (TablePlugin props) that page management stores and passes to the same
+// `<TablePlugin />` / `<PluginRenderer plugin-key="table" />`; it never generates
+// a second table implementation or a search card.
+import type { TableColumn } from '../types'
 
 export const TABLE_FEATURE_KEYS = [
   'showToolbar',
@@ -39,18 +39,19 @@ export interface TableBuilderState {
   features: TableFeatures
   pageSize: number
   columns: BuilderColumn[]
-  /** all available search fields (defined by the search plugin) */
-  searchFields: SearchField[]
-  /** props of the search fields enabled for this page */
-  searchSelected: string[]
-  searchCollapsible: boolean
-  searchMaxVisible: number
 }
 
-export interface BuildLayoutOptions {
+/** Display rules saved by page management and passed to the shared TablePlugin. */
+export type TableDisplayRules = TableFeatures & {
+  title: string
+  pageSize: number
+  columns: TableColumn[]
+  columnOrder: string[]
+  hiddenColumns: string[]
+}
+
+export interface BuildRulesOptions {
   title?: string
-  tableId?: string
-  searchId?: string
 }
 
 export const INDEX_COL = '__index__'
@@ -59,7 +60,6 @@ export const emptyFeatures = (): TableFeatures =>
   Object.fromEntries(TABLE_FEATURE_KEYS.map((key) => [key, false])) as TableFeatures
 
 export const createBuilderState = (
-  searchFields: SearchField[],
   columns: BuilderColumn[],
   preset: 'full' | 'empty' | 'default' = 'default',
 ): TableBuilderState => {
@@ -73,16 +73,8 @@ export const createBuilderState = (
     features,
     pageSize: 10,
     columns: columns.map((column) => ({ ...column })),
-    searchFields: searchFields.map((field) => ({ ...field })),
-    searchSelected:
-      preset === 'empty' ? [] : searchFields.map((field) => field.prop),
-    searchCollapsible: true,
-    searchMaxVisible: 3,
   }
 }
-
-export const enabledSearchFields = (state: TableBuilderState): SearchField[] =>
-  state.searchFields.filter((field) => state.searchSelected.includes(field.prop))
 
 export const toTableColumns = (state: TableBuilderState): TableColumn[] =>
   state.columns.map((column) => {
@@ -91,107 +83,47 @@ export const toTableColumns = (state: TableBuilderState): TableColumn[] =>
     return clone as unknown as TableColumn
   })
 
-/** Build the copyable `PluginInstance[]` layout from the current composer state. */
-export const buildTableLayout = (
+/** Build the copyable display rules for the single reusable table plugin. */
+export const buildTableRules = (
   state: TableBuilderState,
-  options: BuildLayoutOptions = {},
-): PluginInstance[] => {
-  const tableId = options.tableId || 'table-1'
-  const searchId = options.searchId || 'search-1'
-  const fields = enabledSearchFields(state)
-  const withSearch = !!state.features.useSearch && fields.length > 0
-  const instances: PluginInstance[] = []
+  options: BuildRulesOptions = {},
+): TableDisplayRules => ({
+  title: options.title ?? '',
+  ...state.features,
+  pageSize: state.pageSize,
+  columns: toTableColumns(state),
+  columnOrder: [
+    ...(state.features.showIndex ? [INDEX_COL] : []),
+    ...state.columns.map((column) => column.prop),
+  ],
+  hiddenColumns: state.columns.filter((column) => !column.visible).map((column) => column.prop),
+})
 
-  if (withSearch) {
-    instances.push({
-      id: searchId,
-      key: 'search',
-      props: {
-        fields,
-        collapsible: state.searchCollapsible,
-        maxVisible: state.searchMaxVisible,
-      },
-    })
-  }
+export const formatRulesCode = (rules: TableDisplayRules): string =>
+  JSON.stringify(rules, null, 2)
 
-  const tableProps: Record<string, unknown> = {
-    title: options.title ?? '',
-    ...state.features,
-    searchTarget: withSearch ? searchId : '',
-    pageSize: state.pageSize,
-    columns: toTableColumns(state),
-    columnOrder: [
-      ...(state.features.showIndex ? [INDEX_COL] : []),
-      ...state.columns.map((column) => column.prop),
-    ],
-    hiddenColumns: state.columns.filter((column) => !column.visible).map((column) => column.prop),
-  }
-  instances.push({ id: tableId, key: 'table', props: tableProps })
-  return instances
-}
-
-export const formatLayoutCode = (instances: PluginInstance[]): string =>
-  JSON.stringify(instances, null, 2)
-
-/** Vue snippet for page management when it accepts template code instead of JSON. */
-export const formatLayoutVue = (instances: PluginInstance[]): string => {
-  const json = JSON.stringify(instances, null, 2)
-    .split('\n')
-    .map((line, index) => (index === 0 ? line : `  ${line}`))
-    .join('\n')
-  return `<script setup lang="ts">
-import { PluginRenderer } from '@/plugins'
-import type { PluginInstance } from '@/plugins'
-
-const layout: PluginInstance[] = ${json}
-</script>
-
-<template>
-  <div class="page-layout">
-    <PluginRenderer
-      v-for="item in layout"
-      :key="item.id"
-      :plugin-key="item.key"
-      :plugin-props="item.props"
-    />
-  </div>
-</template>
-`
-}
-
-/** Parse a previously copied JSON layout back into composer state. */
-export const parseLayoutCode = (code: string): PluginInstance[] | null => {
+/** Parse rules JSON previously copied from the composer. */
+export const parseRulesCode = (code: string): TableDisplayRules | null => {
   try {
     const parsed: unknown = JSON.parse(code)
-    if (!Array.isArray(parsed) || parsed.length === 0) return null
-    return parsed.every(
-      (item): item is PluginInstance =>
-        !!item &&
-        typeof item === 'object' &&
-        typeof (item as PluginInstance).id === 'string' &&
-        ((item as PluginInstance).key === 'search' || (item as PluginInstance).key === 'table'),
-    )
-      ? parsed
-      : null
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null
+    const candidate = parsed as Record<string, unknown>
+    const hasFeatures = TABLE_FEATURE_KEYS.some((key) => typeof candidate[key] === 'boolean')
+    const hasColumns = Array.isArray(candidate.columns)
+    return hasFeatures || hasColumns ? (candidate as unknown as TableDisplayRules) : null
   } catch {
     return null
   }
 }
 
-export const applyLayoutToBuilder = (
-  instances: PluginInstance[],
-  fallbackFields: SearchField[],
+export const applyRulesToBuilder = (
+  rules: TableDisplayRules,
   fallbackColumns: BuilderColumn[],
-): TableBuilderState | null => {
-  const search = instances.find((item) => item.key === 'search')
-  const table = instances.find((item) => item.key === 'table')
-  if (!table) return null
-
-  const props = (table.props ?? {}) as Record<string, unknown>
+): TableBuilderState => {
   const features = emptyFeatures()
-  for (const key of TABLE_FEATURE_KEYS) features[key] = props[key] === true
+  for (const key of TABLE_FEATURE_KEYS) features[key] = rules[key] === true
 
-  const rawColumns = Array.isArray(props.columns) ? (props.columns as BuilderColumn[]) : []
+  const rawColumns = Array.isArray(rules.columns) ? (rules.columns as BuilderColumn[]) : []
   const mergedColumns: BuilderColumn[] = rawColumns.length
     ? rawColumns.map((column) => ({
         ...column,
@@ -203,14 +135,12 @@ export const applyLayoutToBuilder = (
       }))
     : fallbackColumns.map((column) => ({ ...column }))
 
-  const hidden = Array.isArray(props.hiddenColumns)
-    ? (props.hiddenColumns as string[])
-    : []
+  const hidden = Array.isArray(rules.hiddenColumns) ? rules.hiddenColumns : []
   for (const column of mergedColumns) {
     if (hidden.includes(column.prop)) column.visible = false
   }
-  const order = Array.isArray(props.columnOrder)
-    ? (props.columnOrder as string[]).filter((prop) => prop !== INDEX_COL)
+  const order = Array.isArray(rules.columnOrder)
+    ? rules.columnOrder.filter((prop) => prop !== INDEX_COL)
     : []
   if (order.length) {
     mergedColumns.sort(
@@ -220,22 +150,9 @@ export const applyLayoutToBuilder = (
     )
   }
 
-  const searchProps = (search?.props ?? {}) as Record<string, unknown>
-  const fields = Array.isArray(searchProps.fields)
-    ? (searchProps.fields as SearchField[])
-    : fallbackFields
-  const allFields = [
-    ...fields,
-    ...fallbackFields.filter((field) => !fields.some((item) => item.prop === field.prop)),
-  ]
-
   return {
     features,
-    pageSize: typeof props.pageSize === 'number' ? props.pageSize : 10,
+    pageSize: typeof rules.pageSize === 'number' ? rules.pageSize : 10,
     columns: mergedColumns,
-    searchFields: allFields,
-    searchSelected: fields.map((field) => field.prop),
-    searchCollapsible: searchProps.collapsible !== false,
-    searchMaxVisible: typeof searchProps.maxVisible === 'number' ? searchProps.maxVisible : 3,
   }
 }

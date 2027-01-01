@@ -88,8 +88,8 @@ src/
 | key | 组件 | 说明 |
 |---|---|---|
 | `search` | `SearchPlugin.vue` | 搜索表单卡片：字段可配置（input/select/date/daterange），重置/搜索，超出 `maxVisible` 可收起展开 |
-| `table` | `TablePlugin.vue` | 基础表格卡片（分段表头）：所有功能均为显式 prop 开关、默认全关（序号、多选、排序、列筛选、单元格编辑、导入、导出、清除筛选、刷新、全屏、列设置、固定列、边框、斑马纹、分段表头、分页、总数、每页条数）；`useSearch` 仅控制是否显示蓝色圆形搜索按钮以调用搜索插件，字段不在表格中定义 |
-| `tableBuilder` | `components/TableBuilder.vue` | 表格组合器：顶部勾选全部表格功能、逐列配置显隐/顺序/排序/筛选/编辑类型/固定侧、定义搜索卡片字段（属于 `search` 插件），实时预览并生成可复制到「页面管理」的 `PluginInstance[]` 组合代码（JSON / Vue 模板），支持从代码载入 |
+| `table` | `TablePlugin.vue` | 唯一可复用的完整表格卡片（分段表头）：所有功能均为显式 prop 开关、默认全关（序号、多选、排序、列筛选、单元格编辑、导入、导出、清除筛选、刷新、全屏、列设置、固定列、边框、斑马纹、分段表头、分页、总数、每页条数）；表格内部不含搜索卡片，`useSearch` 仅控制是否显示蓝色圆形搜索按钮并发出 `searchToggle` 事件 |
+| `tableBuilder` | `components/TableBuilder.vue` | 表格组合器：顶部勾选全部表格功能、逐列配置显隐/顺序/排序/筛选/编辑类型/固定侧，实时预览并生成可复制到「页面管理」的表格展示规则 JSON，支持从代码载入；页面复用同一个 `TablePlugin` 渲染，不生成新表格代码 |
 | `treeTable` | `TreeTablePlugin.vue` | 树形表格卡片：层级展开/收起、标题图标与 new 徽标、类型/状态标签、行内「新增下级/修改/删除」、工具栏「新增菜单」与列设置 |
 | `flow` | `FlowPlugin.vue` | 流程信息卡片（主页白卡风格）：同意/转办/详情、意见输入、收起、全屏 |
 | `form` | `FormPlugin.vue` | 表单卡片：`fields` schema 自定义项目（input/textarea/password/number/select/radio/checkbox/switch/rate/date/daterange/time/treeselect/upload），`columns` 列数、`span` 跨度、校验、预设值填充 |
@@ -97,9 +97,10 @@ src/
 
 - 注册表 `src/plugins/registry.ts`：`listPlugins()` 返回每个插件的 `key / name(i18n) / description(i18n) / icon / category / span / version / defaultProps / settings(配置 schema) / component(懒加载)`；`getPlugin(key)`、`resolvePluginProps(key, props)`。
 - 页面渲染：`<PluginRenderer plugin-key="table" :plugin-props="{...}" />`（默认 props 自动合并）或直接引入组件。
-- 公共纯函数：`src/plugins/utils/table-utils.ts`（CSV 解析/序列化、导入解析、列筛选与排序）；`src/plugins/utils/table-builder.ts`（组合器状态、`buildTableLayout` / `formatLayoutCode` / `formatLayoutVue` / `parseLayoutCode` / `applyLayoutToBuilder`）。
-- 页面管理组合代码：表格组合器生成 `PluginInstance[]`，例如开启 `useSearch` 时输出 `search` 与 `table` 两个关联实例，表格通过 `searchTarget` 指向搜索实例；关闭 `useSearch` 则不生成搜索实例。页面管理按 `plugin.key` 使用 `<PluginRenderer :plugin-key="item.key" :plugin-props="item.props" />` 渲染即可。
-- 在线预览：`/project/plughub`（插件枢纽，需 `market:plughub:list`，mock 下用 `admin` 登录），默认进入「表格组合器」（顶部功能勾选 → 列配置 → 搜索卡片定义 → 实时预览 → 组合代码），也可切换浏览搜索、树形表格、流程、表单、树形图演示与配置项。
+- 公共纯函数：`src/plugins/utils/table-utils.ts`（CSV 解析/序列化、导入解析、列筛选与排序）；`src/plugins/utils/table-builder.ts`（组合器状态、`buildTableRules` / `formatRulesCode` / `parseRulesCode` / `applyRulesToBuilder`）。
+- 表格展示规则：表格组合器只输出一份 `TableDisplayRules` JSON（含功能开关、`columns`、`columnOrder`、`hiddenColumns`、`pageSize`），不含搜索卡片或新表格代码；页面管理保存这份规则后，直接传给同一个 `<TablePlugin v-bind="rules" :data="rows" />` 或 `<PluginRenderer plugin-key="table" :plugin-props="rules" />` 渲染。搜索卡片由页面中的 `search` 插件单独定义，`useSearch` 仅控制表格搜索按钮并发出 `searchToggle` 事件。
+- 卡片折叠：所有插件卡片（`PluginCard`）与组合器卡片（`BuilderCard`）均支持点击标题右侧折叠按钮收起/展开。
+- 在线预览：`/project/plughub`（插件枢纽，需 `market:plughub:list`，mock 下用 `admin` 登录），默认进入「表格组合器」（顶部功能勾选 → 列配置 → 实时预览 → 展示规则），也可切换浏览搜索、树形表格、流程、表单、树形图演示与配置项。
 - 所有插件只使用 AMMS 设计令牌（`--amms-pref-panel`、`--amms-border`、`--amms-wb-divider`、`--amms-primary` 等），自动适配深浅色。文案在 `src/locales/*/plugin.json`（`plugin.*`）。
 
 ## 认证与权限
