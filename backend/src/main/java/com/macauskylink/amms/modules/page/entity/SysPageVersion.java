@@ -3,6 +3,7 @@ package com.macauskylink.amms.modules.page.entity;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import java.time.LocalDateTime;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -21,4 +22,5 @@ public class SysPageVersion {
     private String status;
     private String operator;
     private String changeNote;
+    private LocalDateTime createdAt;
 }
