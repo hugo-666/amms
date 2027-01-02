@@ -17,10 +17,7 @@ export interface CurrentUser {
   nickname: string
   tenantId: string
   company: string
-  /** Effective role set: the active role when narrowed, else all granted roles */
   roles: string[]
-  /** Full granted role set; provided by the mock switcher, absent on the real backend */
-  grantedRoles?: string[]
   permissions: string[]
   locale: string
   timezone: string

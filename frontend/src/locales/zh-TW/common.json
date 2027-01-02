@@ -1,14 +1,11 @@
 {
   "noData": "暫無資料",
   "roles": {
-    "superadmin": "超級管理員",
     "admin": "系統管理員",
-    "it_ops": "IT 運維",
     "engineer": "Electrical & Mechanical Engineer",
     "planner": "生產計畫員",
     "observer": "唯讀觀察員"
   },
-  "allRoles": "全部角色",
   "placement": {
     "top": "頂欄",
     "tabBar": "標籤欄",

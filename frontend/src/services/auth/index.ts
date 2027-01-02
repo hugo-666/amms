@@ -6,9 +6,6 @@ import type { CurrentUser, LoginPayload, LoginResult } from '@/types/auth'
 
 const useMockAuth = import.meta.env.DEV && import.meta.env.VITE_AUTH_MODE === 'mock'
 
-/** True when the dev mock auth adapter is active (client-side role switching available). */
-export const isMockAuth = useMockAuth
-
 const mock = () => import('./mock-auth')
 
 export const authService = {

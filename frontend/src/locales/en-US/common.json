@@ -1,14 +1,11 @@
 {
   "noData": "No data",
   "roles": {
-    "superadmin": "Super Administrator",
     "admin": "System Administrator",
-    "it_ops": "IT Operations",
     "engineer": "Electrical & Mechanical Engineer",
     "planner": "Production Planner",
     "observer": "Read-only Observer"
   },
-  "allRoles": "All roles",
   "placement": {
     "top": "Header",
     "tabBar": "Tab bar",
