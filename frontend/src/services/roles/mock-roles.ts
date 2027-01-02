@@ -54,11 +54,21 @@ export const MOCK_PERMISSIONS: PermissionItem[] = [
   { id: 40, code: 'platform:tenant:delete', name: 'Platform tenant delete' },
   { id: 41, code: 'platform:provisioning:manage', name: 'Platform provisioning manage' },
   { id: 42, code: 'platform:provisioning:execute', name: 'Platform provisioning execute' },
+  // V12 平台许可与公司组织权限码
+  { id: 43, code: 'platform:license:list', name: 'Platform license list' },
+  { id: 44, code: 'platform:license:manage', name: 'Platform license manage' },
+  { id: 45, code: 'platform:company:list', name: 'Platform company list' },
+  { id: 46, code: 'platform:company:create', name: 'Platform company create' },
+  { id: 47, code: 'platform:company:update', name: 'Platform company update' },
+  { id: 48, code: 'platform:company:delete', name: 'Platform company delete' },
 ]
 
 const PLATFORM_CODES = [
   'platform:tenant:list', 'platform:tenant:create', 'platform:tenant:update',
   'platform:tenant:delete', 'platform:provisioning:manage', 'platform:provisioning:execute',
+  'platform:license:list', 'platform:license:manage',
+  'platform:company:list', 'platform:company:create',
+  'platform:company:update', 'platform:company:delete',
 ]
 const ALL_CODES = MOCK_PERMISSIONS.map((permission) => permission.code)
 const TENANT_PERMISSIONS = MOCK_PERMISSIONS.filter((permission) => !PLATFORM_CODES.includes(permission.code))

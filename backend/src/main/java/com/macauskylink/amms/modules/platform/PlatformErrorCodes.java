@@ -15,6 +15,12 @@ public final class PlatformErrorCodes {
     public static final int BASELINE_NOT_FOUND = 44005;
     /** 初始化参数不合法 */
     public static final int INVALID_INITIALIZATION = 44006;
+    /** 模块不存在 */
+    public static final int MODULE_NOT_FOUND = 44007;
+    /** 公司不存在 */
+    public static final int COMPANY_NOT_FOUND = 44008;
+    /** 公司下仍有子组织或用户，不可删除 */
+    public static final int COMPANY_IN_USE = 44009;
 
     private PlatformErrorCodes() {
     }

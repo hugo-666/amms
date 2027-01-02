@@ -15,6 +15,7 @@ public final class MarketErrorCodes {
     public static final int SUBSCRIPTION_INVALID = 43010;
     public static final int MENU_MODULE_MANAGED = 43011;
     public static final int INVALID_LAYOUT = 43012;
+    public static final int MODULE_LICENSE_EXPIRED = 43013;
 
     private MarketErrorCodes() {
     }

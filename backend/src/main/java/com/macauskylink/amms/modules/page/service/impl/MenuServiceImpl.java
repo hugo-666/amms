@@ -17,8 +17,10 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Pattern;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -47,11 +49,15 @@ public class MenuServiceImpl implements MenuService {
     public List<MenuNodeResponse> tree(AuthPrincipal principal) {
         Long tenantId = tenantResolver.resolve(principal);
         List<SysMenu> menus = loadMenus(tenantId);
+        Set<Long> licensedModuleMenuIds = new HashSet<>(menuMapper.selectLicensedModuleMenuIds(tenantId));
         Collection<? extends GrantedAuthority> authorities = currentAuthorities();
         return buildTree(menus.stream()
                 .filter(menu -> menu.getVisible() == null || menu.getVisible() == 1)
                 // 按钮节点（F）只作为授权资源，不进入导航
                 .filter(menu -> !"F".equals(menu.getMenuType()))
+                // 模块授权过期后隐藏对应菜单与目录
+                .filter(menu -> !"module".equals(menu.getSource())
+                        || licensedModuleMenuIds.contains(menu.getId()))
                 .filter(menu -> allows(menu.getPermission(), authorities))
                 .toList());
     }

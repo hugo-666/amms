@@ -39,6 +39,8 @@ public class SysUser {
     private Integer accountLocked;
     /** 所属部门 ID（sys_department.id） */
     private Long departmentId;
+    /** 所属公司 ID（sys_company.id） */
+    private Long companyId;
     /** male | female | unknown */
     private String gender;
     /** 备注 */

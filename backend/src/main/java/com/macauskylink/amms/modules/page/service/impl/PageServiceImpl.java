@@ -4,6 +4,9 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.macauskylink.amms.common.exception.BusinessException;
+import com.macauskylink.amms.modules.market.MarketErrorCodes;
+import com.macauskylink.amms.modules.market.entity.TenantModuleSubscription;
+import com.macauskylink.amms.modules.market.mapper.TenantModuleSubscriptionMapper;
 import com.macauskylink.amms.modules.page.PageErrorCodes;
 import com.macauskylink.amms.modules.page.TenantResolver;
 import com.macauskylink.amms.modules.page.dto.request.PagePublishRequest;
@@ -16,6 +19,7 @@ import com.macauskylink.amms.modules.page.mapper.SysPageMapper;
 import com.macauskylink.amms.modules.page.mapper.SysPageVersionMapper;
 import com.macauskylink.amms.modules.page.service.PageService;
 import com.macauskylink.amms.security.AuthPrincipal;
+import java.time.LocalDate;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,13 +36,16 @@ public class PageServiceImpl implements PageService {
     private final SysPageMapper pageMapper;
     private final SysPageVersionMapper versionMapper;
     private final TenantResolver tenantResolver;
+    private final TenantModuleSubscriptionMapper subscriptionMapper;
     private final ObjectMapper objectMapper;
 
     public PageServiceImpl(SysPageMapper pageMapper, SysPageVersionMapper versionMapper,
-            TenantResolver tenantResolver, ObjectMapper objectMapper) {
+            TenantResolver tenantResolver, TenantModuleSubscriptionMapper subscriptionMapper,
+            ObjectMapper objectMapper) {
         this.pageMapper = pageMapper;
         this.versionMapper = versionMapper;
         this.tenantResolver = tenantResolver;
+        this.subscriptionMapper = subscriptionMapper;
         this.objectMapper = objectMapper;
     }
 
@@ -62,6 +69,19 @@ public class PageServiceImpl implements PageService {
                 .eq(SysPage::getCode, code));
         if (page == null || !"published".equals(page.getStatus()) || page.getPublishedLayoutJson() == null) {
             throw BusinessException.notFound(PageErrorCodes.PAGE_NOT_PUBLISHED, "Published page not found: " + code);
+        }
+        if (page.getModuleId() != null) {
+            TenantModuleSubscription subscription = subscriptionMapper.selectOne(
+                    Wrappers.<TenantModuleSubscription>lambdaQuery()
+                            .eq(TenantModuleSubscription::getTenantId, page.getTenantId())
+                            .eq(TenantModuleSubscription::getModuleId, page.getModuleId())
+                            .eq(TenantModuleSubscription::getStatus, "active"));
+            boolean licensed = subscription != null
+                    && (subscription.getEndsOn() == null || !subscription.getEndsOn().isBefore(LocalDate.now()));
+            if (!licensed) {
+                throw BusinessException.conflict(MarketErrorCodes.MODULE_LICENSE_EXPIRED,
+                        "Module license is inactive or expired");
+            }
         }
         PageResponse response = toResponse(page);
         return new PageResponse(response.id(), response.code(), response.name(), response.renderMode(),

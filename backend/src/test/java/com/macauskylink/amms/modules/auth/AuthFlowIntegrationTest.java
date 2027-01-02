@@ -61,7 +61,7 @@ class AuthFlowIntegrationTest {
         JsonNode data = readJson(result).path("data");
         assertThat(data.isArray()).isTrue();
         data.forEach(tenant -> assertThat(tenant.fieldNames()).toIterable()
-                .containsExactlyInAnyOrder("code", "name"));
+                .containsExactlyInAnyOrder("code", "name", "nameEn"));
     }
 
     @Test

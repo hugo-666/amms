@@ -44,6 +44,8 @@ export const MENU_NODES: MenuNode[] = [
     children: [
       { key: 'tenant', title: 'Tenants', i18nKey: 'tenant', icon: 'Building2', path: '/platform/tenant', permissions: [PERMISSIONS.platformTenantList], keywords: 'zhgl tenant' },
       { key: 'provisioning', title: 'Tenant Initialization', i18nKey: 'provisioning', icon: 'Rocket', path: '/platform/provisioning', permissions: [PERMISSIONS.platformProvisioningManage], keywords: 'csh initialization onboarding' },
+      { key: 'moduleLicense', title: 'Module Licenses', i18nKey: 'license', icon: 'KeyRound', path: '/platform/license', permissions: [PERMISSIONS.platformLicenseList], keywords: 'mkqy module license' },
+      { key: 'platformCompany', title: 'Company Structure', i18nKey: 'company', icon: 'Network', path: '/platform/company', permissions: [PERMISSIONS.platformCompanyList], keywords: 'gszz company branch' },
     ],
   },
   {

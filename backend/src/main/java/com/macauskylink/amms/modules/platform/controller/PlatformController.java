@@ -1,11 +1,15 @@
 package com.macauskylink.amms.modules.platform.controller;
 
 import com.macauskylink.amms.common.api.ApiResponse;
+import com.macauskylink.amms.modules.platform.dto.request.CompanyRequest;
 import com.macauskylink.amms.modules.platform.dto.request.ProvisionInitializeRequest;
 import com.macauskylink.amms.modules.platform.dto.request.TenantCreateRequest;
+import com.macauskylink.amms.modules.platform.dto.request.TenantModuleLicenseRequest;
 import com.macauskylink.amms.modules.platform.dto.request.TenantUpdateRequest;
+import com.macauskylink.amms.modules.platform.dto.response.CompanyResponse;
 import com.macauskylink.amms.modules.platform.dto.response.ProvisioningResult;
 import com.macauskylink.amms.modules.platform.dto.response.ProvisioningStatusResponse;
+import com.macauskylink.amms.modules.platform.dto.response.TenantModuleLicenseResponse;
 import com.macauskylink.amms.modules.platform.dto.response.TenantResponse;
 import com.macauskylink.amms.modules.platform.service.PlatformService;
 import com.macauskylink.amms.security.AuthPrincipal;
@@ -77,5 +81,51 @@ public class PlatformController {
             @AuthenticationPrincipal AuthPrincipal principal,
             @Valid @RequestBody ProvisionInitializeRequest request) {
         return ApiResponse.ok(platformService.initialize(principal, request));
+    }
+
+    @GetMapping("/tenants/{tenantId}/licenses")
+    @PreAuthorize("hasAuthority('platform:license:list')")
+    public ApiResponse<List<TenantModuleLicenseResponse>> licenses(
+            @AuthenticationPrincipal AuthPrincipal principal, @PathVariable Long tenantId) {
+        return ApiResponse.ok(platformService.listModuleLicenses(principal, tenantId));
+    }
+
+    @PutMapping("/tenants/{tenantId}/licenses/{moduleId}")
+    @PreAuthorize("hasAuthority('platform:license:manage')")
+    public ApiResponse<TenantModuleLicenseResponse> updateLicense(
+            @AuthenticationPrincipal AuthPrincipal principal, @PathVariable Long tenantId,
+            @PathVariable Long moduleId, @Valid @RequestBody TenantModuleLicenseRequest request) {
+        return ApiResponse.ok(platformService.upsertModuleLicense(principal, tenantId, moduleId, request));
+    }
+
+    @GetMapping("/tenants/{tenantId}/companies")
+    @PreAuthorize("hasAuthority('platform:company:list')")
+    public ApiResponse<List<CompanyResponse>> companies(
+            @AuthenticationPrincipal AuthPrincipal principal, @PathVariable Long tenantId) {
+        return ApiResponse.ok(platformService.listCompanies(principal, tenantId));
+    }
+
+    @PostMapping("/tenants/{tenantId}/companies")
+    @PreAuthorize("hasAuthority('platform:company:create')")
+    public ApiResponse<CompanyResponse> createCompany(
+            @AuthenticationPrincipal AuthPrincipal principal, @PathVariable Long tenantId,
+            @Valid @RequestBody CompanyRequest request) {
+        return ApiResponse.ok(platformService.createCompany(principal, tenantId, request));
+    }
+
+    @PutMapping("/companies/{id}")
+    @PreAuthorize("hasAuthority('platform:company:update')")
+    public ApiResponse<CompanyResponse> updateCompany(
+            @AuthenticationPrincipal AuthPrincipal principal, @PathVariable Long id,
+            @Valid @RequestBody CompanyRequest request) {
+        return ApiResponse.ok(platformService.updateCompany(principal, id, request));
+    }
+
+    @DeleteMapping("/companies/{id}")
+    @PreAuthorize("hasAuthority('platform:company:delete')")
+    public ApiResponse<Void> deleteCompany(
+            @AuthenticationPrincipal AuthPrincipal principal, @PathVariable Long id) {
+        platformService.deleteCompany(principal, id);
+        return ApiResponse.ok();
     }
 }

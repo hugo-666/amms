@@ -24,6 +24,16 @@ export async function mockLogin(payload: LoginPayload): Promise<LoginResult> {
   if (!account) {
     throw new ApiError(t()('login.failed'), { code: 401, status: 401 })
   }
+  try {
+    const raw = localStorage.getItem('amms-mock-platform')
+    const state = raw ? (JSON.parse(raw) as { tenants?: Array<{ code: string; licenseEnd?: string | null }> }) : null
+    const tenant = state?.tenants?.find((item) => item.code === account.tenantId)
+    if (tenant?.licenseEnd && tenant.licenseEnd < new Date().toISOString().slice(0, 10)) {
+      throw new ApiError('Tenant license has expired', { code: 40005, status: 400 })
+    }
+  } catch (error) {
+    if (error instanceof ApiError) throw error
+  }
   localStorage.setItem(STORAGE_KEY, account.username)
   localStorage.setItem(TENANT_KEY, account.tenantId)
   return { token: `mock-token-${account.username}-${Date.now()}`, expiresIn: 1800 }

@@ -41,6 +41,12 @@ export const PERMISSIONS = {
   platformTenantDelete: 'platform:tenant:delete',
   platformProvisioningManage: 'platform:provisioning:manage',
   platformProvisioningExecute: 'platform:provisioning:execute',
+  platformLicenseList: 'platform:license:list',
+  platformLicenseManage: 'platform:license:manage',
+  platformCompanyList: 'platform:company:list',
+  platformCompanyCreate: 'platform:company:create',
+  platformCompanyUpdate: 'platform:company:update',
+  platformCompanyDelete: 'platform:company:delete',
 } as const
 
 export type PermissionCode = (typeof PERMISSIONS)[keyof typeof PERMISSIONS]

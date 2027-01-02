@@ -1,12 +1,18 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
+  mockCompanies,
+  mockCreateCompany,
   mockCreateTenant,
+  mockDeleteCompany,
   mockDeleteTenant,
   mockInitialize,
+  mockLicenses,
   mockProvisioningStatus,
   mockTenants,
+  mockUpdateLicense,
   mockUpdateTenant,
 } from '../mock-platform'
+import { mockLogin } from '@/services/auth/mock-auth'
 import { authenticateMockUser } from '@/services/user-admin/mock-users'
 import { mockMenuTree } from '@/services/page-config/mock-page-config'
 import { mockPermissionTree } from '@/services/roles/mock-roles'
@@ -75,9 +81,48 @@ describe('platform console mock', () => {
     localStorage.setItem('amms-mock-tenant', 'platform')
     const nav = await mockMenuTree()
     expect(nav.map((node) => node.code)).toEqual(['workbench', 'platform'])
-    expect(nav[1].children?.map((node) => node.code)).toEqual(['tenant', 'provisioning'])
+    expect(nav[1].children?.map((node) => node.code)).toEqual([
+      'tenant', 'provisioning', 'license', 'company',
+    ])
     const resourceCodes = (await mockPermissionTree()).flatMap((node) => collectCodes([node]))
     expect(resourceCodes.every((code) => code.startsWith('platform:'))).toBe(true)
+  })
+
+  it('manages bilingual names, license validity, module licensing and company structure', async () => {
+    const created = await mockCreateTenant({
+      code: 'gamma', name: 'Gamma', nameEn: 'Gamma Airlines',
+      licenseStart: '2026-01-01', licenseEnd: '2030-12-31',
+    })
+    expect(created).toMatchObject({
+      nameEn: 'Gamma Airlines', isolation: 'shared_db_tenant_id', licenseStatus: 'active',
+    })
+
+    await mockInitialize({
+      tenantId: created.id, adminUsername: 'admin', adminPassword: 'Init123456', adminNickname: 'Gamma Admin',
+    })
+
+    const licenses = await mockLicenses(created.id)
+    expect(licenses).toHaveLength(2)
+    const updatedLicense = await mockUpdateLicense(created.id, licenses[0].moduleId, {
+      startsOn: '2026-01-01', endsOn: '2030-12-31', active: true,
+    })
+    expect(updatedLicense.licenseStatus).toBe('active')
+
+    const companies = await mockCompanies(created.id)
+    expect(companies).toHaveLength(1)
+    const branch = await mockCreateCompany(created.id, {
+      parentId: companies[0].id, code: 'sub-gamma', name: '子公司',
+      nameEn: 'Gamma Branch', companyType: 'subsidiary',
+    })
+    expect(branch.parentId).toBe(companies[0].id)
+    await expect(mockDeleteCompany(companies[0].id)).rejects.toMatchObject({ code: 44009 })
+    await expect(mockDeleteCompany(branch.id)).resolves.toBeUndefined()
+
+    await mockUpdateTenant(created.id, {
+      name: 'Gamma', licenseStart: '2019-01-01', licenseEnd: '2020-01-01',
+    })
+    await expect(mockLogin({ tenant: 'gamma', username: 'admin', password: 'Init123456' }))
+      .rejects.toMatchObject({ code: 40005 })
   })
 })
 

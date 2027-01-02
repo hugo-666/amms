@@ -26,7 +26,7 @@ const STORAGE_KEY = 'amms-mock-page-config'
  * by older releases are rebuilt: builtin menus/pages/presets come from the
  * current seed, user-created entries and versions are preserved as-is.
  */
-const STORAGE_VERSION = 3
+const STORAGE_VERSION = 4
 const TENANT_CODE = 'macau-skylink'
 const PLATFORM_CODE = 'platform'
 const CODE_PATTERN = /^[a-z][a-z0-9_-]{1,31}$/
@@ -94,6 +94,13 @@ const PLATFORM_SEED_MENUS: SeedMenu[] = [
   [65, 62, 'btn-platform-tenant-update', 'Platform tenant update', null, null, '', null, 'platform:tenant:update', '', 2, 'F'],
   [66, 62, 'btn-platform-tenant-delete', 'Platform tenant delete', null, null, '', null, 'platform:tenant:delete', '', 3, 'F'],
   [67, 63, 'btn-platform-provisioning-execute', 'Platform provisioning execute', null, null, '', null, 'platform:provisioning:execute', '', 1, 'F'],
+  // V12 平台许可与公司组织
+  [68, 61, 'license', 'Module Licenses', 'license', 'KeyRound', '/platform/license', null, 'platform:license:list', 'mkqy module license', 3, 'C'],
+  [69, 61, 'company', 'Company Structure', 'company', 'Network', '/platform/company', null, 'platform:company:list', 'gszz company branch', 4, 'C'],
+  [70, 68, 'btn-platform-license-manage', 'Platform license manage', null, null, '', null, 'platform:license:manage', '', 1, 'F'],
+  [71, 69, 'btn-platform-company-create', 'Platform company create', null, null, '', null, 'platform:company:create', '', 1, 'F'],
+  [72, 69, 'btn-platform-company-update', 'Platform company update', null, null, '', null, 'platform:company:update', '', 2, 'F'],
+  [73, 69, 'btn-platform-company-delete', 'Platform company delete', null, null, '', null, 'platform:company:delete', '', 3, 'F'],
 ]
 
 const ALL_SEED_MENUS: Array<[string, SeedMenu]> = [

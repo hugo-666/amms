@@ -16,6 +16,7 @@ import com.macauskylink.amms.modules.sys.mapper.SysTenantMapper;
 import com.macauskylink.amms.modules.sys.mapper.SysUserMapper;
 import com.macauskylink.amms.security.AuthPrincipal;
 import com.macauskylink.amms.security.JwtService;
+import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -61,7 +62,7 @@ public class AuthServiceImpl implements AuthService {
                         .eq(SysTenant::getStatus, STATUS_ENABLED)
                         .orderByAsc(SysTenant::getId))
                 .stream()
-                .map(tenant -> new PublicTenantResponse(tenant.getCode(), tenant.getName()))
+                .map(tenant -> new PublicTenantResponse(tenant.getCode(), tenant.getName(), tenant.getNameEn()))
                 .toList();
     }
 
@@ -73,6 +74,7 @@ public class AuthServiceImpl implements AuthService {
         if (tenant == null) {
             throw new BusinessException(AuthErrorCodes.TENANT_UNAVAILABLE, "Tenant is unavailable");
         }
+        requireActiveLicense(tenant);
 
         SysUser user = userMapper.selectOne(Wrappers.<SysUser>lambdaQuery()
                 .eq(SysUser::getTenantId, tenant.getId())
@@ -98,6 +100,12 @@ public class AuthServiceImpl implements AuthService {
         if (tenant == null || !isEnabled(tenant.getStatus())) {
             refreshTokenService.revoke(rotated.token());
             throw BusinessException.unauthorized(AuthErrorCodes.TENANT_UNAVAILABLE, "Tenant is unavailable");
+        }
+        try {
+            requireActiveLicense(tenant);
+        } catch (BusinessException e) {
+            refreshTokenService.revoke(rotated.token());
+            throw e;
         }
         List<String> roles = roleMapper.selectCodesByUserId(user.getId());
         AuthPrincipal principal = new AuthPrincipal(user.getId(), user.getUsername(), tenant.getCode(), roles);
@@ -163,6 +171,13 @@ public class AuthServiceImpl implements AuthService {
                 jwtService.accessTtlSeconds(),
                 refreshToken,
                 refreshTokenService.refreshTtlSeconds());
+    }
+
+    private void requireActiveLicense(SysTenant tenant) {
+        if (tenant.getLicenseEnd() != null && tenant.getLicenseEnd().isBefore(LocalDate.now())) {
+            throw new BusinessException(AuthErrorCodes.TENANT_LICENSE_EXPIRED,
+                    "Tenant license has expired");
+        }
     }
 
     private boolean isEnabled(SysUser user) {

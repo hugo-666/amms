@@ -130,9 +130,9 @@ describe('mock roles', () => {
       }
     }
     walk(tree)
-    expect(codes).toHaveLength(6)
+    expect(codes).toHaveLength(12)
     expect(codes.every((code) => code.startsWith('platform:'))).toBe(true)
-    expect(await mockListPermissions()).toHaveLength(6)
+    expect(await mockListPermissions()).toHaveLength(12)
     expect(getMockRolePermissionCodes('platform_admin')).toEqual(codes)
   })
 

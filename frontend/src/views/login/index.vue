@@ -331,8 +331,11 @@ const tenantOptions = computed<PublicTenant[]>(() =>
         { code: PLATFORM_TENANT, name: t('login.tenants.platform') },
       ],
 )
-const tenantLabel = (tenant: PublicTenant) =>
-  tenant.code === PLATFORM_TENANT ? t('login.tenants.platform') : tenant.name || tenant.code
+const tenantLabel = (tenant: PublicTenant) => {
+  if (tenant.code === PLATFORM_TENANT) return t('login.tenants.platform')
+  if (prefs.locale === 'en-US') return tenant.nameEn || tenant.name || tenant.code
+  return tenant.name || tenant.nameEn || tenant.code
+}
 
 const form = reactive({
   tenant: DEFAULT_TENANT,

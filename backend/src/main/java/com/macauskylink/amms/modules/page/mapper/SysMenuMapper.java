@@ -34,6 +34,23 @@ public interface SysMenuMapper extends BaseMapper<SysMenu> {
             + " ORDER BY id</script>")
     List<SysMenu> selectByPermissionCodes(@Param("tenantId") Long tenantId, @Param("codes") java.util.Collection<String> codes);
 
+    /** 模块授权仍有效的模块生成菜单 ID；过滤下推到 SQL，过期模块菜单不进入导航 */
+    @Select("SELECT m.id FROM sys_menu m JOIN biz_module b ON b.tenant_id = m.tenant_id "
+            + "AND b.id = m.source_id AND b.deleted = 0 "
+            + "JOIN tenant_module_subscription s ON s.tenant_id = b.tenant_id AND s.module_id = b.id "
+            + "AND s.status = 'active' AND s.deleted = 0 "
+            + "AND (s.ends_on IS NULL OR s.ends_on >= CURDATE()) "
+            + "WHERE m.tenant_id = #{tenantId} AND m.source = 'module' AND m.path = '' AND m.deleted = 0 "
+            + "UNION "
+            + "SELECT m.id FROM sys_menu m JOIN biz_module_component c ON c.tenant_id = m.tenant_id "
+            + "AND c.id = m.source_id AND c.deleted = 0 "
+            + "JOIN biz_module b ON b.tenant_id = c.tenant_id AND b.id = c.module_id AND b.deleted = 0 "
+            + "JOIN tenant_module_subscription s ON s.tenant_id = b.tenant_id AND s.module_id = b.id "
+            + "AND s.status = 'active' AND s.deleted = 0 "
+            + "AND (s.ends_on IS NULL OR s.ends_on >= CURDATE()) "
+            + "WHERE m.tenant_id = #{tenantId} AND m.source = 'module' AND (m.path IS NULL OR m.path <> '') AND m.deleted = 0")
+    List<Long> selectLicensedModuleMenuIds(@Param("tenantId") Long tenantId);
+
     @Update("UPDATE sys_menu SET deleted = 0, name = #{name}, path = #{path}, permission = #{permission}, "
             + "icon = #{icon}, i18n_key = #{i18nKey}, module = #{module}, keywords = #{keywords}, "
             + "sort = #{sort}, visible = #{visible}, builtin = 0, page_id = #{pageId}, "

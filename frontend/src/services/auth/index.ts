@@ -14,7 +14,7 @@ export const authService = {
       const platform = await import('../platform-admin/mock-platform')
       return (await platform.mockTenants())
         .filter((tenant) => tenant.status === 1)
-        .map((tenant) => ({ code: tenant.code, name: tenant.name }))
+        .map((tenant) => ({ code: tenant.code, name: tenant.name, nameEn: tenant.nameEn ?? null }))
     }
     return authApi.tenants()
   },

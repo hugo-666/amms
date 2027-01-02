@@ -4,22 +4,33 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.macauskylink.amms.modules.auth.AuthErrorCodes;
+import com.macauskylink.amms.modules.market.entity.BizModule;
+import com.macauskylink.amms.modules.market.entity.BizModuleComponent;
+import com.macauskylink.amms.modules.market.entity.TenantModuleSubscription;
+import com.macauskylink.amms.modules.market.mapper.BizModuleComponentMapper;
+import com.macauskylink.amms.modules.market.mapper.BizModuleMapper;
+import com.macauskylink.amms.modules.market.mapper.TenantModuleSubscriptionMapper;
 import com.macauskylink.amms.modules.page.entity.SysMenu;
 import com.macauskylink.amms.modules.page.entity.SysPage;
 import com.macauskylink.amms.modules.page.mapper.SysMenuMapper;
 import com.macauskylink.amms.modules.page.mapper.SysPageMapper;
+import com.macauskylink.amms.modules.sys.entity.SysCompany;
 import com.macauskylink.amms.modules.sys.entity.SysRole;
 import com.macauskylink.amms.modules.sys.entity.SysUser;
+import com.macauskylink.amms.modules.sys.mapper.SysCompanyMapper;
 import com.macauskylink.amms.modules.sys.mapper.SysRoleMapper;
 import com.macauskylink.amms.modules.sys.mapper.SysTenantMapper;
 import com.macauskylink.amms.modules.sys.mapper.SysUserMapper;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -52,6 +63,14 @@ class PlatformConsoleIntegrationTest {
     private SysMenuMapper menuMapper;
     @Autowired
     private SysPageMapper pageMapper;
+    @Autowired
+    private SysCompanyMapper companyMapper;
+    @Autowired
+    private BizModuleMapper bizModuleMapper;
+    @Autowired
+    private BizModuleComponentMapper componentMapper;
+    @Autowired
+    private TenantModuleSubscriptionMapper subscriptionMapper;
 
     @Test
     void platformAndTenantPlanesAreIsolated() throws Exception {
@@ -150,7 +169,107 @@ class PlatformConsoleIntegrationTest {
         }
     }
 
+    @Test
+    void tenantLicenseModuleLicenseAndCompanyTreeAreManagedAndEnforced() throws Exception {
+        String platformToken = token("platform", "platform123", "platform");
+        String code = "lic-" + UUID.randomUUID().toString().replace("-", "").substring(0, 8);
+        Long tenantId = null;
+        try {
+            JsonNode created = data(mockMvc.perform(post("/api/v1/platform/tenants")
+                            .header("Authorization", "Bearer " + platformToken)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(json(Map.of(
+                                    "code", code, "name", "License Test", "nameEn", "License Test EN",
+                                    "licenseStart", LocalDate.now().toString(),
+                                    "licenseEnd", LocalDate.now().plusYears(1).toString(), "status", 1))))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.nameEn").value("License Test EN"))
+                    .andExpect(jsonPath("$.data.isolation").value("shared_db_tenant_id"))
+                    .andReturn());
+            tenantId = created.path("id").asLong();
+
+            mockMvc.perform(post("/api/v1/platform/provisioning/initialize")
+                            .header("Authorization", "Bearer " + platformToken)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(json(Map.of(
+                                    "tenantId", tenantId, "adminUsername", "tenantadmin",
+                                    "adminPassword", "Init123456", "adminNickname", "Tenant Admin"))))
+                    .andExpect(status().isOk());
+            token("tenantadmin", "Init123456", code);
+
+            JsonNode licenses = data(mockMvc.perform(get("/api/v1/platform/tenants/{id}/licenses", tenantId)
+                            .header("Authorization", "Bearer " + platformToken))
+                    .andExpect(status().isOk())
+                    .andReturn());
+            assertThat(licenses.isArray()).isTrue();
+            assertThat(licenses.size()).isGreaterThan(0);
+            long moduleId = licenses.get(0).path("moduleId").asLong();
+
+            mockMvc.perform(put("/api/v1/platform/tenants/{id}/licenses/{moduleId}", tenantId, moduleId)
+                            .header("Authorization", "Bearer " + platformToken)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(json(Map.of("startsOn", LocalDate.now().toString(),
+                                    "endsOn", LocalDate.now().plusDays(15).toString(), "active", true))))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.licenseStatus").value("expiring"));
+
+            mockMvc.perform(put("/api/v1/platform/tenants/{id}/licenses/{moduleId}", tenantId, moduleId)
+                            .header("Authorization", "Bearer " + platformToken)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(json(Map.of("startsOn", LocalDate.now().minusMonths(1).toString(),
+                                    "endsOn", LocalDate.now().minusDays(1).toString(), "active", true))))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.licenseStatus").value("expired"));
+
+            JsonNode seededCompanies = data(mockMvc.perform(
+                            get("/api/v1/platform/tenants/{id}/companies", tenantId)
+                                    .header("Authorization", "Bearer " + platformToken))
+                    .andExpect(status().isOk())
+                    .andReturn());
+            assertThat(seededCompanies.size()).isEqualTo(1);
+            long hqId = seededCompanies.get(0).path("id").asLong();
+            mockMvc.perform(post("/api/v1/platform/tenants/{id}/companies", tenantId)
+                            .header("Authorization", "Bearer " + platformToken)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(json(Map.of("parentId", hqId, "code", "sub-" + code,
+                                    "name", "分公司", "nameEn", "Branch", "companyType", "subsidiary"))))
+                    .andExpect(status().isOk());
+            mockMvc.perform(get("/api/v1/platform/tenants/{id}/companies", tenantId)
+                            .header("Authorization", "Bearer " + platformToken))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.length()").value(2));
+            mockMvc.perform(delete("/api/v1/platform/companies/{id}", hqId)
+                            .header("Authorization", "Bearer " + platformToken))
+                    .andExpect(status().isConflict());
+
+            mockMvc.perform(put("/api/v1/platform/tenants/{id}", tenantId)
+                            .header("Authorization", "Bearer " + platformToken)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(json(Map.of("name", "License Test", "nameEn", "License Test EN",
+                                    "licenseStart", LocalDate.now().minusYears(1).toString(),
+                                    "licenseEnd", LocalDate.now().minusDays(1).toString(), "status", 1))))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.licenseStatus").value("expired"));
+            mockMvc.perform(post("/api/v1/auth/login")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(json(Map.of("tenant", code, "username", "tenantadmin",
+                                    "password", "Init123456"))))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value(AuthErrorCodes.TENANT_LICENSE_EXPIRED));
+        } finally {
+            if (tenantId != null) cleanup(tenantId);
+        }
+    }
+
     private void cleanup(Long tenantId) {
+        subscriptionMapper.delete(Wrappers.<TenantModuleSubscription>lambdaQuery()
+                .eq(TenantModuleSubscription::getTenantId, tenantId));
+        componentMapper.delete(Wrappers.<BizModuleComponent>lambdaQuery()
+                .eq(BizModuleComponent::getTenantId, tenantId));
+        bizModuleMapper.delete(Wrappers.<BizModule>lambdaQuery()
+                .eq(BizModule::getTenantId, tenantId));
+        companyMapper.delete(Wrappers.<SysCompany>lambdaQuery()
+                .eq(SysCompany::getTenantId, tenantId));
         roleMapper.deleteRoleMenusByTenant(tenantId);
         userMapper.deleteUserRolesByTenant(tenantId);
         userMapper.delete(Wrappers.<SysUser>lambdaQuery().eq(SysUser::getTenantId, tenantId));

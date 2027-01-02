@@ -3,6 +3,7 @@
 export interface PublicTenant {
   code: string
   name: string
+  nameEn?: string | null
 }
 
 export interface LoginPayload {
