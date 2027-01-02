@@ -265,7 +265,14 @@ const onAction = (action: string) => {
   padding: 6px 16px 6px 45px;
   font-size: 12px;
   color: var(--amms-text-secondary);
-  transition: background 0.2s;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+
+  /* Hover feedback: tinted row + primary text so the option is clearly interactive */
+  &:hover {
+    background: color-mix(in srgb, var(--amms-primary) 10%, transparent);
+    color: var(--amms-primary);
+  }
 
   .el-icon {
     font-size: 14px;
@@ -276,6 +283,7 @@ const onAction = (action: string) => {
   &.active {
     color: var(--amms-primary);
     font-weight: 600;
+    background: color-mix(in srgb, var(--amms-primary) 12%, transparent);
   }
 }
 

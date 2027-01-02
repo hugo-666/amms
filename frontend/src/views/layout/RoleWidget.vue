@@ -90,14 +90,24 @@ const selectRole = (code: string) => {
   padding: 9px 14px;
   font-size: 13px;
   text-align: left;
-  color: var(--amms-primary);
-  font-weight: 600;
+  color: var(--amms-text-main);
+  font-weight: 400;
   border: 0;
   background: transparent;
   cursor: pointer;
+  transition: background 0.15s, color 0.15s;
 
   &:hover {
     background: var(--amms-inset);
+    color: var(--amms-primary);
+  }
+
+  /* Selected role: primary colour + tinted row + check mark */
+  &.active {
+    color: var(--amms-primary);
+    font-weight: 600;
+    background: color-mix(in srgb, var(--amms-primary) 10%, transparent);
+    box-shadow: inset 3px 0 0 var(--amms-primary);
   }
 }
 
