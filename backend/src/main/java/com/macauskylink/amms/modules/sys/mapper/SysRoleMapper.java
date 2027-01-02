@@ -19,6 +19,12 @@ public interface SysRoleMapper extends BaseMapper<SysRole> {
             + "WHERE ur.user_id = #{userId} AND r.deleted = 0 ORDER BY r.id")
     List<String> selectCodesByUserId(@Param("userId") Long userId);
 
+    /** 用户已绑定角色的 码 -> 名称 映射（角色码唯一，故可按码组装） */
+    @Select("SELECT r.code AS code, r.name AS name FROM sys_role r "
+            + "JOIN sys_user_role ur ON ur.role_id = r.id "
+            + "WHERE ur.user_id = #{userId} AND r.deleted = 0 ORDER BY r.id")
+    List<java.util.Map<String, Object>> selectCodeNameByUserId(@Param("userId") Long userId);
+
     /** 批量查询多个用户绑定的角色码，行键为 userId / code，按角色 id 排序 */
     @Select("<script>SELECT ur.user_id AS userId, r.code AS code FROM sys_user_role ur "
             + "JOIN sys_role r ON r.id = ur.role_id AND r.deleted = 0 "

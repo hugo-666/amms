@@ -44,17 +44,21 @@
       </div>
 
       <div v-else-if="item.key === 'role' && !menuCollapsed" class="sidebar-footer">
-        <el-dropdown trigger="click" @command="roleStore.setRole($event as RoleKey)">
+        <el-dropdown trigger="click" @command="roleStore.setRole($event as string)">
           <div class="role-trigger">
             <el-icon class="role-icon"><User /></el-icon>
-            <span class="role-label">{{ t(`common.roles.${roleStore.currentRole}`) }}</span>
+            <span class="role-label">{{ currentRoleLabel }}</span>
             <el-icon class="role-arrow"><ChevronDown /></el-icon>
           </div>
           <template #dropdown>
             <el-dropdown-menu>
-              <el-dropdown-item v-for="role in ROLE_KEYS" :key="role" :command="role">
-                {{ t(`common.roles.${role}`) }}
-                <el-icon v-if="role === roleStore.currentRole" style="margin-left: 8px; color: #409eff"><Check /></el-icon>
+              <el-dropdown-item
+                v-for="role in roleStore.switchableRoles"
+                :key="role.code"
+                :command="role.code"
+              >
+                {{ role.name }}
+                <el-icon v-if="role.code === roleStore.effectiveRole" style="margin-left: 8px; color: #409eff"><Check /></el-icon>
               </el-dropdown-item>
             </el-dropdown-menu>
           </template>
@@ -88,7 +92,7 @@ import {
 } from '@/config/preferences'
 import { usePreferencesStore } from '@/stores/preferences'
 import { useModulesStore } from '@/stores/modules'
-import { useRoleStore, ROLE_KEYS, type RoleKey } from '@/stores/role'
+import { useRoleStore } from '@/stores/role'
 import { MODULE_KEYS } from '@/modules'
 import brandLogo from '@/assets/ac-logo.png'
 
@@ -101,6 +105,10 @@ const { t } = useI18n()
 const prefs = usePreferencesStore().prefs
 const modulesStore = useModulesStore()
 const roleStore = useRoleStore()
+/** Label of the role currently selected in the switcher */
+const currentRoleLabel = computed(
+  () => (roleStore.effectiveRole ? roleStore.roleLabel(roleStore.effectiveRole) : '—')
+)
 
 // The clock appears below the menu only when the timezone placement is "sidebar"
 // and its module is enabled; other placements render the widget in the header or tab bar.

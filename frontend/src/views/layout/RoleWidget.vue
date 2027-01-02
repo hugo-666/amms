@@ -22,16 +22,17 @@
     <div class="role-panel">
       <div class="role-panel-head">{{ t('header.widgets.role') }}</div>
       <button
-        v-for="role in ROLE_KEYS"
-        :key="role"
+        v-for="role in roleStore.switchableRoles"
+        :key="role.code"
         type="button"
         class="role-item"
-        :class="{ active: role === roleStore.currentRole }"
-        @click="selectRole(role)"
+        :class="{ active: role.code === roleStore.effectiveRole }"
+        @click="selectRole(role.code)"
       >
-        <span>{{ t(`common.roles.${role}`) }}</span>
-        <el-icon v-if="role === roleStore.currentRole" class="role-check"><Check /></el-icon>
+        <span>{{ role.name }}</span>
+        <el-icon v-if="role.code === roleStore.effectiveRole" class="role-check"><Check /></el-icon>
       </button>
+      <div v-if="!roleStore.switchableRoles.length" class="role-empty">{{ t('role.noRoles') }}</div>
     </div>
   </el-popover>
 </template>
@@ -40,15 +41,15 @@
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Check, User } from 'lucide-vue-next'
-import { ROLE_KEYS, useRoleStore, type RoleKey } from '@/stores/role'
+import { useRoleStore } from '@/stores/role'
 
 const { t } = useI18n()
 const roleStore = useRoleStore()
 const visible = ref(false)
 
-const selectRole = (role: RoleKey) => {
+const selectRole = (code: string) => {
   visible.value = false
-  roleStore.setRole(role)
+  roleStore.setRole(code)
 }
 </script>
 

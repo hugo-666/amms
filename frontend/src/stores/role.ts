@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { rolesService } from '@/services/roles'
 import { PERMISSIONS } from '@/config/permissions'
@@ -9,21 +9,11 @@ import { usePermissionStore } from '@/stores/permission'
 import { useUserStore } from '@/stores/user'
 import type { PermissionItem, PermissionTreeNode, RoleCreatePayload, RoleItem, RoleUpdatePayload } from '@/types/role'
 
-/**
- * Roles offered by the header/sidebar switcher. The switcher is a client-side
- * view preference (which role's workspace is shown), independent of the roles
- * the signed-in account actually holds.
- */
-export const ROLE_KEYS = ['admin', 'engineer', 'planner', 'observer'] as const
-export type RoleKey = (typeof ROLE_KEYS)[number]
-
 const translate = i18n.global.t as unknown as (key: string) => string
 const hasMessage = i18n.global.te as unknown as (key: string) => boolean
 
-const readRole = (): RoleKey => {
-  const saved = userSettings.get(SETTING_KEYS.role)
-  return ROLE_KEYS.includes(saved as RoleKey) ? (saved as RoleKey) : ROLE_KEYS[0]
-}
+/** Role code selected in the switcher; persisted per user scope */
+const readRole = (): string => userSettings.get(SETTING_KEYS.role) ?? ''
 
 /**
  * Role store: role management CRUD (list + permission catalog + create/update/delete)
@@ -38,7 +28,7 @@ export const useRoleStore = defineStore('role', () => {
   const loading = ref(false)
   const saving = ref(false)
   /** Role currently selected in the switcher (persisted per user scope) */
-  const currentRole = ref<RoleKey>(readRole())
+  const currentRole = ref<string>(readRole())
   const permissionStore = usePermissionStore()
   const userStore = useUserStore()
 
@@ -48,25 +38,65 @@ export const useRoleStore = defineStore('role', () => {
   /** Role codes granted to the signed-in user */
   const currentRoles = computed(() => userStore.currentUser?.roles ?? [])
 
-  /** Localized label for a role code; falls back to the loaded role name, then the raw code */
+  /**
+   * Roles offered by the switcher: the roles actually granted to the signed-in
+   * account, labelled with the real role name from the backend.
+   */
+  const switchableRoles = computed<RoleItem[]>(() => {
+    const names = userStore.currentUser?.roleNames ?? {}
+    return currentRoles.value.map((code) => ({
+      id: 0,
+      code,
+      name: names[code] ?? roles.value.find((role) => role.code === code)?.name ?? code,
+      builtin: false,
+      userCount: 0,
+      permissionCodes: [],
+    }))
+  })
+
+  /**
+   * Effective selection: the persisted role while it is still granted, otherwise
+   * the first granted role (so the switcher always shows a valid role).
+   */
+  const effectiveRole = computed<string>(
+    () =>
+      (currentRole.value && switchableRoles.value.some((role) => role.code === currentRole.value)
+        ? currentRole.value
+        : switchableRoles.value[0]?.code ?? ''),
+  )
+
+  /** Label for a role code: backend name first, then i18n, then the raw code */
   function roleLabel(code: string): string {
+    const backendName = userStore.currentUser?.roleNames?.[code]
+    if (backendName) return backendName
     const key = `common.roles.${code}`
     if (hasMessage(key)) return translate(key)
     return roles.value.find((role) => role.code === code)?.name ?? code
   }
 
   /** Select a role in the switcher (client-side preference, persisted per user scope) */
-  function setRole(role: RoleKey): void {
+  function setRole(role: string): void {
     if (role === currentRole.value) return
     currentRole.value = role
     userSettings.set(SETTING_KEYS.role, role)
-    ElMessage.success(translate('message.roleSwitched', { role: translate(`common.roles.${role}`) }))
+    ElMessage.success(translate('message.roleSwitched', { role: roleLabel(role) }))
   }
 
   /** Re-read the persisted role (account scope switch) */
   function reload(): void {
     currentRole.value = readRole()
   }
+
+  /** Drop a persisted role that is no longer granted (role revoked from the account) */
+  function clearIfNotGranted(): void {
+    if (!currentRole.value) return
+    if (switchableRoles.value.some((role) => role.code === currentRole.value)) return
+    currentRole.value = ''
+    userSettings.remove(SETTING_KEYS.role)
+  }
+
+  // A revoked role must not linger in the switcher.
+  watch(switchableRoles, () => clearIfNotGranted(), { deep: true })
 
   async function fetchRoles(): Promise<RoleItem[]> {
     roles.value = await rolesService.list()
@@ -144,9 +174,12 @@ export const useRoleStore = defineStore('role', () => {
     canDelete,
     currentRole,
     currentRoles,
+    effectiveRole,
+    switchableRoles,
     roleLabel,
     setRole,
     reload,
+    clearIfNotGranted,
     fetchRoles,
     fetchPermissions,
     loadAll,

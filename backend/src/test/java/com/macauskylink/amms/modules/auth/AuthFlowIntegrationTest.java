@@ -150,6 +150,8 @@ class AuthFlowIntegrationTest {
         mockMvc.perform(get("/api/v1/auth/me").header("Authorization", "Bearer " + engineerToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.roles[0]").value("engineer"))
+                .andExpect(jsonPath("$.data.roleNames.engineer").exists())
+                .andExpect(jsonPath("$.data.roleNames.engineer").isNotEmpty())
                 .andExpect(jsonPath("$.data.permissions", hasSize(2)))
                 .andExpect(jsonPath("$.data.permissions", hasItem("system:user:list")))
                 .andExpect(jsonPath("$.data.permissions", hasItem("system:role:list")));
@@ -161,6 +163,8 @@ class AuthFlowIntegrationTest {
         mockMvc.perform(get("/api/v1/auth/me").header("Authorization", "Bearer " + observerToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.roles[0]").value("observer"))
+                .andExpect(jsonPath("$.data.roleNames.observer").exists())
+                .andExpect(jsonPath("$.data.roleNames.observer").isNotEmpty())
                 .andExpect(jsonPath("$.data.permissions", hasSize(0)));
     }
 

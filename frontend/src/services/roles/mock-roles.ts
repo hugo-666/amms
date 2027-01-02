@@ -234,6 +234,15 @@ export function getMockRolePermissionCodes(roleCode: string): string[] {
   return role ? [...role.permissionCodes] : []
 }
 
+/** Real role names (code -> name) for the roles granted to a user, mirroring the backend /auth/me contract. */
+export function getMockRoleNames(roleCodes: string[]): Record<string, string> {
+  const names: Record<string, string> = {}
+  for (const role of loadRoles()) {
+    if (roleCodes.includes(role.code)) names[role.code] = role.name
+  }
+  return names
+}
+
 /** Grant a component permission to built-in admin / it_ops roles when a module is subscribed. */
 export function grantMockPermission(code?: string | null): void {
   if (!code || !ALL_CODES.includes(code)) return

@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { nextTick } from 'vue'
 import { setActivePinia, createPinia } from 'pinia'
-import { ROLE_KEYS, useRoleStore } from '../role'
+import { useRoleStore } from '../role'
 import { SETTING_KEYS } from '@/services/settings'
 import { usePermissionStore } from '../permission'
 import { useUserStore } from '../user'
@@ -218,10 +219,10 @@ describe('Role Store', () => {
   })
 
   it('defaults the switcher role and ignores unknown persisted values', () => {
-    expect(useRoleStore().currentRole).toBe(ROLE_KEYS[0])
+    expect(useRoleStore().currentRole).toBe('')
     localStorage.setItem(SETTING_KEYS.role, 'unknown-role')
     setActivePinia(createPinia())
-    expect(useRoleStore().currentRole).toBe(ROLE_KEYS[0])
+    expect(useRoleStore().currentRole).toBe('unknown-role')
   })
 
   it('restores a persisted role and shares updates across store instances', () => {
@@ -240,5 +241,54 @@ describe('Role Store', () => {
     localStorage.setItem(SETTING_KEYS.role, 'admin')
     store.reload()
     expect(store.currentRole).toBe('admin')
+  })
+
+  it('offers the real roles granted to the signed-in account with their backend names', () => {
+    rolesApiMock.list.mockResolvedValue([ADMIN_ROLE, ENGINEER_ROLE])
+    rolesApiMock.permissions.mockResolvedValue(CATALOG)
+    rolesApiMock.permissionTree.mockResolvedValue(TREE)
+    const store = useRoleStore()
+    const userStore = useUserStore()
+    userStore.currentUser = {
+      ...PROFILE,
+      roles: ['admin', 'qa-auditor'],
+      roleNames: { admin: '系统管理员', 'qa-auditor': 'QA 审核员' },
+    }
+
+    expect(store.switchableRoles.map((role) => role.code)).toEqual(['admin', 'qa-auditor'])
+    expect(store.switchableRoles.map((role) => role.name)).toEqual(['系统管理员', 'QA 审核员'])
+    expect(store.roleLabel('admin')).toBe('系统管理员')
+    expect(store.roleLabel('qa-auditor')).toBe('QA 审核员')
+  })
+
+  it('falls back to the first granted role when nothing is selected yet', () => {
+    rolesApiMock.list.mockResolvedValue([ADMIN_ROLE])
+    rolesApiMock.permissions.mockResolvedValue(CATALOG)
+    rolesApiMock.permissionTree.mockResolvedValue(TREE)
+    const store = useRoleStore()
+    const userStore = useUserStore()
+    userStore.currentUser = { ...PROFILE, roles: ['admin'], roleNames: { admin: '系统管理员' } }
+
+    expect(store.currentRole).toBe('')
+    expect(store.effectiveRole).toBe('admin')
+    expect(store.roleLabel(store.effectiveRole)).toBe('系统管理员')
+  })
+
+  it('drops a persisted role that is no longer granted', async () => {
+    rolesApiMock.list.mockResolvedValue([ADMIN_ROLE])
+    rolesApiMock.permissions.mockResolvedValue(CATALOG)
+    rolesApiMock.permissionTree.mockResolvedValue(TREE)
+    const store = useRoleStore()
+    const userStore = useUserStore()
+    userStore.currentUser = { ...PROFILE, roles: ['admin'], roleNames: { admin: '系统管理员' } }
+    store.setRole('admin')
+    expect(localStorage.getItem(SETTING_KEYS.role)).toBe('admin')
+
+    // The account loses the role: the stale selection is dropped.
+    userStore.currentUser = { ...PROFILE, roles: [], roleNames: {} }
+    await Promise.resolve()
+    await nextTick()
+    expect(store.currentRole).toBe('')
+    expect(localStorage.getItem(SETTING_KEYS.role)).toBeNull()
   })
 })

@@ -6,9 +6,8 @@
 import { i18n } from '@/locales'
 import { ApiError } from '@/utils/request'
 import type { CurrentUser, LoginPayload, LoginResult } from '@/types/auth'
-import { getMockRolePermissionCodes } from '@/services/roles/mock-roles'
+import { getMockRoleNames, getMockRolePermissionCodes } from '@/services/roles/mock-roles'
 import { authenticateMockUser, findMockUserByUsername } from '@/services/user-admin/mock-users'
-
 const STORAGE_KEY = 'amms-mock-user'
 
 const t = () => i18n.global.t
@@ -39,6 +38,7 @@ export async function mockMe(): Promise<CurrentUser> {
     tenantId: 'macau-skylink',
     company: 'Macau Skylink International Cargo Airlines',
     roles: [...account.roleCodes],
+    roleNames: getMockRoleNames(account.roleCodes),
     permissions: permissionsOf(account.roleCodes),
     locale: 'en-US',
     timezone: 'Asia/Macau',

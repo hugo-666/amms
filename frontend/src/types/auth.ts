@@ -17,7 +17,10 @@ export interface CurrentUser {
   nickname: string
   tenantId: string
   company: string
+  /** Role codes granted to the signed-in account */
   roles: string[]
+  /** Role code -> role name, so the role switcher shows the real role names */
+  roleNames?: Record<string, string>
   permissions: string[]
   locale: string
   timezone: string

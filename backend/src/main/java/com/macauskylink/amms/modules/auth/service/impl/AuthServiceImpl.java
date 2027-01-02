@@ -15,7 +15,9 @@ import com.macauskylink.amms.modules.sys.mapper.SysTenantMapper;
 import com.macauskylink.amms.modules.sys.mapper.SysUserMapper;
 import com.macauskylink.amms.security.AuthPrincipal;
 import com.macauskylink.amms.security.JwtService;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -115,6 +117,14 @@ public class AuthServiceImpl implements AuthService {
             throw BusinessException.unauthorized(AuthErrorCodes.TENANT_UNAVAILABLE, "Tenant is unavailable");
         }
         List<String> roles = roleMapper.selectCodesByUserId(user.getId());
+        Map<String, String> roleNames = new LinkedHashMap<>();
+        for (Map<String, Object> row : roleMapper.selectCodeNameByUserId(user.getId())) {
+            Object code = row.get("code");
+            Object name = row.get("name");
+            if (code != null && name != null) {
+                roleNames.put(String.valueOf(code), String.valueOf(name));
+            }
+        }
         List<String> permissions = roleMapper.selectPermissionCodesByUserId(user.getId());
         String nickname = user.getNickname() == null || user.getNickname().isBlank()
                 ? user.getUsername()
@@ -126,6 +136,7 @@ public class AuthServiceImpl implements AuthService {
                 tenant.getCode(),
                 user.getCompany() == null ? "" : user.getCompany(),
                 roles,
+                roleNames,
                 permissions,
                 user.getLocale() == null || user.getLocale().isBlank() ? DEFAULT_LOCALE : user.getLocale(),
                 user.getTimezone() == null || user.getTimezone().isBlank() ? DEFAULT_TIMEZONE : user.getTimezone());

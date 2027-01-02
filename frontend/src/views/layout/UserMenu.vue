@@ -35,14 +35,14 @@
             </div>
             <div v-if="roleExpanded" class="user-menu-role-options">
               <div
-                v-for="role in ROLE_KEYS"
-                :key="role"
+                v-for="role in roleStore.switchableRoles"
+                :key="role.code"
                 class="user-menu-role-option"
-                :class="{ active: role === roleStore.currentRole }"
-                @click="selectRole(role)"
+                :class="{ active: role.code === roleStore.effectiveRole }"
+                @click="selectRole(role.code)"
               >
-                <span>{{ t(`common.roles.${role}`) }}</span>
-                <el-icon v-if="role === roleStore.currentRole"><Check /></el-icon>
+                <span>{{ role.name }}</span>
+                <el-icon v-if="role.code === roleStore.effectiveRole"><Check /></el-icon>
               </div>
             </div>
           </div>
@@ -75,7 +75,7 @@ import { ElMessage } from 'element-plus'
 import { Check, ChevronRight, CircleQuestionMark, LogOut, User, UserCog } from 'lucide-vue-next'
 import { usePreferencesStore } from '@/stores/preferences'
 import { useModulesStore } from '@/stores/modules'
-import { ROLE_KEYS, useRoleStore, type RoleKey } from '@/stores/role'
+import { useRoleStore } from '@/stores/role'
 import { MODULE_KEYS } from '@/modules'
 import { sortByWidgetOrder } from '@/config/preferences'
 
@@ -87,9 +87,9 @@ const modulesStore = useModulesStore()
 const roleStore = useRoleStore()
 const roleExpanded = ref(false)
 
-const selectRole = (role: RoleKey) => {
+const selectRole = (code: string) => {
   roleExpanded.value = false
-  roleStore.setRole(role)
+  roleStore.setRole(code)
 }
 
 const showPreferences = computed(
