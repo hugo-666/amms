@@ -1,5 +1,10 @@
 /** Auth / current-user DTOs matching the backend contract (`/api/v1/auth/**`). */
 
+export interface PublicTenant {
+  code: string
+  name: string
+}
+
 export interface LoginPayload {
   tenant: string
   username: string

@@ -101,6 +101,11 @@ class PlatformConsoleIntegrationTest {
                     .andReturn());
             tenantId = created.path("id").asLong();
 
+            JsonNode publicTenants = data(mockMvc.perform(get("/api/v1/auth/tenants"))
+                    .andExpect(status().isOk())
+                    .andReturn());
+            assertThat(publicTenants.toString()).contains(code, "Test Tenant");
+
             JsonNode status = data(mockMvc.perform(get("/api/v1/platform/provisioning/status")
                             .param("tenantId", String.valueOf(tenantId))
                             .header("Authorization", "Bearer " + platformToken))

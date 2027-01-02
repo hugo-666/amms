@@ -162,10 +162,10 @@
               :suffix-icon="ChevronDown"
             >
               <el-option
-                v-for="tenant in LOGIN_TENANTS"
-                :key="tenant.value"
-                :label="t(tenant.name)"
-                :value="tenant.value"
+                v-for="tenant in tenantOptions"
+                :key="tenant.code"
+                :label="tenantLabel(tenant)"
+                :value="tenant.code"
               />
             </el-select>
           </el-form-item>
@@ -260,6 +260,8 @@ import {
 } from 'lucide-vue-next'
 import { useUserStore } from '@/stores/user'
 import { usePreferencesStore } from '@/stores/preferences'
+import { authService } from '@/services/auth'
+import type { PublicTenant } from '@/types/auth'
 import { SUPPORTED_LOCALES, type LocaleKey } from '@/locales'
 import { isSafeRedirect } from '@/utils/redirect'
 import { shadeHex, type LoginLayout } from '@/config/preferences'
@@ -267,10 +269,8 @@ import loginIllustration from '@/assets/login-illustration.webp'
 import brandLogo from '@/assets/ac-logo.png'
 
 const LOGIN_SWATCHES = ['#3b82f6', '#7c3aed', '#ec4899', '#f59e0b', '#6366f1', '#10b981', '#374151']
-const LOGIN_TENANTS = [
-  { value: 'macau-skylink', name: 'login.tenants.macauSkylink' },
-  { value: 'platform', name: 'login.tenants.platform' },
-]
+const DEFAULT_TENANT = 'macau-skylink'
+const PLATFORM_TENANT = 'platform'
 const LAYOUT_OPTIONS: { value: LoginLayout; label: string }[] = [
   { value: 'left', label: 'login.layoutLeft' },
   { value: 'center', label: 'login.layoutCenter' },
@@ -322,12 +322,36 @@ const showPlaceholder = (key: string) => {
   ElMessage.info(t('app.placeholderAction', { action: t(key) }))
 }
 
+const tenants = ref<PublicTenant[]>([])
+const tenantOptions = computed<PublicTenant[]>(() =>
+  tenants.value.length
+    ? tenants.value
+    : [
+        { code: DEFAULT_TENANT, name: t('login.tenants.macauSkylink') },
+        { code: PLATFORM_TENANT, name: t('login.tenants.platform') },
+      ],
+)
+const tenantLabel = (tenant: PublicTenant) =>
+  tenant.code === PLATFORM_TENANT ? t('login.tenants.platform') : tenant.name || tenant.code
+
 const form = reactive({
-  tenant: LOGIN_TENANTS[0].value,
+  tenant: DEFAULT_TENANT,
   username: '',
   password: '',
   remember: true,
 })
+
+const loadTenants = async () => {
+  try {
+    tenants.value = await authService.tenants()
+    const codes = tenants.value.map((tenant) => tenant.code)
+    if (codes.length && !codes.includes(form.tenant)) {
+      form.tenant = codes.find((code) => code !== PLATFORM_TENANT) ?? codes[0]
+    }
+  } catch {
+    // Keep the built-in fallback so sign-in remains usable when the catalog is unavailable.
+  }
+}
 
 const loading = ref(false)
 const showPwd = ref(false)
@@ -394,6 +418,7 @@ const updateTrackWidth = () => {
 onMounted(() => {
   updateTrackWidth()
   window.addEventListener('resize', updateTrackWidth)
+  void loadTenants()
 })
 
 onUnmounted(() => {

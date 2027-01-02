@@ -1,7 +1,8 @@
 import { http } from '@/utils/request'
-import type { CurrentUser, LoginPayload, LoginResult } from '@/types/auth'
+import type { CurrentUser, LoginPayload, LoginResult, PublicTenant } from '@/types/auth'
 
 export const authApi = {
+  tenants: () => http.get<PublicTenant[]>('/auth/tenants', { skipAuth: true }),
   login: (payload: LoginPayload) => http.post<LoginResult>('/auth/login', payload, { skipAuth: true }),
   refresh: () =>
     http.post<LoginResult>('/auth/refresh', undefined, {

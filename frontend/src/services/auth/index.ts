@@ -2,13 +2,22 @@
 // Default: real API (src/api/auth.ts). In local development VITE_AUTH_MODE=mock
 // swaps in a lazily loaded placeholder so the UI works without a backend.
 import { authApi } from '@/api'
-import type { CurrentUser, LoginPayload, LoginResult } from '@/types/auth'
+import type { CurrentUser, LoginPayload, LoginResult, PublicTenant } from '@/types/auth'
 
 const useMockAuth = import.meta.env.DEV && import.meta.env.VITE_AUTH_MODE === 'mock'
 
 const mock = () => import('./mock-auth')
 
 export const authService = {
+  async tenants(): Promise<PublicTenant[]> {
+    if (useMockAuth) {
+      const platform = await import('../platform-admin/mock-platform')
+      return (await platform.mockTenants())
+        .filter((tenant) => tenant.status === 1)
+        .map((tenant) => ({ code: tenant.code, name: tenant.name }))
+    }
+    return authApi.tenants()
+  },
   async login(payload: LoginPayload): Promise<LoginResult> {
     if (useMockAuth) return (await mock()).mockLogin(payload)
     return authApi.login(payload)

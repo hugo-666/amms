@@ -4,6 +4,7 @@ import com.macauskylink.amms.common.api.ApiResponse;
 import com.macauskylink.amms.modules.auth.dto.request.LoginRequest;
 import com.macauskylink.amms.modules.auth.dto.response.CurrentUserResponse;
 import com.macauskylink.amms.modules.auth.dto.response.LoginResponse;
+import com.macauskylink.amms.modules.auth.dto.response.PublicTenantResponse;
 import com.macauskylink.amms.modules.auth.service.AuthService;
 import com.macauskylink.amms.modules.auth.service.AuthTokens;
 import com.macauskylink.amms.security.AuthCookies;
@@ -12,6 +13,7 @@ import com.macauskylink.amms.security.SecurityProperties;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import java.time.Duration;
+import java.util.List;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.CookieValue;
@@ -35,6 +37,11 @@ public class AuthController {
     public AuthController(AuthService authService, SecurityProperties securityProperties) {
         this.authService = authService;
         this.securityProperties = securityProperties;
+    }
+
+    @GetMapping("/tenants")
+    public ApiResponse<List<PublicTenantResponse>> tenants() {
+        return ApiResponse.ok(authService.listPublicTenants());
     }
 
     @PostMapping("/login")

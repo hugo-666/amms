@@ -5,6 +5,7 @@ import com.macauskylink.amms.common.exception.BusinessException;
 import com.macauskylink.amms.modules.auth.AuthErrorCodes;
 import com.macauskylink.amms.modules.auth.dto.request.LoginRequest;
 import com.macauskylink.amms.modules.auth.dto.response.CurrentUserResponse;
+import com.macauskylink.amms.modules.auth.dto.response.PublicTenantResponse;
 import com.macauskylink.amms.modules.auth.service.AuthService;
 import com.macauskylink.amms.modules.auth.service.AuthTokens;
 import com.macauskylink.amms.modules.auth.service.RefreshTokenService;
@@ -52,6 +53,16 @@ public class AuthServiceImpl implements AuthService {
         this.passwordEncoder = passwordEncoder;
         this.refreshTokenService = refreshTokenService;
         this.jwtService = jwtService;
+    }
+
+    @Override
+    public List<PublicTenantResponse> listPublicTenants() {
+        return tenantMapper.selectList(Wrappers.<SysTenant>lambdaQuery()
+                        .eq(SysTenant::getStatus, STATUS_ENABLED)
+                        .orderByAsc(SysTenant::getId))
+                .stream()
+                .map(tenant -> new PublicTenantResponse(tenant.getCode(), tenant.getName()))
+                .toList();
     }
 
     @Override

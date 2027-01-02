@@ -51,6 +51,20 @@ class AuthFlowIntegrationTest {
     }
 
     @Test
+    void publicTenantCatalogIsAvailableWithoutLogin() throws Exception {
+        MvcResult result = mockMvc.perform(get("/api/v1/auth/tenants"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(0))
+                .andExpect(jsonPath("$.data[?(@.code == 'macau-skylink')]").exists())
+                .andExpect(jsonPath("$.data[?(@.code == 'platform')]").exists())
+                .andReturn();
+        JsonNode data = readJson(result).path("data");
+        assertThat(data.isArray()).isTrue();
+        data.forEach(tenant -> assertThat(tenant.fieldNames()).toIterable()
+                .containsExactlyInAnyOrder("code", "name"));
+    }
+
+    @Test
     void loginRefreshMeLogoutFlow() throws Exception {
         MvcResult loginResult = login("macau-skylink", "admin", "123456");
         assertThat(loginResult.getResponse().getStatus()).isEqualTo(200);
