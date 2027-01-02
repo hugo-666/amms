@@ -44,10 +44,21 @@
       </div>
 
       <div v-else-if="item.key === 'role' && !menuCollapsed" class="sidebar-footer">
-        <div class="role-trigger" :title="currentRoleLabel">
-          <el-icon class="role-icon"><User /></el-icon>
-          <span class="role-label">{{ currentRoleLabel }}</span>
-        </div>
+        <el-dropdown trigger="click" @command="roleStore.setRole($event as RoleKey)">
+          <div class="role-trigger">
+            <el-icon class="role-icon"><User /></el-icon>
+            <span class="role-label">{{ t(`common.roles.${roleStore.currentRole}`) }}</span>
+            <el-icon class="role-arrow"><ChevronDown /></el-icon>
+          </div>
+          <template #dropdown>
+            <el-dropdown-menu>
+              <el-dropdown-item v-for="role in ROLE_KEYS" :key="role" :command="role">
+                {{ t(`common.roles.${role}`) }}
+                <el-icon v-if="role === roleStore.currentRole" style="margin-left: 8px; color: #409eff"><Check /></el-icon>
+              </el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
       </div>
     </template>
 
@@ -77,7 +88,7 @@ import {
 } from '@/config/preferences'
 import { usePreferencesStore } from '@/stores/preferences'
 import { useModulesStore } from '@/stores/modules'
-import { useRoleStore } from '@/stores/role'
+import { useRoleStore, ROLE_KEYS, type RoleKey } from '@/stores/role'
 import { MODULE_KEYS } from '@/modules'
 import brandLogo from '@/assets/ac-logo.png'
 
@@ -90,9 +101,6 @@ const { t } = useI18n()
 const prefs = usePreferencesStore().prefs
 const modulesStore = useModulesStore()
 const roleStore = useRoleStore()
-const currentRoleLabel = computed(
-  () => roleStore.currentRoles.map((code) => roleStore.roleLabel(code)).join(' / ') || '—'
-)
 
 // The clock appears below the menu only when the timezone placement is "sidebar"
 // and its module is enabled; other placements render the widget in the header or tab bar.
@@ -315,7 +323,9 @@ onUnmounted(() => {
     height: 100%;
     padding: 0 16px;
     border-radius: 0;
-    cursor: default;
+    cursor: pointer;
+    transition: background 0.2s;
+    outline: none;
     min-width: 0;
   }
 
@@ -333,6 +343,12 @@ onUnmounted(() => {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .role-arrow {
+    font-size: 12px;
+    color: var(--amms-menu-text);
+    flex-shrink: 0;
   }
 }
 

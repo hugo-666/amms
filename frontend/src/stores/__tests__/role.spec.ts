@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { setActivePinia, createPinia } from 'pinia'
-import { useRoleStore } from '../role'
+import { ROLE_KEYS, useRoleStore } from '../role'
+import { SETTING_KEYS } from '@/services/settings'
 import { usePermissionStore } from '../permission'
 import { useUserStore } from '../user'
 import type { CurrentUser } from '@/types/auth'
@@ -77,6 +78,7 @@ const TREE = [
 describe('Role Store', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
+    localStorage.clear()
     vi.clearAllMocks()
   })
 
@@ -213,5 +215,30 @@ describe('Role Store', () => {
     expect(store.permissionTree).toEqual([])
     expect(store.loading).toBe(false)
     expect(store.saving).toBe(false)
+  })
+
+  it('defaults the switcher role and ignores unknown persisted values', () => {
+    expect(useRoleStore().currentRole).toBe(ROLE_KEYS[0])
+    localStorage.setItem(SETTING_KEYS.role, 'unknown-role')
+    setActivePinia(createPinia())
+    expect(useRoleStore().currentRole).toBe(ROLE_KEYS[0])
+  })
+
+  it('restores a persisted role and shares updates across store instances', () => {
+    localStorage.setItem(SETTING_KEYS.role, 'planner')
+    const first = useRoleStore()
+    const second = useRoleStore()
+    expect(first.currentRole).toBe('planner')
+    first.setRole('engineer')
+    expect(second.currentRole).toBe('engineer')
+    expect(localStorage.getItem(SETTING_KEYS.role)).toBe('engineer')
+  })
+
+  it('reloads the switcher role after an account scope switch', () => {
+    const store = useRoleStore()
+    store.setRole('observer')
+    localStorage.setItem(SETTING_KEYS.role, 'admin')
+    store.reload()
+    expect(store.currentRole).toBe('admin')
   })
 })

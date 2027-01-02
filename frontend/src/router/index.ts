@@ -109,12 +109,14 @@ router.beforeEach(async (to) => {
   if (getSettingsScope() !== targetScope) {
     setSettingsScope(targetScope)
     prefsStore.reload()
+    useRoleStore().reload()
     useRoleStore().reset()
     useMenuStore().reset()
     void modulesStore.refreshPolicy(targetScope)
     if (getSettingsRepository().hydrate) {
       void userSettings.hydrate().then(() => {
         usePreferencesStore().reload()
+        useRoleStore().reload()
       })
     }
   }

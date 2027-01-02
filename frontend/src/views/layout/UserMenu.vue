@@ -26,18 +26,23 @@
           </div>
 
           <div v-else-if="item === 'role'" class="user-menu-role">
-            <div class="user-menu-item user-menu-role-head">
+            <div class="user-menu-item user-menu-role-head" @click="roleExpanded = !roleExpanded">
               <el-icon><User /></el-icon>
               <span class="user-menu-role-label">{{ t('header.widgets.role') }}</span>
+              <el-icon class="user-menu-chevron" :class="{ expanded: roleExpanded }">
+                <ChevronRight />
+              </el-icon>
             </div>
-            <div v-if="roleStore.currentRoles.length" class="user-menu-role-options">
+            <div v-if="roleExpanded" class="user-menu-role-options">
               <div
-                v-for="role in roleStore.currentRoles"
+                v-for="role in ROLE_KEYS"
                 :key="role"
-                class="user-menu-role-option active"
+                class="user-menu-role-option"
+                :class="{ active: role === roleStore.currentRole }"
+                @click="selectRole(role)"
               >
-                <span>{{ roleStore.roleLabel(role) }}</span>
-                <el-icon><Check /></el-icon>
+                <span>{{ t(`common.roles.${role}`) }}</span>
+                <el-icon v-if="role === roleStore.currentRole"><Check /></el-icon>
               </div>
             </div>
           </div>
@@ -64,13 +69,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
-import { Check, CircleQuestionMark, LogOut, User, UserCog } from 'lucide-vue-next'
+import { Check, ChevronRight, CircleQuestionMark, LogOut, User, UserCog } from 'lucide-vue-next'
 import { usePreferencesStore } from '@/stores/preferences'
 import { useModulesStore } from '@/stores/modules'
-import { useRoleStore } from '@/stores/role'
+import { ROLE_KEYS, useRoleStore, type RoleKey } from '@/stores/role'
 import { MODULE_KEYS } from '@/modules'
 import { sortByWidgetOrder } from '@/config/preferences'
 
@@ -80,6 +85,12 @@ const { t } = useI18n()
 const prefs = usePreferencesStore().prefs
 const modulesStore = useModulesStore()
 const roleStore = useRoleStore()
+const roleExpanded = ref(false)
+
+const selectRole = (role: RoleKey) => {
+  roleExpanded.value = false
+  roleStore.setRole(role)
+}
 
 const showPreferences = computed(
   () =>
@@ -219,14 +230,23 @@ const onAction = (action: string) => {
   min-width: 0;
 }
 
+.user-menu-chevron {
+  font-size: 14px !important;
+  transition: transform 0.2s;
+
+  &.expanded {
+    transform: rotate(90deg);
+  }
+}
+
 .user-menu-role-head {
-  cursor: default;
+  cursor: pointer;
 
   &:hover {
-    background: transparent;
+    background: rgba(64, 158, 255, 0.08);
 
     .el-icon {
-      color: var(--amms-text-secondary);
+      color: var(--amms-primary);
     }
   }
 }

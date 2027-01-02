@@ -1,5 +1,6 @@
 {
   "timezoneSwitched": "已切換時區：{zone}",
+  "roleSwitched": "已切換角色：{role}",
   "prefsReset": "偏好設定已重設",
   "cacheCleared": "快取已清空，已登出",
   "viewAllPlaceholder": "檢視所有訊息（佔位）"
