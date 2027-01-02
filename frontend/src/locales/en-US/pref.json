@@ -94,6 +94,10 @@
       "label": "System Management",
       "description": "Accounts, roles and menus pages; disabled means no route, menu or page chunk is loaded"
     },
+    "platformConsole": {
+      "label": "Platform Console",
+      "description": "Tenant directory and initialization pages for platform administrators"
+    },
     "marketplace": {
       "label": "Marketplace",
       "description": "Module Hub and Plugin Hub pages; disabled means no route, menu or page chunk is loaded"

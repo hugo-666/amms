@@ -1,5 +1,7 @@
 {
   "noData": "No data",
+  "cancel": "Cancel",
+  "requestFailed": "Request failed",
   "roles": {
     "admin": "System Administrator",
     "engineer": "Electrical & Mechanical Engineer",

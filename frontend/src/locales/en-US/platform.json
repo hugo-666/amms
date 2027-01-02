@@ -1,0 +1,36 @@
+{
+  "subtitle": "Platform control plane: tenant directory and initialization, isolated from tenant administration",
+  "tenant": {
+    "search": "Search tenant code or name",
+    "create": "New Tenant",
+    "edit": "Edit Tenant",
+    "code": "Tenant Code",
+    "name": "Tenant Name",
+    "status": "Status",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "users": "Users",
+    "createdAt": "Created At",
+    "platformBadge": "Platform",
+    "deleteConfirm": "Delete tenant {code}?",
+    "saved": "Tenant saved",
+    "deleted": "Tenant deleted"
+  },
+  "provisioning": {
+    "selectTenant": "Select Tenant",
+    "statusTitle": "Initialization Status",
+    "initialized": "Initialized",
+    "notInitialized": "Not Initialized",
+    "menus": "Baseline Menus",
+    "pages": "Baseline Pages",
+    "roles": "Baseline Roles",
+    "adminAccount": "Tenant Admin",
+    "adminUsername": "Admin Username",
+    "adminPassword": "Initial Password",
+    "adminNickname": "Display Name",
+    "execute": "Initialize Tenant",
+    "confirm": "Initialize {code} with baseline menus, roles and an administrator account?",
+    "success": "Initialized {code}: {menus} menus, {pages} pages, {roles} roles",
+    "refreshed": "Already initialized; baseline refreshed and admin credentials updated"
+  }
+}

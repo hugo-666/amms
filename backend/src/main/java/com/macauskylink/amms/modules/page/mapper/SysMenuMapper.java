@@ -45,6 +45,19 @@ public interface SysMenuMapper extends BaseMapper<SysMenu> {
             @Param("visible") Integer visible, @Param("pageId") Long pageId,
             @Param("operator") String operator);
 
+    /** 恢复已逻辑删除的内置菜单/按钮节点（租户初始化基线复制） */
+    @Update("UPDATE sys_menu SET deleted = 0, parent_id = #{parentId}, name = #{name}, "
+            + "icon = #{icon}, i18n_key = #{i18nKey}, path = #{path}, module = #{module}, "
+            + "menu_type = #{menuType}, permission = #{permission}, keywords = #{keywords}, "
+            + "sort = #{sort}, visible = #{visible}, builtin = 1, page_id = #{pageId}, "
+            + "updated_by = #{operator}, updated_at = CURRENT_TIMESTAMP WHERE id = #{id}")
+    int restoreBuiltin(@Param("id") Long id, @Param("parentId") Long parentId, @Param("name") String name,
+            @Param("icon") String icon, @Param("i18nKey") String i18nKey, @Param("path") String path,
+            @Param("module") String module, @Param("menuType") String menuType,
+            @Param("permission") String permission, @Param("keywords") String keywords,
+            @Param("sort") Integer sort, @Param("visible") Integer visible, @Param("pageId") Long pageId,
+            @Param("operator") String operator);
+
     @Update("UPDATE sys_menu SET deleted = 0, parent_id = #{parentId}, name = #{name}, "
             + "icon = #{icon}, path = #{path}, permission = #{permission}, sort = #{sort}, "
             + "visible = 1, builtin = 0, page_id = #{pageId}, source = 'module', source_id = #{sourceId}, "

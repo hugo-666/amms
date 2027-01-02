@@ -26,7 +26,8 @@
   "layoutCenter": "置中",
   "layoutRight": "居右",
   "tenants": {
-    "macauSkylink": "澳門全球通國際貨運航空有限公司"
+    "macauSkylink": "澳門全球通國際貨運航空有限公司",
+    "platform": "AMMS 平台管理主控台"
   },
   "copyright": "Copyright © 2026 AMMS Admin"
 }

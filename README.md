@@ -57,5 +57,6 @@ docker compose up -d --build
 - 数据库变更只通过 Flyway 迁移脚本（`backend/src/main/resources/db/migration`），不手改线上库。
 - 页面插件（搜索、基础表格、树形表格、流程、表单、树形图）位于 `frontend/src/plugins/`，注册表与默认配置供页面设置复用，所有卡片均可折叠；在线预览 `/project/plughub`（插件枢纽，默认进入表格组合器，可勾选全部功能、列排序/筛选/编辑/固定，生成可复制到页面管理的表格展示规则 JSON，页面复用同一个 `TablePlugin` 渲染，不生成新的表格代码）。
 - 页面配置（P0+P1）：Flyway `V4__page_schema.sql` 建立 `sys_menu` / `sys_page` / `widget_preset` / `sys_page_version` / `sys_data_query`，内置菜单与权限码全部入库并改由后端下发；IT 运维账号 `itops / itops123`（内置角色 `it_ops`）在 `/system/menu` 维护菜单与权限、在 `/system/page` 选常用预设/配置展示规则/保存草稿/发布/回滚，业务页面通过 `/p/:pageCode` 由 `PageRenderer.vue` 渲染已发布布局；普通管理员不可进入页面设置。
+- 平台管理（V11，Platform Console）：初始化/平台运维菜单与租户菜单分离，落在独立平台租户 `platform`（登录租户选「AMMS Platform Console」，内置账号 `platform / platform123`，生产必须改密），包含「租户管理」与「租户初始化」；平台角色 `platform_admin` 仅持有 `platform:*` 权限，租户管理员看不到平台菜单，平台管理员也看不到租户侧菜单。租户初始化按基线复制 M/C/F 菜单、页面与内置角色授权并创建租户管理员账号。
 - 模块中心（V5，订阅启用）：Flyway `V5__module_market.sql` 建立 `biz_module` / `biz_module_component` / `tenant_module_subscription` / `tenant_subscription_component` 并给 `sys_menu` / `sys_page` 加 `source('manual'|'module')`；IT 运维在 `/project/moduhub` 的「模块构建台」定义业务模块、子部件与默认 `PageLayout` 后发布，在「模块目录」勾选子部件订阅启用，系统事务化自动生成菜单、路由与已发布页面（copy-on-use），退订按来源回收；`/system/menu` 仅维护非模块页面，模块生成菜单不可手工改删；所有页面复用同一个 `TablePlugin`。
 - 详细规范见根目录 `AGENTS.md` 与 `docs/00-architecture.md`。

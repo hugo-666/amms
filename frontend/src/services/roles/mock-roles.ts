@@ -47,17 +47,33 @@ export const MOCK_PERMISSIONS: PermissionItem[] = [
   { id: 34, code: 'system:department:update', name: 'System department update' },
   { id: 35, code: 'system:department:delete', name: 'System department delete' },
   { id: 36, code: 'system:permission:list', name: 'System permission list' },
+  // V11 平台管理（Platform Console）权限码，仅平台角色持有
+  { id: 37, code: 'platform:tenant:list', name: 'Platform tenant list' },
+  { id: 38, code: 'platform:tenant:create', name: 'Platform tenant create' },
+  { id: 39, code: 'platform:tenant:update', name: 'Platform tenant update' },
+  { id: 40, code: 'platform:tenant:delete', name: 'Platform tenant delete' },
+  { id: 41, code: 'platform:provisioning:manage', name: 'Platform provisioning manage' },
+  { id: 42, code: 'platform:provisioning:execute', name: 'Platform provisioning execute' },
 ]
 
+const PLATFORM_CODES = [
+  'platform:tenant:list', 'platform:tenant:create', 'platform:tenant:update',
+  'platform:tenant:delete', 'platform:provisioning:manage', 'platform:provisioning:execute',
+]
 const ALL_CODES = MOCK_PERMISSIONS.map((permission) => permission.code)
+const TENANT_PERMISSIONS = MOCK_PERMISSIONS.filter((permission) => !PLATFORM_CODES.includes(permission.code))
+const PLATFORM_PERMISSIONS = MOCK_PERMISSIONS.filter((permission) => PLATFORM_CODES.includes(permission.code))
+const TENANT_CODES = TENANT_PERMISSIONS.map((permission) => permission.code)
 const ADMIN_CODES = [
   ...ALL_CODES.slice(0, 16),
   'system:user:create', 'system:user:update', 'system:user:delete',
   'system:department:create', 'system:department:update', 'system:department:delete',
   'system:permission:list',
 ]
-/** Full-access demo role: every permission code in the catalog (mock-only, not in V2 seeds). */
-const SUPERADMIN_CODES = [...ALL_CODES]
+/** Full-access demo role: every tenant permission code (mock-only, platform plane excluded). */
+const SUPERADMIN_CODES = [...TENANT_CODES]
+/** Platform administrator: only platform console permissions. */
+const PLATFORM_ADMIN_CODES = [...PLATFORM_CODES]
 const IT_OPS_CODES = [
   'system:user:list', 'system:role:list', 'system:permission:list',
   'system:menu:list', 'system:menu:create', 'system:menu:update', 'system:menu:delete',
@@ -74,6 +90,7 @@ export const MOCK_ACCOUNT_ROLES: Record<string, string> = {
   observer: 'observer',
   itops: 'it_ops',
   superadmin: 'superadmin',
+  platform: 'platform_admin',
 }
 
 const SEED_ROLES: RoleItem[] = [
@@ -109,6 +126,14 @@ const SEED_ROLES: RoleItem[] = [
     builtin: true,
     userCount: 1,
     permissionCodes: [...SUPERADMIN_CODES],
+  },
+  {
+    id: 6,
+    code: 'platform_admin',
+    name: 'Platform Administrator',
+    builtin: true,
+    userCount: 1,
+    permissionCodes: [...PLATFORM_ADMIN_CODES],
   },
 ]
 
@@ -180,7 +205,8 @@ export async function mockListRoles(): Promise<RoleItem[]> {
 }
 
 export async function mockListPermissions(): Promise<PermissionItem[]> {
-  return clone(MOCK_PERMISSIONS)
+  const tenant = localStorage.getItem('amms-mock-tenant') || 'macau-skylink'
+  return clone(tenant === 'platform' ? PLATFORM_PERMISSIONS : TENANT_PERMISSIONS)
 }
 
 export async function mockCreateRole(payload: RoleCreatePayload): Promise<RoleItem> {

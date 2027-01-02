@@ -269,6 +269,7 @@ import brandLogo from '@/assets/ac-logo.png'
 const LOGIN_SWATCHES = ['#3b82f6', '#7c3aed', '#ec4899', '#f59e0b', '#6366f1', '#10b981', '#374151']
 const LOGIN_TENANTS = [
   { value: 'macau-skylink', name: 'login.tenants.macauSkylink' },
+  { value: 'platform', name: 'login.tenants.platform' },
 ]
 const LAYOUT_OPTIONS: { value: LoginLayout; label: string }[] = [
   { value: 'left', label: 'login.layoutLeft' },

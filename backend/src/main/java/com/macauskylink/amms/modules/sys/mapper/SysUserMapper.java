@@ -38,4 +38,7 @@ public interface SysUserMapper extends BaseMapper<SysUser> {
 
     @Insert("INSERT INTO sys_user_role (user_id, role_id) VALUES (#{userId}, #{roleId})")
     int insertUserRole(@Param("userId") Long userId, @Param("roleId") Long roleId);
+
+    @Delete("DELETE FROM sys_user_role WHERE user_id IN (SELECT id FROM sys_user WHERE tenant_id = #{tenantId})")
+    int deleteUserRolesByTenant(@Param("tenantId") Long tenantId);
 }

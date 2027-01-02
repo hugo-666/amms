@@ -24,7 +24,7 @@ export { mockDepartmentTree }
 const STORAGE_KEY = 'amms-mock-users'
 /** Bumped whenever a new built-in mock account joins SEED_USERS. */
 const SEED_VERSION_KEY = 'amms-mock-users-seed'
-const SEED_VERSION = 2
+const SEED_VERSION = 3
 const USERNAME_PATTERN = /^[a-z][a-z0-9_.-]{1,31}$/
 const GENDERS: UserGender[] = ['male', 'female', 'unknown']
 const USER_TYPES: UserType[] = ['general', 'auditor', 'administrator']
@@ -32,6 +32,8 @@ const EMAIL_PATTERN = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/
 const PROTECTED_ADMIN = 'admin'
 
 interface StoredUser {
+  /** Tenant code this account belongs to (mock-only partition key) */
+  tenantId?: string
   id: number
   username: string
   /** Mock-only plaintext credential (never returned by list/create/update) */
@@ -91,6 +93,14 @@ const SEED_USERS: StoredUser[] = [
     gender: 'male', status: 1, departmentId: 1, remark: 'Full-access demo account',
     roleCodes: ['superadmin'], updatedBy: 'system', updatedAt: '2026-12-20T08:20:00', createdAt: '2026-12-20T08:20:00',
   },
+  {
+    tenantId: 'platform',
+    id: 6, username: 'platform', password: 'platform123', nickname: '平台管理员', englishName: 'Platform Administrator',
+    employeeNo: 'P0001', userType: 'administrator', email: 'platform@macauskylink.com', phone: '+853 2888 0000',
+    accountValidUntil: null, accountExpired: 0, accountLocked: 0,
+    gender: 'male', status: 1, departmentId: null, remark: 'Platform console account',
+    roleCodes: ['platform_admin'], updatedBy: 'system', updatedAt: '2027-01-02T12:00:00', createdAt: '2027-01-02T12:00:00',
+  },
 ]
 
 /** Nicknames used by pre-V9 seed rows; migrated to the bilingual seed on first load. */
@@ -100,6 +110,7 @@ const LEGACY_SEED_NICKNAMES: Record<string, string> = {
   observer: 'Observer',
   itops: 'IT Operations',
   superadmin: 'Super Administrator',
+  platform: 'Platform Administrator',
 }
 
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
@@ -290,11 +301,33 @@ function currentMockUsername(): string | null {
   }
 }
 
+/** Active tenant plane for user-directory operations (mirrors JWT tenant scope). */
+function activeUserTenant(): string {
+  try {
+    const explicit = localStorage.getItem('amms-mock-tenant')
+    if (explicit) return explicit
+  } catch {
+    // fall through to account lookup
+  }
+  const username = currentMockUsername()
+  if (!username) return 'macau-skylink'
+  try {
+    const raw = localStorage.getItem('amms-mock-users')
+    const users = raw ? (JSON.parse(raw) as StoredUser[]) : []
+    const account = users.find((user) => user.username === username)
+    return account ? scopeOf(account) : 'macau-skylink'
+  } catch {
+    return 'macau-skylink'
+  }
+}
+
 export async function mockUserPage(query: SystemUserQuery): Promise<SystemUserPage> {
   const username = query.username?.trim().toLowerCase() ?? ''
   const remark = query.remark?.trim().toLowerCase() ?? ''
   const deptIds = query.departmentId != null ? departmentWithDescendants(query.departmentId) : null
+  const tenant = activeUserTenant()
   const filtered = load()
+    .filter((user) => scopeOf(user) === tenant)
     .filter((user) => {
       if (username && !user.username.toLowerCase().includes(username)) return false
       if (query.userId != null && user.id !== query.userId) return false
@@ -325,7 +358,8 @@ export async function mockCreateUser(payload: SystemUserCreatePayload): Promise<
   const nickname = payload.nickname.trim()
   if (!USERNAME_PATTERN.test(username) || !nickname) fail('Invalid username or nickname', 400, 400)
   if (!payload.password || payload.password.length < 6) fail('Password must be 6-64 characters', 400, 400)
-  if (users.some((user) => user.username === username)) {
+  const tenant = activeUserTenant()
+  if (users.some((user) => scopeOf(user) === tenant && user.username === username)) {
     fail('Username already exists', 41007, 409)
   }
   const gender = normalizeGender(payload.gender)
@@ -335,6 +369,7 @@ export async function mockCreateUser(payload: SystemUserCreatePayload): Promise<
   await assertRoles(roleCodes)
   const now = nowLocalIso()
   const created: StoredUser = {
+    tenantId: tenant,
     id: users.reduce((max, user) => Math.max(max, user.id), 0) + 1,
     username,
     password: payload.password,
@@ -362,7 +397,8 @@ export async function mockCreateUser(payload: SystemUserCreatePayload): Promise<
 
 export async function mockUpdateUser(id: number, payload: SystemUserUpdatePayload): Promise<SystemUserItem> {
   const users = load()
-  const target = users.find((user) => user.id === id)
+  const tenant = activeUserTenant()
+  const target = users.find((user) => user.id === id && scopeOf(user) === tenant)
   if (!target) fail('User not found', 41006, 404)
   const nickname = payload.nickname.trim()
   if (!nickname) fail('Invalid nickname', 400, 400)
@@ -409,7 +445,8 @@ export async function mockUpdateUser(id: number, payload: SystemUserUpdatePayloa
 
 export async function mockDeleteUser(id: number): Promise<void> {
   const users = load()
-  const target = users.find((user) => user.id === id)
+  const tenant = activeUserTenant()
+  const target = users.find((user) => user.id === id && scopeOf(user) === tenant)
   if (!target) fail('User not found', 41006, 404)
   if (target.username === currentMockUsername()) {
     fail('Cannot delete current account', 41008, 409)
@@ -423,18 +460,67 @@ export async function mockDeleteUser(id: number): Promise<void> {
 /** Credential check for the mock login flow; disabled accounts cannot sign in. */
 export function authenticateMockUser(
   username: string,
-  password: string
-): { username: string; nickname: string; roleCodes: string[] } | undefined {
-  const user = load().find((item) => item.username === username)
+  password: string,
+  tenant?: string
+): { username: string; nickname: string; roleCodes: string[]; tenantId: string } | undefined {
+  const user = load().find((item) => item.username === username
+    && (tenant == null || scopeOf(item) === tenant))
   if (!user || user.password !== password || user.status !== 1) return undefined
-  return { username: user.username, nickname: user.nickname, roleCodes: [...user.roleCodes] }
+  return toAuthAccount(user)
 }
 
 /** Active mock account lookup for /auth/me, refresh and permission resolution. */
 export function findMockUserByUsername(
-  username: string
-): { username: string; nickname: string; roleCodes: string[] } | undefined {
-  const user = load().find((item) => item.username === username)
+  username: string,
+  tenant?: string | null
+): { username: string; nickname: string; roleCodes: string[]; tenantId: string } | undefined {
+  const user = load().find((item) => item.username === username
+    && (!tenant || scopeOf(item) === tenant))
   if (!user || user.status !== 1) return undefined
-  return { username: user.username, nickname: user.nickname, roleCodes: [...user.roleCodes] }
+  return toAuthAccount(user)
+}
+
+/** Store a tenant administrator account created by platform initialization. */
+export function mockProvisionAdmin(tenantId: string, payload: {
+  username: string; password: string; nickname: string
+}): void {
+  const users = load()
+  const username = payload.username.trim()
+  const existing = users.find((item) => item.tenantId === tenantId && item.username === username)
+  const now = nowLocalIso()
+  if (existing) {
+    existing.password = payload.password
+    existing.nickname = payload.nickname
+    existing.status = 1
+    existing.roleCodes = ['admin']
+    existing.updatedAt = now
+  } else {
+    const id = users.reduce((max, user) => Math.max(max, user.id), 0) + 1
+    users.push({
+      tenantId, id, username, password: payload.password, nickname: payload.nickname,
+      englishName: null, employeeNo: null, userType: 'administrator', email: null, phone: null,
+      accountValidUntil: null, accountExpired: 0, accountLocked: 0,
+      gender: null, status: 1, departmentId: null, remark: 'Initialized by platform console',
+      roleCodes: ['admin'], updatedBy: 'platform', updatedAt: now, createdAt: now,
+    })
+  }
+  save(users)
+}
+
+/** Remove all accounts of a tenant when it is deleted from the platform console. */
+export function mockRemoveTenantUsers(tenantId: string): void {
+  save(load().filter((user) => scopeOf(user) !== tenantId))
+}
+
+export function scopeOf(user: StoredUser): string {
+  return user.tenantId || (user.roleCodes.includes('platform_admin') ? 'platform' : 'macau-skylink')
+}
+
+function toAuthAccount(user: StoredUser) {
+  return {
+    username: user.username,
+    nickname: user.nickname,
+    roleCodes: [...user.roleCodes],
+    tenantId: scopeOf(user),
+  }
 }

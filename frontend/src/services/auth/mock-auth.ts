@@ -9,6 +9,7 @@ import type { CurrentUser, LoginPayload, LoginResult } from '@/types/auth'
 import { getMockRoleNames, getMockRolePermissionCodes } from '@/services/roles/mock-roles'
 import { authenticateMockUser, findMockUserByUsername } from '@/services/user-admin/mock-users'
 const STORAGE_KEY = 'amms-mock-user'
+const TENANT_KEY = 'amms-mock-tenant'
 
 const t = () => i18n.global.t
 
@@ -19,24 +20,32 @@ function permissionsOf(roleCodes: string[]): string[] {
 }
 
 export async function mockLogin(payload: LoginPayload): Promise<LoginResult> {
-  const account = authenticateMockUser(payload.username, payload.password)
+  const account = authenticateMockUser(payload.username, payload.password, payload.tenant)
   if (!account) {
     throw new ApiError(t()('login.failed'), { code: 401, status: 401 })
   }
   localStorage.setItem(STORAGE_KEY, account.username)
+  localStorage.setItem(TENANT_KEY, account.tenantId)
   return { token: `mock-token-${account.username}-${Date.now()}`, expiresIn: 1800 }
 }
 
-export async function mockMe(): Promise<CurrentUser> {
+function currentAccount() {
   const username = localStorage.getItem(STORAGE_KEY)
-  const account = username ? findMockUserByUsername(username) : undefined
-  if (!username || !account) throw unauthorized()
+  const tenant = localStorage.getItem(TENANT_KEY)
+  return username ? findMockUserByUsername(username, tenant) : undefined
+}
+
+export async function mockMe(): Promise<CurrentUser> {
+  const account = currentAccount()
+  if (!account) throw unauthorized()
   return {
     id: `mock-${account.username}`,
     username: account.username,
     nickname: account.nickname,
-    tenantId: 'macau-skylink',
-    company: 'Macau Skylink International Cargo Airlines',
+    tenantId: account.tenantId,
+    company: account.tenantId === 'platform'
+      ? 'AMMS Platform'
+      : 'Macau Skylink International Cargo Airlines',
     roles: [...account.roleCodes],
     roleNames: getMockRoleNames(account.roleCodes),
     permissions: permissionsOf(account.roleCodes),
@@ -46,12 +55,12 @@ export async function mockMe(): Promise<CurrentUser> {
 }
 
 export async function mockRefresh(): Promise<LoginResult> {
-  const username = localStorage.getItem(STORAGE_KEY)
-  const account = username ? findMockUserByUsername(username) : undefined
-  if (!username || !account) throw unauthorized()
-  return { token: `mock-token-${username}-${Date.now()}`, expiresIn: 1800 }
+  const account = currentAccount()
+  if (!account) throw unauthorized()
+  return { token: `mock-token-${account.username}-${Date.now()}`, expiresIn: 1800 }
 }
 
 export function mockLogout(): void {
   localStorage.removeItem(STORAGE_KEY)
+  localStorage.removeItem(TENANT_KEY)
 }

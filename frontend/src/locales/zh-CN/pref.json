@@ -94,6 +94,10 @@
       "label": "系统管理",
       "description": "账号、角色与菜单页面；关闭后不加载对应路由、菜单与页面资源"
     },
+    "platformConsole": {
+      "label": "平台管理",
+      "description": "平台管理员使用的租户目录与初始化页面"
+    },
     "marketplace": {
       "label": "配置市场",
       "description": "模块中心与插件枢纽页面；关闭后不加载对应路由、菜单与页面资源"

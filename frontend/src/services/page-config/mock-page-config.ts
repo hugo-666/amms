@@ -26,7 +26,9 @@ const STORAGE_KEY = 'amms-mock-page-config'
  * by older releases are rebuilt: builtin menus/pages/presets come from the
  * current seed, user-created entries and versions are preserved as-is.
  */
-const STORAGE_VERSION = 2
+const STORAGE_VERSION = 3
+const TENANT_CODE = 'macau-skylink'
+const PLATFORM_CODE = 'platform'
 const CODE_PATTERN = /^[a-z][a-z0-9_-]{1,31}$/
 
 // Seed mirrors backend Flyway V4/V8/V10: menus (M/C) plus F button nodes whose
@@ -81,6 +83,43 @@ const SEED_MENUS: SeedMenu[] = [
   [45, 42, 'btn-mro-release-list', 'MRO release record list', null, null, '', null, 'mro:release:list', '', 3, 'F'],
   [46, 42, 'btn-mro-stock-list', 'MRO stock inquiry', null, null, '', null, 'mro:stock:list', '', 4, 'F'],
 ]
+
+// V11 平台管理（Platform Console）：独立平台租户，仅平台管理员可见，与租户菜单完全隔离。
+const PLATFORM_SEED_MENUS: SeedMenu[] = [
+  [60, null, 'workbench', 'Workbench', 'workbench', 'LayoutDashboard', '/workbench', null, null, 'gzt workbench dashboard home', 1, 'C'],
+  [61, null, 'platform', 'Platform Console', 'platform', 'Server', '', 'platformConsole', null, 'ptgl platform console', 2, 'M'],
+  [62, 61, 'tenant', 'Tenants', 'tenant', 'Building2', '/platform/tenant', null, 'platform:tenant:list', 'zhgl tenant', 1, 'C'],
+  [63, 61, 'provisioning', 'Tenant Initialization', 'provisioning', 'Rocket', '/platform/provisioning', null, 'platform:provisioning:manage', 'csh initialization onboarding', 2, 'C'],
+  [64, 62, 'btn-platform-tenant-create', 'Platform tenant create', null, null, '', null, 'platform:tenant:create', '', 1, 'F'],
+  [65, 62, 'btn-platform-tenant-update', 'Platform tenant update', null, null, '', null, 'platform:tenant:update', '', 2, 'F'],
+  [66, 62, 'btn-platform-tenant-delete', 'Platform tenant delete', null, null, '', null, 'platform:tenant:delete', '', 3, 'F'],
+  [67, 63, 'btn-platform-provisioning-execute', 'Platform provisioning execute', null, null, '', null, 'platform:provisioning:execute', '', 1, 'F'],
+]
+
+const ALL_SEED_MENUS: Array<[string, SeedMenu]> = [
+  ...SEED_MENUS.map((entry): [string, SeedMenu] => [TENANT_CODE, entry]),
+  ...PLATFORM_SEED_MENUS.map((entry): [string, SeedMenu] => [PLATFORM_CODE, entry]),
+]
+
+/** Resolve the mock tenant plane from the signed-in account's tenant scope. */
+function activeMockTenant(): string {
+  try {
+    const explicit = localStorage.getItem('amms-mock-tenant')
+    if (explicit) return explicit
+    const username = localStorage.getItem('amms-mock-user')
+    const raw = localStorage.getItem('amms-mock-users')
+    if (!username || !raw) return TENANT_CODE
+    const users = JSON.parse(raw) as Array<{ username: string; tenantId?: string; roleCodes?: string[] }>
+    const account = users.find((user) => user.username === username)
+    return account?.tenantId || (account?.roleCodes?.includes('platform_admin') ? PLATFORM_CODE : TENANT_CODE)
+  } catch {
+    return TENANT_CODE
+  }
+}
+
+function scopeOf(menu: MenuNode): string {
+  return menu.tenantId || TENANT_CODE
+}
 
 const TABLE_PRESETS: Array<[string, string]> = [
   ['Standard Table', '{"showToolbar":true,"showIndex":true,"showSelection":false,"sortable":false,"filterable":false,"editable":false,"fixable":false,"useSearch":false,"importable":false,"exportable":true,"showClearFilter":false,"refreshable":true,"fullscreenable":true,"showColumnSettings":true,"bordered":true,"striped":true,"segmented":true,"paginate":true,"showTotal":true,"showPageSize":true,"pageSize":10,"columns":[]}'],
@@ -141,10 +180,11 @@ interface MockState {
 }
 
 function seedMenuNode(
+  tenantId: string,
   [id, parentId, code, name, i18nKey, icon, path, module, permission, keywords, sort, menuType]: SeedMenu,
 ): MenuNode {
   return {
-    id, parentId, code, name, i18nKey, icon, path, module, permission,
+    tenantId, id, parentId, code, name, i18nKey, icon, path, module, permission,
     keywords, sort,
     // 按钮（F）与隐藏预留目录不进入导航树
     visible: menuType === 'F' || code === 'reserved' ? 0 : 1,
@@ -156,6 +196,7 @@ function seedMenuNode(
 
 function seedPage(menu: MenuNode): PageItem {
   return {
+    tenantId: scopeOf(menu),
     id: menu.id,
     code: menu.code,
     name: menu.name,
@@ -173,7 +214,7 @@ function seedPage(menu: MenuNode): PageItem {
 }
 
 function seed(): MockState {
-  const menus: MenuNode[] = SEED_MENUS.map(seedMenuNode)
+  const menus: MenuNode[] = ALL_SEED_MENUS.map(([tenantId, entry]) => seedMenuNode(tenantId, entry))
   const pages: PageItem[] = menus.filter((menu) => menu.path).map(seedPage)
   const presets: PresetItem[] = TABLE_PRESETS.map(([name, configJson], index) => ({
     id: index + 1,
@@ -205,17 +246,17 @@ function load(): MockState {
         // Merge built-in menus/pages introduced by later releases into stale storage
         // (without overwriting user edits to existing entries).
         let changed = false
-        for (const entry of SEED_MENUS) {
+        for (const [tenantId, entry] of ALL_SEED_MENUS) {
           const [, parentId, code, , , , , , , , sort] = entry
-          if (state.menus.some((menu) => menu.code === code)) continue
+          if (state.menus.some((menu) => scopeOf(menu) === tenantId && menu.code === code)) continue
           // Siblings that still carry the pre-release sort numbering (seed sort - 1)
           // make room for the newly inserted menu.
-          for (const sibling of SEED_MENUS) {
+          for (const [, sibling] of ALL_SEED_MENUS) {
             if (sibling[1] !== parentId || sibling[2] === code || sibling[10] <= sort) continue
-            const existing = state.menus.find((menu) => menu.code === sibling[2] && menu.builtin)
+            const existing = state.menus.find((menu) => scopeOf(menu) === tenantId && menu.code === sibling[2] && menu.builtin)
             if (existing && existing.sort === sibling[10] - 1) existing.sort = sibling[10]
           }
-          const menu = seedMenuNode(entry)
+          const menu = seedMenuNode(tenantId, entry)
           state.menus.push(menu)
           if (menu.path && !state.pages.some((page) => page.code === code)) state.pages.push(seedPage(menu))
           changed = true
@@ -279,33 +320,38 @@ function nextId(state: MockState): number {
 }
 
 export async function mockMenuTree(): Promise<MenuNode[]> {
-  return clone(
-    buildTree(load().menus.filter((menu) => menu.visible === 1 && menu.menuType !== 'F')),
-  )
+  const tenant = activeMockTenant()
+  return clone(buildTree(load().menus.filter((menu) =>
+    scopeOf(menu) === tenant && menu.visible === 1 && menu.menuType !== 'F')))
 }
 
 export async function mockMenuAll(): Promise<MenuNode[]> {
-  return clone(buildTree(load().menus))
+  const tenant = activeMockTenant()
+  return clone(buildTree(load().menus.filter((menu) => scopeOf(menu) === tenant)))
 }
 
 export async function mockMenuCreate(payload: MenuCreatePayload): Promise<MenuNode> {
   const state = load()
+  const tenant = activeMockTenant()
+  const menus = state.menus.filter((menu) => scopeOf(menu) === tenant)
   const code = payload.code?.trim() ?? ''
   const name = payload.name?.trim() ?? ''
   if (!CODE_PATTERN.test(code) || !name) fail('Invalid menu code or name', 42010, 400)
-  if (state.menus.some((menu) => menu.code === code)) fail('Menu code already exists', 42002, 409)
-  if (payload.parentId != null && !state.menus.some((menu) => menu.id === payload.parentId)) {
+  if (menus.some((menu) => menu.code === code)) fail('Menu code already exists', 42002, 409)
+  if (payload.parentId != null && !menus.some((menu) => menu.id === payload.parentId)) {
     fail('Parent menu not found', 42001, 404)
   }
   const id = nextId(state)
   const path = `/p/${code}`
   const page: PageItem = {
+    tenantId: tenant,
     id, code, name, renderMode: 'placeholder', layoutJson: null,
     version: 0, status: 'draft', publishedLayoutJson: null, publishedVersion: 0,
     permission: payload.permission || null, menuId: id, builtin: false,
   }
   state.pages.push(page)
   const menu: MenuNode = {
+    tenantId: tenant,
     id, parentId: payload.parentId ?? null, code, name,
     i18nKey: payload.i18nKey || null, icon: payload.icon || null, path,
     module: null, permission: payload.permission || null, keywords: payload.keywords || null,
@@ -319,7 +365,8 @@ export async function mockMenuCreate(payload: MenuCreatePayload): Promise<MenuNo
 
 export async function mockMenuUpdate(id: number, payload: MenuUpdatePayload): Promise<MenuNode> {
   const state = load()
-  const menu = state.menus.find((item) => item.id === id)
+  const tenant = activeMockTenant()
+  const menu = state.menus.find((item) => item.id === id && scopeOf(item) === tenant)
   if (!menu) fail('Menu not found', 42001, 404)
   if (menu.source === 'module') fail('Module-generated menu is managed by subscription', 43011, 409)
   const name = payload.name?.trim() ?? ''
@@ -351,22 +398,26 @@ export async function mockMenuUpdate(id: number, payload: MenuUpdatePayload): Pr
 
 export async function mockMenuDelete(id: number): Promise<void> {
   const state = load()
-  const menu = state.menus.find((item) => item.id === id)
+  const tenant = activeMockTenant()
+  const menus = state.menus.filter((item) => scopeOf(item) === tenant)
+  const menu = menus.find((item) => item.id === id)
   if (!menu) fail('Menu not found', 42001, 404)
   if (menu.builtin) fail('Built-in menu cannot be deleted', 42003, 409)
   if (menu.source === 'module') fail('Module-generated menu is removed by unsubscribe', 43011, 409)
-  if (state.menus.some((item) => item.parentId === id)) fail('Menu still has child nodes', 42011, 409)
+  if (menus.some((item) => item.parentId === id)) fail('Menu still has child nodes', 42011, 409)
   state.pages = state.pages.filter((page) => page.id !== menu.pageId)
   state.menus = state.menus.filter((item) => item.id !== id)
   save(state)
 }
 
 export async function mockPageList(): Promise<PageItem[]> {
-  return clone(load().pages)
+  const tenant = activeMockTenant()
+  return clone(load().pages.filter((page) => !page.tenantId || page.tenantId === tenant))
 }
 
 export async function mockPageGet(id: number): Promise<PageItem> {
-  const page = load().pages.find((item) => item.id === id)
+  const tenant = activeMockTenant()
+  const page = load().pages.find((item) => item.id === id && (!item.tenantId || item.tenantId === tenant))
   if (!page) fail('Page not found', 42004, 404)
   return clone(page)
 }
@@ -632,7 +683,7 @@ export async function mockComponentDelete(id: number): Promise<void> {
 
 function ensureModuleGroup(state: MockState, module: ModuleItem): MenuNode {
   const groupCode = `mod_${module.code}`
-  let group = state.menus.find((m) => m.code === groupCode)
+  let group = state.menus.find((m) => m.code === groupCode && scopeOf(m) === activeMockTenant())
   if (group) {
     if (group.source !== 'module') fail('Menu code already exists', 42002, 409)
     group.name = module.name
@@ -640,6 +691,7 @@ function ensureModuleGroup(state: MockState, module: ModuleItem): MenuNode {
     return group
   }
   group = {
+    tenantId: activeMockTenant(),
     id: nextId(state), parentId: null, code: groupCode, name: module.name,
     i18nKey: null, icon: module.icon || null, path: '', module: null,
     permission: null, keywords: null, sort: 5, visible: 1, builtin: false,
@@ -665,16 +717,18 @@ function installMockComponent(state: MockState, module: ModuleItem, group: MenuN
       renderMode: 'schema', layoutJson: component.layoutJson, version: 1,
       status: 'published', publishedLayoutJson: component.layoutJson, publishedVersion: 1,
       permission: component.permission || null, menuId: null, builtin: false, source: 'module',
+      tenantId: activeMockTenant(),
     }
     state.pages.push(page)
   }
-  let menu = state.menus.find((m) => m.code === component.pageCode)
+  let menu = state.menus.find((m) => m.code === component.pageCode && scopeOf(m) === activeMockTenant())
   if (menu) {
     if (menu.source !== 'module') fail('Menu code already exists', 42002, 409)
     menu.parentId = group.id
     menu.pageId = page.id
   } else {
     menu = {
+      tenantId: activeMockTenant(),
       id: nextId(state), parentId: group.id, code: component.pageCode, name: component.name,
       i18nKey: null, icon: component.icon || null, path: `/p/${component.pageCode}`,
       module: null, permission: component.permission || null, keywords: null,
@@ -688,7 +742,8 @@ function installMockComponent(state: MockState, module: ModuleItem, group: MenuN
 }
 
 function removeMockComponent(state: MockState, component: ModuleComponentItem): void {
-  const menu = state.menus.find((m) => m.code === component.pageCode && m.source === 'module')
+  const menu = state.menus.find((m) => m.code === component.pageCode && m.source === 'module'
+    && scopeOf(m) === activeMockTenant())
   if (menu) {
     if (menu.pageId != null) state.pages = state.pages.filter((p) => p.id !== menu.pageId)
     state.menus = state.menus.filter((m) => m.id !== menu.id)
@@ -727,7 +782,8 @@ export async function mockUnsubscribe(moduleId: number): Promise<void> {
   const module = state.modules.find((m) => m.id === moduleId)
   if (!module) fail('Module not found', 43001, 404)
   const groupCode = `mod_${module.code}`
-  const group = state.menus.find((m) => m.code === groupCode && m.source === 'module')
+  const group = state.menus.find((m) => m.code === groupCode && m.source === 'module'
+    && scopeOf(m) === activeMockTenant())
   if (group) {
     state.menus = state.menus.filter((m) => m.id !== group.id)
   }
@@ -738,4 +794,59 @@ export async function mockUnsubscribe(moduleId: number): Promise<void> {
   module.subscribed = false
   module.selectedComponentIds = []
   save(state)
+}
+
+/** Platform initialization: clone the built-in menu/page baseline into a new tenant. */
+export async function mockProvisionMenus(tenantId: string): Promise<{ menus: number; pages: number }> {
+  const state = load()
+  const baselineMenus = state.menus.filter((menu) => scopeOf(menu) === TENANT_CODE && menu.builtin)
+  const idMap = new Map<number, number>()
+  let seq = state.seq
+  let menus = 0
+  for (const source of baselineMenus) {
+    const existing = state.menus.find((menu) => scopeOf(menu) === tenantId && menu.code === source.code)
+    if (existing) {
+      idMap.set(source.id, existing.id)
+      continue
+    }
+    seq += 1
+    idMap.set(source.id, seq)
+    state.menus.push({
+      ...clone(source), tenantId, id: seq,
+      parentId: source.parentId == null ? null : (idMap.get(source.parentId) ?? null),
+      pageId: null,
+    })
+    menus += 1
+  }
+  const baselinePages = state.pages.filter((page) => page.tenantId === TENANT_CODE && page.builtin)
+  let pages = 0
+  for (const source of baselinePages) {
+    if (state.pages.some((page) => page.tenantId === tenantId && page.code === source.code)) continue
+    seq += 1
+    const menuId = source.menuId == null ? null : (idMap.get(source.menuId) ?? null)
+    state.pages.push({ ...clone(source), tenantId, id: seq, menuId })
+    const menu = menuId == null ? null : state.menus.find((item) => item.id === menuId)
+    if (menu) menu.pageId = seq
+    pages += 1
+  }
+  state.seq = seq
+  save(state)
+  return { menus, pages }
+}
+
+/** Platform tenant deletion: remove its menus and pages from the mock store. */
+export async function mockRemoveTenantMenus(tenantId: string): Promise<void> {
+  const state = load()
+  state.menus = state.menus.filter((menu) => scopeOf(menu) !== tenantId)
+  state.pages = state.pages.filter((page) => page.tenantId !== tenantId)
+  save(state)
+}
+
+/** Count baseline resources owned by a tenant (platform provisioning status). */
+export async function mockTenantResourceCounts(tenantId: string): Promise<{ menus: number; pages: number }> {
+  const state = load()
+  return {
+    menus: state.menus.filter((menu) => scopeOf(menu) === tenantId).length,
+    pages: state.pages.filter((page) => page.tenantId === tenantId).length,
+  }
 }

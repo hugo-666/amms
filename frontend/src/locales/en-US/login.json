@@ -26,7 +26,8 @@
   "layoutCenter": "Center",
   "layoutRight": "Right",
   "tenants": {
-    "macauSkylink": "Macau Skylink International Cargo Airlines"
+    "macauSkylink": "Macau Skylink International Cargo Airlines",
+    "platform": "AMMS Platform Console"
   },
   "copyright": "Copyright © 2026 AMMS Admin"
 }

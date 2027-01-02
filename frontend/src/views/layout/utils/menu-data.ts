@@ -36,6 +36,17 @@ export const MENU_NODES: MenuNode[] = [
     keywords: 'gzt workbench dashboard home',
   },
   {
+    key: 'platform',
+    title: 'Platform Console',
+    i18nKey: 'platform',
+    icon: 'Server',
+    module: MODULE_KEYS.platformConsole,
+    children: [
+      { key: 'tenant', title: 'Tenants', i18nKey: 'tenant', icon: 'Building2', path: '/platform/tenant', permissions: [PERMISSIONS.platformTenantList], keywords: 'zhgl tenant' },
+      { key: 'provisioning', title: 'Tenant Initialization', i18nKey: 'provisioning', icon: 'Rocket', path: '/platform/provisioning', permissions: [PERMISSIONS.platformProvisioningManage], keywords: 'csh initialization onboarding' },
+    ],
+  },
+  {
     key: 'system',
     title: 'System',
     i18nKey: 'system',

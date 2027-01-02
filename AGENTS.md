@@ -44,6 +44,7 @@ amms-root/
 - 鉴权：Spring Security 6 + JWT，无状态会话；`SecurityConfig.PUBLIC_PATHS` 只放行登录、刷新、登出、健康检查与 Swagger，新增公开接口必须登记，其余接口一律需要 `Authorization: Bearer <token>`。401/403 统一返回 `ApiResponse` JSON（`RestAuthenticationEntryPoint` / `RestAccessDeniedHandler`）；认证业务逻辑在 `modules/auth`，访问令牌由 `security/JwtService` 签发，刷新令牌只放 HttpOnly Cookie（`amms_refresh`，Redis 存储 `amms:auth:refresh:<token>`，刷新时旋转）。方法级权限用 `@EnableMethodSecurity` + `@PreAuthorize("hasAuthority('...')")`；`JwtAuthenticationFilter` 每请求按库实时加载 `ROLE_<角色码>` 与权限码，角色权限变更立即生效。角色管理接口在 `modules/sys`（`RoleController`，`/api/v1/system/roles`），权限码 `system:role:list/create/update/delete`。令牌、密码等敏感信息只放环境变量或 `application-*.yml` 的 `${ENV_VAR}` 占位，不写死明文。
 - 数据库：表结构只通过 Flyway 迁移脚本变更（`src/main/resources/db/migration/V<版本>__<说明>.sql`），已执行的脚本不得修改；实体使用逻辑删除字段 `deleted`；时间统一 UTC（`serverTimezone=UTC`、Jackson `time-zone: UTC`）。
 - 多租户：业务表带 `tenant_id`，查询条件必须带租户过滤，不允许全表捞出后在内存里过滤。
+- 平台管理（Platform Console，V11）：初始化/平台运维菜单落在独立平台租户 `platform`（内置角色 `platform_admin`、账号 `platform`），与业务租户菜单物理隔离；平台接口 `/api/v1/platform/**` 要求 `platform:*` 权限码并在 Service 层校验调用方属于平台租户；租户初始化从基线租户复制内置 M/C/F 菜单、页面、角色授权并创建租户管理员，不得把平台菜单复制到业务租户。
 - MyBatis-Plus 使用 Wrapper 时用参数绑定的 `eq("col", value)` 等形式，禁止把用户输入拼进 `last()` / `apply()`。
 - 入参用 Jakarta Validation 注解 + `@Valid`，响应使用 VO，不直接返回 Entity。
 - 依赖版本由父 POM 管理，新增依赖先在 `pom.xml` 的 `<properties>` 里声明版本。

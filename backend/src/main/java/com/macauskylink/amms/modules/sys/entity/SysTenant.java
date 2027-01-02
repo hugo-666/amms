@@ -18,6 +18,7 @@ public class SysTenant {
     private String name;
     /** 1 启用 0 停用 */
     private Integer status;
+    private java.time.LocalDateTime createdAt;
     @TableLogic
     private Integer deleted;
 }

@@ -1,5 +1,8 @@
 {
   "workbench": "工作台",
+  "platform": "平台管理",
+  "tenant": "租户管理",
+  "provisioning": "租户初始化",
   "system": "系统管理",
   "user": "用户管理",
   "role": "角色管理",

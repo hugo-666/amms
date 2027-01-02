@@ -19,7 +19,9 @@ describe('mock roles', () => {
   it('seeds the built-in sample roles including it_ops', async () => {
     const roles = await mockListRoles()
 
-    expect(roles.map((role) => role.code)).toEqual(['admin', 'engineer', 'observer', 'it_ops', 'superadmin'])
+    expect(roles.map((role) => role.code)).toEqual([
+      'admin', 'engineer', 'observer', 'it_ops', 'superadmin', 'platform_admin',
+    ])
     const admin = roles.find((role) => role.code === 'admin')!
     expect(admin.builtin).toBe(true)
     expect(admin.permissionCodes).toEqual([
@@ -38,13 +40,20 @@ describe('mock roles', () => {
     expect(roles.find((role) => role.code === 'it_ops')!.permissionCodes).toContain('market:module:subscribe')
     const superadmin = roles.find((role) => role.code === 'superadmin')!
     expect(superadmin.builtin).toBe(true)
-    expect(superadmin.permissionCodes).toEqual(MOCK_PERMISSIONS.map((p) => p.code))
+    expect(superadmin.permissionCodes).toEqual(
+      MOCK_PERMISSIONS.filter((p) => !p.code.startsWith('platform:')).map((p) => p.code),
+    )
+    expect(superadmin.permissionCodes).not.toContain('platform:tenant:list')
+    expect(roles.find((role) => role.code === 'platform_admin')!.permissionCodes).toEqual(
+      MOCK_PERMISSIONS.filter((p) => p.code.startsWith('platform:')).map((p) => p.code),
+    )
     expect(await mockListPermissions()).toHaveLength(36)
   })
 
   it('binds each mock account to its role and permission codes', () => {
     expect(MOCK_ACCOUNT_ROLES).toEqual({
-      admin: 'admin', vben: 'engineer', observer: 'observer', itops: 'it_ops', superadmin: 'superadmin',
+      admin: 'admin', vben: 'engineer', observer: 'observer', itops: 'it_ops',
+      superadmin: 'superadmin', platform: 'platform_admin',
     })
     expect(getMockRolePermissionCodes('admin')).toHaveLength(23)
     expect(getMockRolePermissionCodes('engineer')).toEqual(['system:user:list', 'system:role:list'])
@@ -91,7 +100,8 @@ describe('mock roles', () => {
     }
     walk(tree)
     expect(codes).toHaveLength(36)
-    expect(new Set(codes)).toEqual(new Set(MOCK_PERMISSIONS.map((p) => p.code)))
+    expect(new Set(codes)).toEqual(new Set(MOCK_PERMISSIONS
+      .filter((p) => !p.code.startsWith('platform:')).map((p) => p.code)))
 
     // User management: menu access + three buttons.
     const user = system.children!.find((node) => node.code === 'user')!
@@ -107,6 +117,23 @@ describe('mock roles', () => {
     expect(reserved.children!.map((node) => node.permission)).toEqual([
       'maintenance:workorder:list', 'maintenance:approval:list', 'mro:release:list', 'mro:stock:list',
     ])
+  })
+
+  it('isolates the platform console permission tree from tenant permissions', async () => {
+    localStorage.setItem('amms-mock-tenant', 'platform')
+    const tree = await mockPermissionTree()
+    const codes: string[] = []
+    const walk = (nodes: typeof tree): void => {
+      for (const node of nodes) {
+        if (node.permission) codes.push(node.permission)
+        if (node.children?.length) walk(node.children)
+      }
+    }
+    walk(tree)
+    expect(codes).toHaveLength(6)
+    expect(codes.every((code) => code.startsWith('platform:'))).toBe(true)
+    expect(await mockListPermissions()).toHaveLength(6)
+    expect(getMockRolePermissionCodes('platform_admin')).toEqual(codes)
   })
 
   it('creates, updates and deletes custom roles and persists them', async () => {
@@ -126,7 +153,7 @@ describe('mock roles', () => {
 
     await mockDeleteRole(created.id)
     expect((await mockListRoles()).map((role) => role.code)).toEqual([
-      'admin', 'engineer', 'observer', 'it_ops', 'superadmin',
+      'admin', 'engineer', 'observer', 'it_ops', 'superadmin', 'platform_admin',
     ])
   })
 

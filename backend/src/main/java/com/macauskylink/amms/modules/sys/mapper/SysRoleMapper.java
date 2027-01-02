@@ -61,6 +61,18 @@ public interface SysRoleMapper extends BaseMapper<SysRole> {
             + "updated_by = #{operator}, updated_at = CURRENT_TIMESTAMP WHERE id = #{id}")
     int restore(@Param("id") Long id, @Param("name") String name, @Param("operator") String operator);
 
+    /** 恢复已逻辑删除的内置角色（租户初始化基线复制） */
+    @Update("UPDATE sys_role SET deleted = 0, builtin = 1, name = #{name}, "
+            + "updated_by = #{operator}, updated_at = CURRENT_TIMESTAMP WHERE id = #{id}")
+    int restoreBuiltin(@Param("id") Long id, @Param("name") String name, @Param("operator") String operator);
+
+    /** 角色已授权的菜单/按钮节点 ID（租户初始化基线复制） */
+    @Select("SELECT menu_id FROM sys_role_menu WHERE role_id = #{roleId}")
+    List<Long> selectMenuIdsByRoleId(@Param("roleId") Long roleId);
+
+    @Delete("DELETE FROM sys_role_menu WHERE role_id IN (SELECT id FROM sys_role WHERE tenant_id = #{tenantId})")
+    int deleteRoleMenusByTenant(@Param("tenantId") Long tenantId);
+
     @Insert("INSERT INTO sys_role_menu (role_id, menu_id) VALUES (#{roleId}, #{menuId})")
     int insertRoleMenu(@Param("roleId") Long roleId, @Param("menuId") Long menuId);
 

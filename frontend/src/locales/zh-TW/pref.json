@@ -94,6 +94,10 @@
       "label": "系統管理",
       "description": "帳號、角色與選單頁面；關閉後不載入對應路由、選單與頁面資源"
     },
+    "platformConsole": {
+      "label": "平台管理",
+      "description": "平台管理員使用的租戶目錄與初始化頁面"
+    },
     "marketplace": {
       "label": "配置市場",
       "description": "模組中心與外掛樞紐頁面；關閉後不載入對應路由、選單與頁面資源"

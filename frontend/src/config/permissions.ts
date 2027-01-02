@@ -35,6 +35,12 @@ export const PERMISSIONS = {
   marketPlughubList: 'market:plughub:list',
   marketModuleManage: 'market:module:manage',
   marketModuleSubscribe: 'market:module:subscribe',
+  platformTenantList: 'platform:tenant:list',
+  platformTenantCreate: 'platform:tenant:create',
+  platformTenantUpdate: 'platform:tenant:update',
+  platformTenantDelete: 'platform:tenant:delete',
+  platformProvisioningManage: 'platform:provisioning:manage',
+  platformProvisioningExecute: 'platform:provisioning:execute',
 } as const
 
 export type PermissionCode = (typeof PERMISSIONS)[keyof typeof PERMISSIONS]

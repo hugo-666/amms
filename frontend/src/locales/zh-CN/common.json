@@ -1,5 +1,7 @@
 {
   "noData": "暂无数据",
+  "cancel": "取消",
+  "requestFailed": "请求失败",
   "roles": {
     "admin": "系统管理员",
     "engineer": "Electrical & Mechanical Engineer",

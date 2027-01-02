@@ -1,5 +1,8 @@
 {
   "workbench": "Workbench",
+  "platform": "Platform Console",
+  "tenant": "Tenants",
+  "provisioning": "Tenant Initialization",
   "system": "System",
   "user": "User Management",
   "role": "Roles",

@@ -1,6 +1,8 @@
 /** Menu / page / widget preset / module market DTOs matching the backend V4+V5 contract. */
 
 export interface MenuNode {
+  /** Tenant code this menu belongs to (platform | tenant code); mock-only partition key */
+  tenantId?: string
   id: number
   parentId: number | null
   code: string
@@ -58,6 +60,8 @@ export interface PageLayout {
 }
 
 export interface PageItem {
+  /** Tenant code this page belongs to; mock-only partition key */
+  tenantId?: string
   id: number
   code: string
   name: string

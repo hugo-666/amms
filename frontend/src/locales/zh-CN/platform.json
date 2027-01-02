@@ -1,0 +1,36 @@
+{
+  "subtitle": "平台控制面：租户目录与初始化，与租户管理完全隔离",
+  "tenant": {
+    "search": "搜索租户编码或名称",
+    "create": "新建租户",
+    "edit": "编辑租户",
+    "code": "租户编码",
+    "name": "租户名称",
+    "status": "状态",
+    "enabled": "启用",
+    "disabled": "停用",
+    "users": "用户数",
+    "createdAt": "创建时间",
+    "platformBadge": "平台",
+    "deleteConfirm": "确认删除租户 {code}？",
+    "saved": "租户已保存",
+    "deleted": "租户已删除"
+  },
+  "provisioning": {
+    "selectTenant": "选择租户",
+    "statusTitle": "初始化状态",
+    "initialized": "已初始化",
+    "notInitialized": "未初始化",
+    "menus": "基线菜单",
+    "pages": "基线页面",
+    "roles": "基线角色",
+    "adminAccount": "租户管理员",
+    "adminUsername": "管理员账号",
+    "adminPassword": "初始密码",
+    "adminNickname": "显示名称",
+    "execute": "执行初始化",
+    "confirm": "确认使用基线菜单、角色和管理员账号初始化租户 {code}？",
+    "success": "已初始化 {code}：{menus} 个菜单、{pages} 个页面、{roles} 个角色",
+    "refreshed": "租户已初始化；已刷新基线并更新管理员凭据"
+  }
+}

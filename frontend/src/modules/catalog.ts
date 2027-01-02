@@ -8,6 +8,7 @@ export const MODULE_KEYS = {
   workbenchCards: 'workbenchCards',
   chartComponents: 'chartComponents',
   systemManagement: 'systemManagement',
+  platformConsole: 'platformConsole',
   marketplace: 'marketplace',
   aboutPage: 'aboutPage',
   headerSearch: 'headerSearch',
@@ -68,6 +69,13 @@ export const MODULES: ModuleDescriptor[] = [
       '/system/log/login',
       '/system/log/operation',
     ],
+  },
+  {
+    key: MODULE_KEYS.platformConsole,
+    label: 'pref.modules.platformConsole.label',
+    description: 'pref.modules.platformConsole.description',
+    defaultEnabled: true,
+    routes: ['/platform/tenant', '/platform/provisioning'],
   },
   {
     key: MODULE_KEYS.marketplace,
